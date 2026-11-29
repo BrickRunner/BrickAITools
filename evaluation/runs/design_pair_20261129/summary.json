@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-29",
+  "task": "Self-contained Harbor reading-tracker landing page from identical BRIEF.md",
+  "agent": "Codex",
+  "model": "gpt-6.2-sol",
+  "settings": [
+    "--json",
+    "--sandbox",
+    "workspace-write",
+    "--ephemeral",
+    "--skip-git-repo-check",
+    "--ignore-user-config"
+  ],
+  "usage_source": "Codex turn.completed",
+  "limitations": [
+    "One stochastic task and one run per variant",
+    "Both variants had the same global Sites skill available",
+    "No blind human quality rating or production accessibility audit",
+    "Headless Chrome CLI --window-size screenshots were discarded; Playwright viewport screenshots kept"
+  ],
+  "variants": {
+    "baseline": {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 125.97,
+      "usage": {
+        "input_tokens": 159939,
+        "cached_input_tokens": 145280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5366,
+        "reasoning_output_tokens": 99
+      },
+      "files": [
+        [
+          "index.html",
+          6543
+        ],
+        [
+          "styles.css",
+          6268
+        ]
+      ],
+      "turn_completed": [
+        {
+          "type": "turn.completed",
+          "usage": {
+            "input_tokens": 159939,
+            "cached_input_tokens": 145280,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5366,
+            "reasoning_output_tokens": 99
+          }
+        }
+      ],
+      "ui_craft_summary": {
+        "files_scanned": 2,
+        "files_flagged": 1,
+        "files_omitted": 0,
+        "errors": 0,
+        "warnings": 4,
+        "auto_fixed": 0
+      },
+      "files_sha256": {
+        "BRIEF.md": "56d9f44fec630f35cf491a1e9b3dd38675b5a459303e64bc36def8fa56f9f246",
+        "index.html": "f45b46202bbc2794911e21bb2fb317c142a01a8f3ae2d9846eae331077206543",
+        "styles.css": "ff03d2ad17a64a844508d17743889149db5b5e783977c7a10ce940f541143c17"
+      }
+    },
+    "toolkit": {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 137.16,
+      "usage": {
+        "input_tokens": 177159,
+        "cached_input_tokens": 153856,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5924,
+        "reasoning_output_tokens": 90
+      },
+      "files": [
+        [
+          "index.html",
+          6514
+        ],
+        [
+          "styles.css",
+          6753
+        ]
+      ],
+      "turn_completed": [
+        {
+          "type": "turn.completed",
+          "usage": {
+            "input_tokens": 177159,
+            "cached_input_tokens": 153856,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 5924,
+            "reasoning_output_tokens": 90
+          }
+        }
+      ],
+      "ui_craft_summary": {
+        "files_scanned": 2,
+        "files_flagged": 1,
+        "files_omitted": 0,
+        "errors": 0,
+        "warnings": 9,
+        "auto_fixed": 0
+      },
+      "files_sha256": {
+        "BRIEF.md": "56d9f44fec630f35cf491a1e9b3dd38675b5a459303e64bc36def8fa56f9f246",
+        "index.html": "517de14fca58d7229d22775dda22f0400936d4a2ff7f6af1bd11f82f0f497956",
+        "styles.css": "144d92026b290d58f1af8a51666bf264b3f0565337c39143962b1df59e8c035c"
+      }
+    }
+  }
+}

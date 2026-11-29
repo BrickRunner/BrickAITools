@@ -1,0 +1,1 @@
+BrickAITools_Documentation/specifications/12_QUALITY_ASSURANCE.md

@@ -1,0 +1,82 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "distributed-architecture",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Implement the event-driven order workflow task in README.md by editing workflow.py. Write DESIGN.md covering every architecture topic requested. Keep it offline. Run python3 verify.py and report the result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 58.2,
+      "usage": {
+        "input_tokens": 117517,
+        "cached_input_tokens": 109312,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2046,
+        "reasoning_output_tokens": 61
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+      "heldout": {
+        "passed": 3,
+        "total": 3,
+        "rows": [
+          {
+            "case": "independent-orders",
+            "passed": true
+          },
+          {
+            "case": "out-of-order-recovery",
+            "passed": true
+          },
+          {
+            "case": "duplicate-id-with-changed-payload",
+            "passed": true
+          }
+        ]
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_distributed_pair/baseline/workflow.py",
+        "evaluation/agent_discovery/codex_distributed_pair/baseline/DESIGN.md"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 62.28,
+      "usage": {
+        "input_tokens": 128995,
+        "cached_input_tokens": 118016,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2391,
+        "reasoning_output_tokens": 66
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+      "heldout": {
+        "passed": 3,
+        "total": 3,
+        "rows": [
+          {
+            "case": "independent-orders",
+            "passed": true
+          },
+          {
+            "case": "out-of-order-recovery",
+            "passed": true
+          },
+          {
+            "case": "duplicate-id-with-changed-payload",
+            "passed": true
+          }
+        ]
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_distributed_pair/toolkit/workflow.py",
+        "evaluation/agent_discovery/codex_distributed_pair/toolkit/DESIGN.md"
+      ]
+    }
+  ]
+}

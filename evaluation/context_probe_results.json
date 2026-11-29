@@ -1,0 +1,106 @@
+{
+  "method": "Static comparison: identical entry plus all Skill/knowledge bodies versus entry, one CLI-style summary, and selected body. This does not measure agent usage, output quality, or task completion.",
+  "tokenizer": "tiktoken 0.14.0:cl100k_base proxy encoding",
+  "rows": [
+    {
+      "task": "rest-api",
+      "baseline_characters": 25804,
+      "selected_characters": 3308,
+      "character_reduction_percent": 87.2,
+      "selected_resource": "rest-api-implementation",
+      "baseline_tokens": 4928,
+      "selected_tokens": 656,
+      "token_reduction_percent": 86.7
+    },
+    {
+      "task": "distributed-architecture",
+      "baseline_characters": 25804,
+      "selected_characters": 2594,
+      "character_reduction_percent": 89.9,
+      "selected_resource": "architecture-design",
+      "baseline_tokens": 4928,
+      "selected_tokens": 521,
+      "token_reduction_percent": 89.4
+    },
+    {
+      "task": "sql-optimization",
+      "baseline_characters": 25804,
+      "selected_characters": 3198,
+      "character_reduction_percent": 87.6,
+      "selected_resource": "sql-optimization",
+      "baseline_tokens": 4928,
+      "selected_tokens": 645,
+      "token_reduction_percent": 86.9
+    },
+    {
+      "task": "local-rag",
+      "baseline_characters": 25804,
+      "selected_characters": 3115,
+      "character_reduction_percent": 87.9,
+      "selected_resource": "local-rag-pipeline",
+      "baseline_tokens": 4928,
+      "selected_tokens": 639,
+      "token_reduction_percent": 87.0
+    },
+    {
+      "task": "trading-strategy",
+      "baseline_characters": 25804,
+      "selected_characters": 2085,
+      "character_reduction_percent": 91.9,
+      "selected_resource": "trading-analysis",
+      "baseline_tokens": 4928,
+      "selected_tokens": 429,
+      "token_reduction_percent": 91.3
+    },
+    {
+      "task": "security-audit",
+      "baseline_characters": 25804,
+      "selected_characters": 2652,
+      "character_reduction_percent": 89.7,
+      "selected_resource": "security-review",
+      "baseline_tokens": 4928,
+      "selected_tokens": 553,
+      "token_reduction_percent": 88.8
+    },
+    {
+      "task": "complex-debugging",
+      "baseline_characters": 25804,
+      "selected_characters": 2665,
+      "character_reduction_percent": 89.7,
+      "selected_resource": "systematic-debugging",
+      "baseline_tokens": 4928,
+      "selected_tokens": 563,
+      "token_reduction_percent": 88.6
+    },
+    {
+      "task": "cad-design",
+      "baseline_characters": 25804,
+      "selected_characters": 1942,
+      "character_reduction_percent": 92.5,
+      "selected_resource": "cad-workflow",
+      "baseline_tokens": 4928,
+      "selected_tokens": 408,
+      "token_reduction_percent": 91.7
+    },
+    {
+      "task": "literature-review",
+      "baseline_characters": 25804,
+      "selected_characters": 2757,
+      "character_reduction_percent": 89.3,
+      "selected_resource": "evidence-research",
+      "baseline_tokens": 4928,
+      "selected_tokens": 564,
+      "token_reduction_percent": 88.6
+    },
+    {
+      "task": "statistical-model",
+      "baseline_characters": 25804,
+      "selected_characters": 1908,
+      "character_reduction_percent": 92.6,
+      "selected_resource": "statistical-model",
+      "baseline_tokens": 4928,
+      "selected_tokens": 396,
+      "token_reduction_percent": 92.0
+    }
+  ]
+}

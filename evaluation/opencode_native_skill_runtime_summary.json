@@ -1,0 +1,11 @@
+{
+  "cli_version": "1.18.29",
+  "exit_code": 0,
+  "documentation_url": "https://opencode.ai/v1/docs/skills/",
+  "tested_claim": "A project skill in .opencode/skills/<name>/SKILL.md is available on demand via the native skill tool.",
+  "fixture": "Temporary Git project with a synthetic Skill and marker",
+  "completed_tool_calls": [
+    "skill"
+  ],
+  "marker_returned": true
+}

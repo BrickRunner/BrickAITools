@@ -1,0 +1,117 @@
+{
+  "method": "Codex completed cat/sed reads plus two OpenCode read tools; excludes automatic context and other commands. Observed read is not practical effectiveness.",
+  "rows": [
+    {
+      "skill": "architecture-design",
+      "observed_read_traces": 5,
+      "examples": [
+        "evaluation/runs/ecosystem_three_way_20261128_01/distributed-architecture/control/trace.jsonl",
+        "evaluation/runs/ecosystem_three_way_20261128_01/distributed-architecture/toolkit/trace.jsonl",
+        "evaluation/runs/frozen_domain_codex_20261128_01/distributed-architecture/toolkit/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "controlled-implementation",
+      "observed_read_traces": 4,
+      "examples": [
+        "evaluation/runs/frozen_20261128_01/cad-design/toolkit/trace.jsonl",
+        "evaluation/runs/frozen_20261128_01/distributed-architecture/toolkit/trace.jsonl",
+        "evaluation/runs/frozen_20261128_01/statistical-model/toolkit/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "documentation-sync",
+      "observed_read_traces": 1,
+      "examples": [
+        "evaluation/runs/compact_host_pair_20261129/full/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "evidence-research",
+      "observed_read_traces": 6,
+      "examples": [
+        "evaluation/runs/ecosystem_three_way_20261128_01/literature-review/control/trace.jsonl",
+        "evaluation/runs/ecosystem_three_way_20261128_01/literature-review/toolkit/trace.jsonl",
+        "evaluation/runs/frozen_20261128_01/literature-review/toolkit/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "interface-design",
+      "observed_read_traces": 0,
+      "examples": [],
+      "status": "no_read_observed"
+    },
+    {
+      "skill": "local-rag-pipeline",
+      "observed_read_traces": 24,
+      "examples": [
+        "evaluation/runs/audit_current_20261129_01/local-rag/toolkit/trace.jsonl",
+        "evaluation/runs/conditional_core_20261128_01/local-rag/toolkit/trace.jsonl",
+        "evaluation/runs/ecosystem_three_way_20261128_01/local-rag/control/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "requirements",
+      "observed_read_traces": 0,
+      "examples": [],
+      "status": "no_read_observed"
+    },
+    {
+      "skill": "rest-api-implementation",
+      "observed_read_traces": 16,
+      "examples": [
+        "evaluation/runs/ecosystem_three_way_20261128_01/rest-api/control/trace.jsonl",
+        "evaluation/runs/ecosystem_three_way_20261128_01/rest-api/toolkit/trace.jsonl",
+        "evaluation/runs/frozen_20261128_01/rest-api/toolkit/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "security-review",
+      "observed_read_traces": 6,
+      "examples": [
+        "evaluation/runs/ecosystem_three_way_20261128_01/security-audit/control/trace.jsonl",
+        "evaluation/runs/frozen_20261128_01/security-audit/toolkit/trace.jsonl",
+        "evaluation/runs/frozen_domain_codex_20261128_01/security-audit/toolkit/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "sql-optimization",
+      "observed_read_traces": 8,
+      "examples": [
+        "evaluation/runs/conditional_core_20261128_01/sql-optimization/toolkit/trace.jsonl",
+        "evaluation/runs/ecosystem_three_way_20261128_01/sql-optimization/control/trace.jsonl",
+        "evaluation/runs/ecosystem_three_way_20261128_01/sql-optimization/toolkit/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "systematic-debugging",
+      "observed_read_traces": 14,
+      "examples": [
+        "evaluation/agent_discovery/opencode_live_skill_20261129.jsonl",
+        "evaluation/runs/audit_current_20261129_01/complex-debugging/toolkit/trace.jsonl",
+        "evaluation/runs/ecosystem_three_way_20261128_01/complex-debugging/control/trace.jsonl"
+      ],
+      "status": "read_observed"
+    },
+    {
+      "skill": "ub-mode",
+      "observed_read_traces": 0,
+      "examples": [],
+      "status": "no_read_observed"
+    },
+    {
+      "skill": "verification",
+      "observed_read_traces": 0,
+      "examples": [],
+      "status": "no_read_observed"
+    }
+  ]
+}

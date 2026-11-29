@@ -1,0 +1,3 @@
+# HTTP API integration
+
+Category: API pattern, not a specific service. Capability: remote data or operations defined by a provider. Source: project-authored pattern. Prerequisites: provider endpoint and terms. Authentication: provider-specific; use environment or credential store, never repository files. Permissions: separate read, write, and destructive scopes. Security: inspect host, TLS, data classification, rate limits, and returned content; obtain authorization for consequential writes. Example: fetch a documented read-only endpoint after checking credentials and policy. Alternative: local files or manual export. Catalog status: pattern only; no API configured. License: MIT project text; provider terms vary.

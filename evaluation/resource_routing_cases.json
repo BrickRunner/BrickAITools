@@ -1,0 +1,26 @@
+{
+  "version": "2026-11-29-v1",
+  "method": "Human-authored expected primary resource IDs before router changes; empty means abstain; relevant IDs are ordered by utility.",
+  "cases": [
+    {"id":"debug","query":"debug a failing cache test","expected":["systematic-debugging"],"web":false},
+    {"id":"rest-security","query":"implement REST API with authorization and security review","expected":["rest-api-implementation","security-review"],"web":false},
+    {"id":"sql","query":"optimize a slow SQL query using an execution plan","expected":["sql-optimization"],"web":false},
+    {"id":"rag","query":"build an offline RAG pipeline with citations and abstention","expected":["local-rag-pipeline"],"web":false},
+    {"id":"ui","query":"design a responsive dashboard for a reading tracker","expected":["interface-design"],"web":false},
+    {"id":"cad","query":"design a CAD bracket with tolerances","expected":["cad-workflow"],"web":false},
+    {"id":"literature","query":"review scientific literature from multiple independent sources","expected":["evidence-research"],"web":true},
+    {"id":"security","query":"review permission boundaries and leaked secrets","expected":["security-review"],"web":false},
+    {"id":"trading","query":"evaluate a trading strategy with transaction costs","expected":["trading-analysis"],"web":false},
+    {"id":"statistics","query":"evaluate a statistical model for leakage and calibration","expected":["statistical-model"],"web":false},
+    {"id":"accessibility","query":"review keyboard accessibility of a checkout form","expected":["usability-review"],"web":false},
+    {"id":"product","query":"design a randomized product experiment","expected":["product-experiment"],"web":false},
+    {"id":"docs","query":"update maintainer documentation to match tested behavior","expected":["documentation-sync"],"web":false},
+    {"id":"api-docs","query":"implement REST API and update its maintainer documentation","expected":["rest-api-implementation","documentation-sync"],"web":false},
+    {"id":"auth-debug","query":"debug an authorization bypass in an existing endpoint","expected":["systematic-debugging","security-review"],"web":false},
+    {"id":"fresh","query":"latest FastAPI authorization documentation for current release","expected":["rest-api-implementation","security-review"],"web":true},
+    {"id":"ambiguous","query":"help with model validation","expected":[],"web":false},
+    {"id":"unknown","query":"quantum submarine patent litigation","expected":[],"web":false},
+    {"id":"near-miss","query":"write a SQL query to list rows","expected":["sql-query-review"],"web":false},
+    {"id":"no-resource","query":"compose a symphony for underwater harp","expected":[],"web":false}
+  ]
+}

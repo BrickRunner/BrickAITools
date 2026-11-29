@@ -1,0 +1,2 @@
+# Optional proxy counts for evaluation/bootstrap_size.py; provider usage remains authoritative.
+tiktoken==0.12.0

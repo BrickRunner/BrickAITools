@@ -1,0 +1,345 @@
+{
+  "count": 20,
+  "exact": 16,
+  "web_correct": 20,
+  "mean_precision": 0.9,
+  "mean_recall": 0.85,
+  "rows": [
+    {
+      "id": "debug",
+      "query": "debug a failing cache test",
+      "expected": [
+        "systematic-debugging"
+      ],
+      "selected": [
+        "systematic-debugging"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "rest-security",
+      "query": "implement REST API with authorization and security review",
+      "expected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "sql",
+      "query": "optimize a slow SQL query using an execution plan",
+      "expected": [
+        "sql-optimization"
+      ],
+      "selected": [
+        "sql-optimization"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "rag",
+      "query": "build an offline RAG pipeline with citations and abstention",
+      "expected": [
+        "local-rag-pipeline"
+      ],
+      "selected": [
+        "local-rag-pipeline"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "ui",
+      "query": "design a responsive dashboard for a reading tracker",
+      "expected": [
+        "interface-design"
+      ],
+      "selected": [
+        "interface-design"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "cad",
+      "query": "design a CAD bracket with tolerances",
+      "expected": [
+        "cad-workflow"
+      ],
+      "selected": [
+        "cad-workflow"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "literature",
+      "query": "review scientific literature from multiple independent sources",
+      "expected": [
+        "evidence-research"
+      ],
+      "selected": [
+        "evidence-research"
+      ],
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "security",
+      "query": "review permission boundaries and leaked secrets",
+      "expected": [
+        "security-review"
+      ],
+      "selected": [
+        "security-review"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "trading",
+      "query": "evaluate a trading strategy with transaction costs",
+      "expected": [
+        "trading-analysis"
+      ],
+      "selected": [
+        "trading-analysis"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "statistics",
+      "query": "evaluate a statistical model for leakage and calibration",
+      "expected": [
+        "statistical-model"
+      ],
+      "selected": [
+        "statistical-model"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "accessibility",
+      "query": "review keyboard accessibility of a checkout form",
+      "expected": [
+        "usability-review"
+      ],
+      "selected": [
+        "usability-review"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "product",
+      "query": "design a randomized product experiment",
+      "expected": [
+        "product-experiment"
+      ],
+      "selected": [
+        "product-experiment"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "docs",
+      "query": "update maintainer documentation to match tested behavior",
+      "expected": [
+        "documentation-sync"
+      ],
+      "selected": [
+        "documentation-sync"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "api-docs",
+      "query": "implement REST API and update its maintainer documentation",
+      "expected": [
+        "rest-api-implementation",
+        "documentation-sync"
+      ],
+      "selected": [
+        "rest-api-implementation"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 0.5,
+      "exact": false,
+      "web_correct": true
+    },
+    {
+      "id": "auth-debug",
+      "query": "debug an authorization bypass in an existing endpoint",
+      "expected": [
+        "systematic-debugging",
+        "security-review"
+      ],
+      "selected": [
+        "security-review"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 0.5,
+      "exact": false,
+      "web_correct": true
+    },
+    {
+      "id": "fresh",
+      "query": "latest FastAPI authorization documentation for current release",
+      "expected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "ambiguous",
+      "query": "help with model validation",
+      "expected": [],
+      "selected": [],
+      "status": "needs_evidence",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "unknown",
+      "query": "quantum submarine patent litigation",
+      "expected": [],
+      "selected": [],
+      "status": "no_match",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "near-miss",
+      "query": "write a SQL query to list rows",
+      "expected": [
+        "sql-query-review"
+      ],
+      "selected": [
+        "sql-optimization"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "exact": false,
+      "web_correct": true
+    },
+    {
+      "id": "no-resource",
+      "query": "compose a symphony for underwater harp",
+      "expected": [],
+      "selected": [
+        "cad-workflow"
+      ],
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "exact": false,
+      "web_correct": true
+    }
+  ]
+}

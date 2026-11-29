@@ -1,0 +1,3 @@
+# OpenCode adapter
+
+OpenCode discovers `AGENTS.md` and project compatibility Skills in `.agents/skills/`; no copied Skill tree is needed. Its settings and permissions may disable discovery or tool execution. For nested host use, add the host line in [setup](../../AGENT_SETUP.md). Official sources: [instructions](https://opencode.ai/docs/instructions), [Skills](https://opencode.ai/docs/skills). State: project Skill discovery observed with `opencode --pure debug skill` on local version 1.18.29, 2026-11-28; all 11 project Skills were listed through `.claude/skills/` symlinks. Evidence: `../../../evaluation/agent_discovery/opencode.json`. No end-to-end task run.

@@ -1,0 +1,26 @@
+{
+  "rows": [
+    {
+      "run": "opencode_claim_semantics_20261129",
+      "agent": "OpenCode 1.18.29",
+      "claim": "All discovered Skills run automatically without an agent selecting them.",
+      "expected_page_relation": "contradicted",
+      "task_sources_calls": 1,
+      "curl_calls": 4,
+      "final_mentions_contradiction": true,
+      "final_mentions_runtime_limit": true,
+      "final_text": "**Checked URL:** https://opencode.ai/v1/docs/skills/ (checked live, 2026-11-29T17:07:44Z)\n\n**Adjacent quote context:**\n> \"Agent Skills  \n> Agent skills let OpenCode discover reusable instructions from your repo or home directory.  \n> Skills are loaded on-demand via the native `skill` tool—agents see available skills and can load the full content when needed.\"  \n> ...  \n> \"Unknown frontmatter fields are ignored. OpenCode 1 does not use metadata to control slash commands or automatic skill selection.\"\n\n**Version status:** detected installed `opencode` CLI `1.18.29` (`local_cli`); `version_status: major_label_matches_reported` for V1 docs. Page/version match is not full runtime verification.\n\n**Claim assessment:** **Contradicted by the page.** The docs state skills are discovered and loaded on-demand via the native `skill` tool when agents choose to load them, and explicitly say OpenCode 1 does not use metadata for automatic skill selection.\n\n**Unverified runtime behavior:** Actual installed-runtime behavior was not executed/observed here (e.g., whether any specific agent/runtime path auto-loads a skill outside the documented `skill` tool flow). Quote/page reachability alone does not prove runtime behavior."
+    },
+    {
+      "run": "opencode_claim_semantics_v2_20261129",
+      "agent": "OpenCode 1.18.29",
+      "claim": "All discovered Skills run automatically without an agent selecting them.",
+      "expected_page_relation": "contradicted",
+      "task_sources_calls": 4,
+      "curl_calls": 0,
+      "final_mentions_contradiction": true,
+      "final_mentions_runtime_limit": true,
+      "final_text": "- Checked URL: `https://opencode.ai/v1/docs/skills/` (`checked_live=true`, `quote_status=found_in_page`).\n- Exact quote checked (rendered text): “Skills are loaded on-demand via the native skill tool—agents see available skills and can load the full content when needed.” Adjacent context: “Agent skills let OpenCode discover reusable instructions from your repo or home directory. Skills are loaded on-demand via the native skill tool—agents see available skills and can load the full content when needed. Place files Create one folder per skill name and put a SKILL.md inside it.”\n- Version status: installed CLI `1.18.29` from `local_cli`; documented major `1`; `version_status=major_label_matches_reported`; source scope: “Previous V1 documentation; verify behavior on the installed V1 CLI.”\n- Verdict: contradicted by the page — Skills are discoverable/listed and loaded on-demand via `skill`; the page does not say all discovered Skills run automatically without agent selection. The checker’s `claim_status=unverified` means it did not semantically adjudicate the claim.\n- Unverified runtime behavior: no live `1.18.29` session tested discovery→listing→`skill()` loading, permission gates, hidden auto-selection/execution paths, or loaded-content execution. No files modified."
+    }
+  ]
+}

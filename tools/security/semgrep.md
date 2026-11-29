@@ -1,0 +1,5 @@
+# Semgrep Community Edition: local code patterns
+
+Optional CLI. Official repository and LGPL-2.1 license: https://github.com/semgrep/semgrep . BrickAITools uses only the project-authored `tools/security/semgrep-local.yml` rules. It does not fetch registry rules or use the paid AppSec Platform. The runner sets metrics off and suppresses version checking. No key, account, card, cloud inference, or paid feature is required for this local scope; CPU and local temporary storage remain costs.
+
+The rules flag a small number of dangerous Python and JavaScript constructs: shell execution, pickle deserialization, unsafe YAML loading, `eval`, and child process `exec`. They are prompts for manual data-flow review, not vulnerability proof. They do not cover all languages, authorization, business logic, or every injection path. For broader coverage, review additional local rules and their licenses before use. Never enable `--autofix` on an untrusted project. Source for metrics behavior: https://github.com/semgrep/semgrep/blob/develop/metrics.md .

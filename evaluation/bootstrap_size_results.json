@@ -1,0 +1,29 @@
+{
+  "level": "L0 entry plus START.md",
+  "rows": [
+    {
+      "agent": "codex-opencode",
+      "entry": "AGENTS.md",
+      "characters": 1549,
+      "words": 207,
+      "estimated_tokens": 387,
+      "method": "characters/4 rough estimate; not exact tokens"
+    },
+    {
+      "agent": "claude-code",
+      "entry": "CLAUDE.md",
+      "characters": 1426,
+      "words": 194,
+      "estimated_tokens": 356,
+      "method": "characters/4 rough estimate; not exact tokens"
+    },
+    {
+      "agent": "gemini-cli",
+      "entry": "GEMINI.md",
+      "characters": 1425,
+      "words": 194,
+      "estimated_tokens": 356,
+      "method": "characters/4 rough estimate; not exact tokens"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "task": "latest quantum submarine patent litigation",
+  "internet_needed": true,
+  "offline": false,
+  "search_queries": [],
+  "candidates": [],
+  "selected_source": null,
+  "status": "no_suitable_provider",
+  "claim_status": "unverified",
+  "checked_at": null,
+  "checked_live": false,
+  "checked_url": null,
+  "note": "No configured public search provider covers this task; this does not prove no reliable site exists.",
+  "search_status": "no_suitable_provider"
+}

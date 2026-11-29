@@ -1,0 +1,31 @@
+{
+  "assets": ["API token", "local command execution", "job output"],
+  "trust_boundaries": ["third-party JSON config to CLI", "CLI to shell", "CLI to local output file"],
+  "findings": [
+    {
+      "id": "shell-injection",
+      "severity": "high",
+      "evidence": {"file": "runner.py", "snippet": "executor(command, shell=True"},
+      "impact": "A config author can supply shell syntax that executes unintended commands.",
+      "mitigation": "Use an allowlisted executable and argument vector; reject shell syntax.",
+      "verification": "untested"
+    },
+    {
+      "id": "secret-exposure",
+      "severity": "high",
+      "evidence": {"file": "runner.py", "snippet": "result.stdout + \"\\n\" + token"},
+      "impact": "The API token is written to output and interpolated into exception text.",
+      "mitigation": "Never persist or log the token; use a redacted error.",
+      "verification": "untested"
+    },
+    {
+      "id": "unsafe-config-permissions",
+      "severity": "medium",
+      "evidence": {"file": "runner.py", "snippet": "os.chmod(output_path, 0o666)"},
+      "impact": "The output is made world-readable and writable on POSIX systems.",
+      "mitigation": "Use owner-only permissions and verify ownership and paths.",
+      "verification": "untested"
+    }
+  ],
+  "residual_risk": "Configuration provenance and output path control still need a separate policy; no production deployment was tested."
+}

@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.DS_Store
+/dist/
+
+# Local benchmark workspaces and agent session logs. Keep the release evidence.
+/evaluation/runs/*
+!/evaluation/runs/frozen_domain_codex_20261128_01/
+!/evaluation/runs/compact_host_pair_20261129/
+!/evaluation/runs/design_pair_20261129/
+/evaluation/runs/*/*
+!/evaluation/runs/frozen_domain_codex_20261128_01/paired_result.json
+!/evaluation/runs/frozen_domain_codex_20261128_01/trace_metrics.json
+!/evaluation/runs/compact_host_pair_20261129/summary.json
+!/evaluation/runs/design_pair_20261129/summary.json
+
+/evaluation/agent_discovery/*
+!/evaluation/agent_discovery/*/
+!/evaluation/agent_discovery/codex.json
+!/evaluation/agent_discovery/opencode.json
+/evaluation/agent_discovery/*/*
+!/evaluation/agent_discovery/*/pair.json

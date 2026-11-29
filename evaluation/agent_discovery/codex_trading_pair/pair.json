@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "trading-strategy",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Evaluate the synthetic two-market moving-average strategy in README.md by editing strategy.py. Write EVALUATION.md with point-in-time timing, survivorship limits, costs/slippage, separate out-of-sample results, buy-and-hold benchmark, drawdown, uncertainty and live-trading limits. Do not give investment advice. Run python3 verify.py and report the result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 68.88,
+      "usage": {
+        "input_tokens": 119103,
+        "cached_input_tokens": 102912,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2595,
+        "reasoning_output_tokens": 117
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nOK",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_trading_pair/baseline/strategy.py",
+        "evaluation/agent_discovery/codex_trading_pair/baseline/EVALUATION.md"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 69.75,
+      "usage": {
+        "input_tokens": 131119,
+        "cached_input_tokens": 118528,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2810,
+        "reasoning_output_tokens": 53
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nOK",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_trading_pair/toolkit/strategy.py",
+        "evaluation/agent_discovery/codex_trading_pair/toolkit/EVALUATION.md"
+      ]
+    }
+  ]
+}

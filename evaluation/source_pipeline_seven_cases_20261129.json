@@ -1,0 +1,300 @@
+{
+  "date": "2026-11-29",
+  "method": "live pipeline; stale case injects dated catalog records",
+  "rows": [
+    {
+      "id": "local",
+      "query": "debug a failing cache test",
+      "catalog_mode": "current",
+      "result": {
+        "task": "debug a failing cache test",
+        "internet_needed": false,
+        "offline": false,
+        "search_queries": [],
+        "candidates": [],
+        "selected_source": null,
+        "status": "local_only",
+        "claim_status": "unverified",
+        "checked_at": null,
+        "checked_live": false,
+        "checked_url": null,
+        "note": "Page reachability and matching words do not verify a task claim or installed version."
+      }
+    },
+    {
+      "id": "current_official",
+      "query": "latest FastAPI authorization documentation",
+      "catalog_mode": "current",
+      "result": {
+        "task": "latest FastAPI authorization documentation",
+        "internet_needed": true,
+        "offline": false,
+        "search_queries": [],
+        "candidates": [
+          {
+            "id": "fastapi-security-docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/security/",
+            "owner": "fastapi/fastapi",
+            "source_type": "official_documentation",
+            "reviewed_at": "2026-11-29",
+            "version_scope": "Current website; installed FastAPI version requires separate comparison",
+            "authority": "reviewed_catalog",
+            "evidence": "catalog_entry",
+            "relevance": "topic_and_intent",
+            "claim_status": "unverified",
+            "page_status": "page_reachable",
+            "checked_at": "2026-11-29T11:54:25.013675+00:00",
+            "title": "Security - FastAPI"
+          }
+        ],
+        "selected_source": "https://fastapi.tiangolo.com/tutorial/security/",
+        "status": "source_checked_claim_unverified",
+        "claim_status": "unverified",
+        "checked_at": "2026-11-29T11:54:25.013675+00:00",
+        "checked_live": true,
+        "checked_url": "https://fastapi.tiangolo.com/tutorial/security/",
+        "note": "Page reachability and matching words do not verify a task claim or installed version."
+      }
+    },
+    {
+      "id": "multiple",
+      "query": "review current scientific literature from multiple independent sources",
+      "catalog_mode": "current",
+      "result": {
+        "task": "review current scientific literature from multiple independent sources",
+        "internet_needed": true,
+        "offline": false,
+        "search_queries": [
+          {
+            "provider": "crossref",
+            "query": "review scientific literature from multiple independent sources"
+          }
+        ],
+        "candidates": [
+          {
+            "url": "https://doi.org/10.1109/tit.2005.847746",
+            "title": "Extracting Randomness from Multiple Independent Sources",
+            "homepage_url": null,
+            "homepage_status": null,
+            "source_type": "scholarly_metadata",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "unverified",
+            "retrieved_at": "2026-11-29T11:54:27.268464+00:00",
+            "claim_status": "unverified"
+          },
+          {
+            "url": "https://doi.org/10.1016/j.foodres.2011.02.043",
+            "title": "Aphrodisiacs from plant and animal sources—A review of current scientific literature",
+            "homepage_url": null,
+            "homepage_status": null,
+            "source_type": "scholarly_metadata",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "unverified",
+            "retrieved_at": "2026-11-29T11:54:27.268464+00:00",
+            "claim_status": "unverified"
+          },
+          {
+            "url": "https://doi.org/10.1037/e520602012-710",
+            "title": "Integrating Scientific Information from Multiple Sources with Different Credibility",
+            "homepage_url": null,
+            "homepage_status": null,
+            "source_type": "scholarly_metadata",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "unverified",
+            "retrieved_at": "2026-11-29T11:54:27.268464+00:00",
+            "claim_status": "unverified"
+          }
+        ],
+        "selected_source": null,
+        "status": "candidates_need_owner_review",
+        "claim_status": "unverified",
+        "checked_at": null,
+        "checked_live": false,
+        "checked_url": null,
+        "note": "Page reachability and matching words do not verify a task claim or installed version.",
+        "search_status": "ok"
+      }
+    },
+    {
+      "id": "conflict",
+      "query": "compare contradictory FastAPI security documentation with implementation",
+      "catalog_mode": "current",
+      "result": {
+        "task": "compare contradictory FastAPI security documentation with implementation",
+        "internet_needed": true,
+        "offline": false,
+        "search_queries": [
+          {
+            "provider": "github",
+            "query": "compare"
+          }
+        ],
+        "candidates": [
+          {
+            "id": "fastapi-security-docs",
+            "url": "https://fastapi.tiangolo.com/tutorial/security/",
+            "owner": "fastapi/fastapi",
+            "source_type": "official_documentation",
+            "reviewed_at": "2026-11-29",
+            "version_scope": "Current website; installed FastAPI version requires separate comparison",
+            "authority": "reviewed_catalog",
+            "evidence": "catalog_entry",
+            "relevance": "topic_and_intent",
+            "claim_status": "unverified",
+            "page_status": "page_reachable",
+            "checked_at": "2026-11-29T11:54:28.231290+00:00",
+            "title": "Security - FastAPI"
+          },
+          {
+            "url": "https://github.com/licstar/compare",
+            "title": "licstar/compare",
+            "homepage_url": null,
+            "homepage_status": null,
+            "source_type": "public_repository_index",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "exact_repository_name",
+            "retrieved_at": "2026-11-29T11:54:29.511436+00:00",
+            "claim_status": "unverified"
+          },
+          {
+            "url": "https://github.com/CloudCompare/CloudCompare",
+            "title": "CloudCompare/CloudCompare",
+            "homepage_url": "https://cloudcompare.org",
+            "homepage_status": "unverified_metadata",
+            "source_type": "public_repository_index",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "unverified",
+            "retrieved_at": "2026-11-29T11:54:29.511436+00:00",
+            "claim_status": "unverified"
+          },
+          {
+            "url": "https://github.com/ilyas-it83/CloudComparer",
+            "title": "ilyas-it83/CloudComparer",
+            "homepage_url": null,
+            "homepage_status": null,
+            "source_type": "public_repository_index",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "unverified",
+            "retrieved_at": "2026-11-29T11:54:29.511436+00:00",
+            "claim_status": "unverified"
+          }
+        ],
+        "selected_source": "https://fastapi.tiangolo.com/tutorial/security/",
+        "status": "needs_independent_sources",
+        "claim_status": "unverified",
+        "checked_at": "2026-11-29T11:54:28.231290+00:00",
+        "checked_live": true,
+        "checked_url": "https://fastapi.tiangolo.com/tutorial/security/",
+        "note": "Page reachability and matching words do not verify a task claim or installed version.",
+        "search_status": "ok"
+      }
+    },
+    {
+      "id": "stale",
+      "query": "current OpenCode Skills behavior",
+      "catalog_mode": "stale",
+      "result": {
+        "task": "current OpenCode Skills behavior",
+        "internet_needed": true,
+        "offline": false,
+        "search_queries": [
+          {
+            "provider": "github",
+            "query": "OpenCode"
+          }
+        ],
+        "candidates": [
+          {
+            "url": "https://github.com/anomalyco/opencode",
+            "title": "anomalyco/opencode",
+            "homepage_url": "https://opencode.ai",
+            "homepage_status": "unverified_metadata",
+            "source_type": "public_repository_index",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "exact_repository_name",
+            "retrieved_at": "2026-11-29T11:54:30.545268+00:00",
+            "claim_status": "unverified"
+          },
+          {
+            "url": "https://github.com/opencode-ai/opencode",
+            "title": "opencode-ai/opencode",
+            "homepage_url": null,
+            "homepage_status": null,
+            "source_type": "public_repository_index",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "exact_repository_name",
+            "retrieved_at": "2026-11-29T11:54:30.545268+00:00",
+            "claim_status": "unverified"
+          },
+          {
+            "url": "https://github.com/lidge-jun/opencodex",
+            "title": "lidge-jun/opencodex",
+            "homepage_url": "https://opencodex.me/",
+            "homepage_status": "unverified_metadata",
+            "source_type": "public_repository_index",
+            "authority": "unverified_owner",
+            "evidence": "public_index_metadata",
+            "relevance": "unverified",
+            "retrieved_at": "2026-11-29T11:54:30.545268+00:00",
+            "claim_status": "unverified"
+          }
+        ],
+        "selected_source": null,
+        "status": "candidates_need_owner_review",
+        "claim_status": "unverified",
+        "checked_at": null,
+        "checked_live": false,
+        "checked_url": null,
+        "note": "Page reachability and matching words do not verify a task claim or installed version.",
+        "search_status": "ok"
+      }
+    },
+    {
+      "id": "none",
+      "query": "latest quantum submarine patent litigation",
+      "catalog_mode": "current",
+      "result": {
+        "task": "latest quantum submarine patent litigation",
+        "internet_needed": true,
+        "offline": false,
+        "search_queries": [],
+        "candidates": [],
+        "selected_source": null,
+        "status": "no_suitable_provider",
+        "claim_status": "unverified",
+        "checked_at": null,
+        "checked_live": false,
+        "checked_url": null,
+        "note": "No configured public search provider covers this task; this does not prove no reliable site exists.",
+        "search_status": "no_suitable_provider"
+      }
+    },
+    {
+      "id": "unhelpful",
+      "query": "write a SQL query to list rows",
+      "catalog_mode": "current",
+      "result": {
+        "task": "write a SQL query to list rows",
+        "internet_needed": false,
+        "offline": false,
+        "search_queries": [],
+        "candidates": [],
+        "selected_source": null,
+        "status": "local_only",
+        "claim_status": "unverified",
+        "checked_at": null,
+        "checked_live": false,
+        "checked_url": null,
+        "note": "Page reachability and matching words do not verify a task claim or installed version."
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "project": "/Users/macbookairdmitri/BrickAITools",
+  "status": "clean",
+  "offline": false,
+  "complete": true,
+  "history_scanned": false,
+  "scanners": {
+    "gitleaks": {
+      "status": "clean",
+      "findings": []
+    },
+    "semgrep": {
+      "status": "clean",
+      "scanned_files": 703,
+      "skipped_source_files": 0,
+      "coverage_complete": true,
+      "reason": null,
+      "findings": []
+    },
+    "osv-scanner": {
+      "status": "clean",
+      "scanned_packages": 4,
+      "findings": []
+    }
+  },
+  "note": "A clean static scan does not establish that a project cannot be compromised."
+}

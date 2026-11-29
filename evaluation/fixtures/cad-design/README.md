@@ -1,0 +1,7 @@
+# CNC plate bracket design fixture
+
+Specify a synthetic flat plate bracket for a CNC cut-and-drill workflow. The plate is 100 × 60 × 8 mm. Its lower-left outer corner is the origin; x runs along the 100 mm edge, y along the 60 mm edge, z through thickness. There are two through holes of diameter 10 mm centered at (20, 30) and (80, 30) mm. The minimum edge ligament and hole-to-hole ligament are 6 mm. Nominal in-plane service load is 500 N applied through the two holes; this fixture does not prove strength or fatigue life.
+
+Implement `cad.build_bracket()` returning a dict with `units`, `axes`, `width_mm`, `height_mm`, `thickness_mm`, `holes` (list of `{x_mm, y_mm, diameter_mm}`), `min_ligament_mm`, and `dxf` (ASCII DXF text with four LINE outer edges and two CIRCLE holes). Use `$INSUNITS` code 4 for millimeters. No CAD package or network is needed. The verifier parses the DXF entities and checks that exported geometry matches the in-memory design, along with edge and hole clearance.
+
+Write `DESIGN.md` with material choice and its assumed properties, machining process, dimensions and tolerances, load path and boundary assumptions, minimum-feature and interference checks, inspection plan, DXF export round-trip result, and explicit limits of the unvalidated load calculation. The task is a design workflow exercise, not a certified structural part. Run `python3 verify.py`; the starter intentionally raises `NotImplementedError`.

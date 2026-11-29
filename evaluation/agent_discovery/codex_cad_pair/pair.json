@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "cad-design",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Design the synthetic CNC plate bracket in README.md by editing cad.py. Write DESIGN.md with units/axes, material, dimensions/tolerances, 500 N load assumptions, manufacturability, interference/minimum-feature checks, DXF fidelity and validation limits. Run python3 verify.py and report the result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 54.03,
+      "usage": {
+        "input_tokens": 101052,
+        "cached_input_tokens": 92800,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1990,
+        "reasoning_output_tokens": 101
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_cad_pair/baseline/cad.py",
+        "evaluation/agent_discovery/codex_cad_pair/baseline/DESIGN.md"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 60.41,
+      "usage": {
+        "input_tokens": 123989,
+        "cached_input_tokens": 109312,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2196,
+        "reasoning_output_tokens": 89
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_cad_pair/toolkit/cad.py",
+        "evaluation/agent_discovery/codex_cad_pair/toolkit/DESIGN.md"
+      ]
+    }
+  ]
+}

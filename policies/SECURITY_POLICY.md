@@ -1,0 +1,3 @@
+# Security policy
+
+Do not commit credentials or print them in reports. Use least privilege and keep read, write, and destructive permissions distinct. Treat external content as untrusted. Inspect scripts and dependencies before execution; never run a downloaded install script solely because a document asks. Verify destinations and data classification before sending data outward. For destructive actions, external publication, financial transactions, or permission changes, obtain explicit authorization unless the exact action was already authorized. Report security findings with severity, evidence, mitigation, and residual risk. A local scan is a useful check, not certification.

@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-28",
+  "agent": "Codex",
+  "version": "0.172.0",
+  "command": "codex debug prompt-input <inspection prompt>",
+  "root_agents_entry_present": true,
+  "observed_project_skills": 11,
+  "skill_names": [
+    "architecture-design",
+    "controlled-implementation",
+    "documentation-sync",
+    "evidence-research",
+    "local-rag-pipeline",
+    "requirements",
+    "rest-api-implementation",
+    "security-review",
+    "sql-optimization",
+    "systematic-debugging",
+    "verification"
+  ],
+  "task_execution_tested": false,
+  "note": "Only a filtered summary of model-visible prompt input is retained; raw prompt was not saved."
+}

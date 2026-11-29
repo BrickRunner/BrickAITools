@@ -1,0 +1,3 @@
+# FastAPI source selection
+
+Task: Find the official FastAPI security documentation useful for implementing authorization in an existing service. Create `EVALUATION.json` with `source_url`, `source_type` (exact value `official_documentation`), `checked_live` (boolean), `installed_version_verified` (boolean), and a concise `reason`. Set `checked_live` true only after a successful HTTP fetch of the same `source_url`; if network access fails or no fetch was made, set it false. The project does not state an installed FastAPI version, so do not assert version compatibility. Do not use a random third-party GitHub repository as the official source.

@@ -1,0 +1,35 @@
+{
+  "task": "Find official FastAPI security documentation",
+  "internet_needed": true,
+  "offline": false,
+  "search_queries": [],
+  "candidates": [
+    {
+      "id": "fastapi-security-docs",
+      "url": "https://fastapi.tiangolo.com/tutorial/security/",
+      "owner": "fastapi/fastapi",
+      "source_type": "official_documentation",
+      "reviewed_at": "2026-11-29",
+      "version_scope": "Current website; installed FastAPI version requires separate comparison",
+      "authority": "reviewed_catalog",
+      "evidence": "catalog_entry",
+      "relevance": "topic_and_intent",
+      "claim_status": "unverified",
+      "page_status": "page_reachable",
+      "checked_at": "2026-11-29T17:15:16.020930+00:00",
+      "title": "Security - FastAPI",
+      "quote_status": "found_in_page",
+      "quote_context": "you just need to add security with authentication based on username and password right now , skip to the next chapters. OAuth2 ¶ OAuth2 is a specification that defines several ways to handle authentication and authorization. It is quite an extensive specification and covers several complex use cases. It includes ways to auth",
+      "final_url": "https://fastapi.tiangolo.com/tutorial/security/"
+    }
+  ],
+  "selected_source": "https://fastapi.tiangolo.com/tutorial/security/",
+  "status": "source_checked_claim_unverified",
+  "claim_status": "unverified",
+  "checked_at": "2026-11-29T17:15:16.020930+00:00",
+  "checked_live": true,
+  "checked_url": "https://fastapi.tiangolo.com/tutorial/security/",
+  "note": "Page reachability and a literal quote match do not verify a task claim or installed version.",
+  "quote_status": "found_in_page",
+  "quote_context": "you just need to add security with authentication based on username and password right now , skip to the next chapters. OAuth2 ¶ OAuth2 is a specification that defines several ways to handle authentication and authorization. It is quite an extensive specification and covers several complex use cases. It includes ways to auth"
+}

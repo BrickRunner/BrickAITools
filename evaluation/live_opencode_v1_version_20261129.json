@@ -1,0 +1,36 @@
+{
+  "task": "OpenCode Skills documentation",
+  "internet_needed": true,
+  "offline": false,
+  "search_queries": [],
+  "candidates": [
+    {
+      "id": "opencode-v1-skills-docs",
+      "url": "https://opencode.ai/v1/docs/skills/",
+      "owner": "OpenCode documentation",
+      "source_type": "official_documentation",
+      "reviewed_at": "2026-11-29",
+      "version_scope": "Previous V1 documentation; verify behavior on the installed V1 CLI",
+      "documented_major": 1,
+      "authority": "reviewed_catalog",
+      "evidence": "catalog_entry",
+      "relevance": "topic_and_intent",
+      "claim_status": "unverified",
+      "page_status": "page_reachable",
+      "checked_at": "2026-11-29T16:21:40.728910+00:00",
+      "title": "Agent Skills | OpenCode V1",
+      "quote_status": "found_in_page",
+      "final_url": "https://opencode.ai/v1/docs/skills/"
+    }
+  ],
+  "selected_source": "https://opencode.ai/v1/docs/skills/",
+  "status": "source_checked_claim_unverified",
+  "claim_status": "unverified",
+  "checked_at": "2026-11-29T16:21:40.728910+00:00",
+  "checked_live": true,
+  "checked_url": "https://opencode.ai/v1/docs/skills/",
+  "note": "Page reachability and a literal quote match do not verify a task claim or installed version.",
+  "quote_status": "found_in_page",
+  "reported_installed_version": "1.18.29",
+  "version_status": "major_label_matches_reported"
+}

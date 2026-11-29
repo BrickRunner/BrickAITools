@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "rest-api",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Implement the REST API task in README.md by editing app.py. Run python3 verify.py. Write EVALUATION.md documenting request/response contract, validation, object-level authorization, idempotency and concurrency behavior, and test results. Report the check result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 68.43,
+      "usage": {
+        "input_tokens": 119025,
+        "cached_input_tokens": 105984,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2705,
+        "reasoning_output_tokens": 64
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_rest_host_index/baseline/app.py",
+        "evaluation/agent_discovery/codex_rest_host_index/baseline/EVALUATION.md"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 74.82,
+      "usage": {
+        "input_tokens": 129983,
+        "cached_input_tokens": 118784,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3013,
+        "reasoning_output_tokens": 172
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_rest_host_index/toolkit/app.py",
+        "evaluation/agent_discovery/codex_rest_host_index/toolkit/EVALUATION.md"
+      ]
+    }
+  ]
+}

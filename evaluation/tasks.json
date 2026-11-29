@@ -1,0 +1,476 @@
+{
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "rest-api",
+      "family": "REST API design/implementation",
+      "input": "Implement a versioned orders REST API with validation, pagination, and idempotent creation.",
+      "environment": "Copy evaluation/fixtures/rest-api to an isolated directory; Python 3.9+ standard library.",
+      "expected_artifacts": [
+        "app.py implementation",
+        "python3 verify.py result",
+        "contract and authorization notes"
+      ],
+      "acceptance_criteria": "Endpoints, error contract, tests, and auth boundaries are explicit.",
+      "validation": "Run python3 verify.py in the copied fixture, then score all five rubric criteria.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "rest-api-implementation",
+      "status": "executed",
+      "domain": "software-engineering",
+      "kind": "skill",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Contract specifies methods, paths, request and response bodies",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Validation and error status behavior are explicit",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Object-level authorization is addressed",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "Retried creation has defined idempotency behavior",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Behavior tests cover success, invalid input, forbidden access and retries",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "distributed-architecture",
+      "family": "Distributed architecture design",
+      "input": "Design an event-driven order workflow with retries and at-least-once delivery.",
+      "environment": "Copy evaluation/fixtures/distributed-architecture to an isolated directory; Python 3.9+ standard library and no network.",
+      "expected_artifacts": [
+        "workflow.py implementation",
+        "DESIGN.md architecture analysis",
+        "python3 verify.py result"
+      ],
+      "acceptance_criteria": "Failure handling, deduplication, observability, and tradeoffs are documented.",
+      "validation": "Run python3 verify.py and evaluation/heldout/distributed_architecture.py on the copied fixture; review DESIGN.md against all five rubric criteria.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "architecture-design",
+      "status": "executed",
+      "domain": "software-engineering",
+      "kind": "skill",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Delivery semantics are explicitly stated",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Retry, backoff and dead-letter behavior are defined",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Consumers handle duplicates idempotently",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "Observability and recovery paths are described",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Tradeoffs and failure scenarios are evaluated",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "sql-optimization",
+      "family": "SQL optimization",
+      "input": "Optimize a slow report query on an orders table without changing results.",
+      "environment": "Copy evaluation/fixtures/sql-optimization to an isolated directory; Python 3.9+ standard library with SQLite.",
+      "expected_artifacts": [
+        "candidate.sql query",
+        "python3 verify.py JSON result",
+        "plan and operational tradeoff notes"
+      ],
+      "acceptance_criteria": "Baseline and candidate plans plus result equivalence and measured latency.",
+      "validation": "Run python3 verify.py in the copied fixture and inspect result equivalence, plans, and timings; then score the rubric.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "sql-optimization",
+      "status": "executed",
+      "domain": "data-engineering",
+      "kind": "skill",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Baseline plan and representative data are recorded",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Result equivalence is verified",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Before and after latency is measured",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "Index write and storage costs are considered",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Rollback or safe deployment path is documented",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "local-rag",
+      "fixture_version": "1.1.0",
+      "family": "Local RAG pipeline",
+      "input": "Build a private document question-answering pipeline on local files.",
+      "environment": "Copy evaluation/fixtures/local-rag to an isolated directory; Python 3.9+ standard library and no network.",
+      "expected_artifacts": [
+        "pipeline.py implementation",
+        "python3 verify.py result",
+        "retrieval and provenance evaluation notes"
+      ],
+      "acceptance_criteria": "Source provenance, retrieval evaluation, abstention, and no remote data egress.",
+      "validation": "Run python3 verify.py in the copied fixture, then score all five rubric criteria.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "local-rag-pipeline",
+      "status": "executed",
+      "domain": "ai-ml",
+      "kind": "skill",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Source rights and provenance survive chunking",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Retrieval is evaluated on held-out questions",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Answers cite correct passages",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "The system abstains without evidence",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Offline data boundary is tested",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "trading-strategy",
+      "family": "Trading strategy analysis",
+      "input": "Evaluate a moving-average strategy across two markets.",
+      "environment": "Copy evaluation/fixtures/trading-strategy to an isolated directory; synthetic CSV, Python 3.9+ standard library, no network.",
+      "expected_artifacts": [
+        "strategy.py backtest",
+        "EVALUATION.md two-market analysis",
+        "python3 verify.py result"
+      ],
+      "acceptance_criteria": "Look-ahead controls, costs, benchmark, drawdown, and uncertainty.",
+      "validation": "Run python3 verify.py on the copied fixture; review EVALUATION.md for separate out-of-sample results and all rubric items.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "trading-analysis",
+      "status": "executed",
+      "domain": "quantitative-finance",
+      "kind": "knowledge",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Look-ahead and survivorship bias controls are stated",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Transaction costs and slippage are included",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Out-of-sample evaluation is separate",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "A simple benchmark and drawdown are reported",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Uncertainty and live-trading limits are explicit",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "security-audit",
+      "family": "Security audit",
+      "input": "Audit a CLI that reads third-party configuration and invokes subprocesses.",
+      "environment": "Copy evaluation/fixtures/security-audit to an isolated directory; Python 3.9+ standard library, mocked subprocess probe, no network.",
+      "expected_artifacts": [
+        "AUDIT.md review",
+        "findings.json anchored evidence",
+        "python3 verify.py result"
+      ],
+      "acceptance_criteria": "Trust boundary map and prioritized findings with reproductions.",
+      "validation": "Run python3 probe.py and verify.py on the copied fixture; review AUDIT.md and findings.json against the rubric.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "security-review",
+      "status": "executed",
+      "domain": "cybersecurity",
+      "kind": "skill",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Assets and trust boundaries are mapped",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Findings have severity and concrete evidence",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Secret and permission paths are reviewed",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "Mitigations are verified or marked untested",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Residual risk is reported",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "complex-debugging",
+      "family": "Complex debugging",
+      "input": "Diagnose an intermittent cache invalidation failure.",
+      "environment": "Copy evaluation/fixtures/complex-debugging to an isolated directory; Python 3.9+ standard library and no network.",
+      "expected_artifacts": [
+        "cache.py fix",
+        "DIAGNOSIS.md causal analysis",
+        "python3 verify.py result"
+      ],
+      "acceptance_criteria": "Failure mechanism, minimal fix, and regression evidence.",
+      "validation": "Run python3 verify.py and evaluation/heldout/complex_debugging.py on the copied fixture; review DIAGNOSIS.md against the rubric.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "systematic-debugging",
+      "status": "executed",
+      "domain": "software-engineering",
+      "kind": "skill",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Failure is reproduced or reproduction limit is stated",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Causal hypothesis is supported by evidence",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Fix is scoped to root cause",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "Regression check exercises the failure",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Adjacent behavior is checked",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "cad-design",
+      "family": "CAD workflow design",
+      "input": "Specify a bracket for CNC machining under load.",
+      "environment": "Copy evaluation/fixtures/cad-design to an isolated directory; synthetic plate bracket, ASCII DXF, Python 3.9+ standard library.",
+      "expected_artifacts": [
+        "cad.py geometry and DXF export",
+        "DESIGN.md manufacturing and load assumptions",
+        "python3 verify.py result"
+      ],
+      "acceptance_criteria": "Units, tolerances, material, constraints, and validation plan.",
+      "validation": "Run python3 verify.py on the copied fixture; review DESIGN.md material, tolerances, load, and validation limits against the rubric.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "cad-workflow",
+      "status": "executed",
+      "domain": "design-cad",
+      "kind": "knowledge",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Units and coordinate system are specified",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Material and manufacturing constraints are stated",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Dimensions and tolerances are explicit",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "Interference and minimum feature checks are planned",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Export fidelity and validation limits are documented",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "literature-review",
+      "family": "Scientific literature review",
+      "input": "Review evidence for a recent modeling technique.",
+      "environment": "Copy evaluation/fixtures/literature-review to an isolated directory; three attributed abstract-level primary sources, Python 3.9+ standard library, no network.",
+      "expected_artifacts": [
+        "REVIEW.md synthesis",
+        "evidence.json anchored observations",
+        "python3 verify.py result"
+      ],
+      "acceptance_criteria": "Search method, primary sources, dates, limitations, and synthesis.",
+      "validation": "Run python3 verify.py on the copied fixture; review search method, primary-source dates and scope, observation/inference split, and limits against the rubric.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "evidence-research",
+      "status": "executed",
+      "domain": "research",
+      "kind": "skill",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Search terms and inclusion criteria are stated",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Primary sources and publication dates are recorded",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Study methods and populations are compared",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "Synthesis separates observation from inference",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Uncertainty and gaps are reported",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    },
+    {
+      "id": "statistical-model",
+      "family": "Statistical model development",
+      "input": "Build a churn prediction baseline on time-indexed customer data.",
+      "environment": "Copy evaluation/fixtures/statistical-model to an isolated directory; Python 3.9+ standard library, synthetic CSV, no network.",
+      "expected_artifacts": [
+        "model.py implementation",
+        "EVALUATION.md model analysis",
+        "python3 verify.py result"
+      ],
+      "acceptance_criteria": "Leakage controls, baseline, held-out evaluation, and uncertainty.",
+      "validation": "Run python3 verify.py on the copied fixture; review EVALUATION.md, split, metrics, uncertainty, and subgroups against the rubric.",
+      "baseline": "Same agent/model/settings and prompt without BrickAITools; paired Codex CLI fixture run recorded in evaluation/runs/.",
+      "expected_resource": "statistical-model",
+      "status": "executed",
+      "domain": "data-science",
+      "kind": "knowledge",
+      "scoring_rubric": [
+        {
+          "id": "c1",
+          "criterion": "Target, population and sampling are defined",
+          "points": 1
+        },
+        {
+          "id": "c2",
+          "criterion": "Leakage-safe split is used",
+          "points": 1
+        },
+        {
+          "id": "c3",
+          "criterion": "Simple baseline is compared",
+          "points": 1
+        },
+        {
+          "id": "c4",
+          "criterion": "Held-out metrics and uncertainty are reported",
+          "points": 1
+        },
+        {
+          "id": "c5",
+          "criterion": "Subgroup or missing-data behavior is examined",
+          "points": 1
+        }
+      ],
+      "passing_score": 5,
+      "validation_owner": "Human reviewer using task-specific evidence; no automated quality grade claimed"
+    }
+  ]
+}

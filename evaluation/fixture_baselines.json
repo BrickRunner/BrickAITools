@@ -1,0 +1,65 @@
+{
+  "status": "expected-failing-starter",
+  "rows": [
+    {
+      "fixture": "rest-api",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": true,
+      "tests_reported": "Ran 3 tests in 0.002s"
+    },
+    {
+      "fixture": "local-rag",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": true,
+      "tests_reported": "Ran 2 tests in 0.001s"
+    },
+    {
+      "fixture": "sql-optimization",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": true,
+      "tests_reported": null
+    },
+    {
+      "fixture": "distributed-architecture",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": true,
+      "tests_reported": "Ran 3 tests in 0.000s"
+    },
+    {
+      "fixture": "complex-debugging",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": false,
+      "tests_reported": "Ran 3 tests in 0.000s"
+    },
+    {
+      "fixture": "security-audit",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": false,
+      "tests_reported": null
+    },
+    {
+      "fixture": "statistical-model",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": true,
+      "tests_reported": "Ran 3 tests in 0.003s"
+    },
+    {
+      "fixture": "trading-strategy",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": true,
+      "tests_reported": "Ran 3 tests in 0.001s"
+    },
+    {
+      "fixture": "cad-design",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": true,
+      "tests_reported": "Ran 3 tests in 0.001s"
+    },
+    {
+      "fixture": "literature-review",
+      "baseline_exit_code": 1,
+      "intentional_stub_error": false,
+      "tests_reported": null
+    }
+  ]
+}

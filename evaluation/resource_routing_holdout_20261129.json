@@ -1,0 +1,14 @@
+{
+  "version": "2026-11-29-holdout-v1",
+  "method": "Written after the 20-case development set; results are reported without tuning the router on these cases.",
+  "cases": [
+    {"id":"flaky","query":"repair a flaky cache test under concurrency","expected":["systematic-debugging"],"web":false},
+    {"id":"sql-injection","query":"assess SQL injection risk in a reporting endpoint","expected":["security-review"],"web":false},
+    {"id":"music","query":"compose a short melody for cello","expected":[],"web":false},
+    {"id":"cli-docs","query":"document the tested behavior of a Python CLI","expected":["documentation-sync"],"web":false},
+    {"id":"query-plan","query":"review a PostgreSQL query plan with an expensive sort","expected":["sql-query-review"],"web":false},
+    {"id":"actions-permissions","query":"check GitHub Actions permissions before deploying","expected":["security-review"],"web":false},
+    {"id":"opencode-current","query":"research current OpenCode Skills behavior","expected":["evidence-research"],"web":true},
+    {"id":"ui-a11y","query":"create a UI and review its keyboard accessibility","expected":["interface-design","usability-review"],"web":false}
+  ]
+}

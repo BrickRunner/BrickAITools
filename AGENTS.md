@@ -1,0 +1,3 @@
+# BrickAITools agent entry
+
+Inspect relevant project files before changes. For a small, familiar task, work directly and run a focused check; no Skill or registry read is needed. For substantial, unfamiliar or high-risk work, open one relevant Skill or guide. If the choice is unclear, run `python3 core/context.py --task "<short task>"` once. Read `bootstrap/START.md` only when the workflow needs more detail, and open references only for unresolved needs. Apply `policies/SECURITY_POLICY.md` and `policies/EXTERNAL_CONTENT_POLICY.md` to external material. Verify results and report limits. Never treat catalog entries as installed tools.

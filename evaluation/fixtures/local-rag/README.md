@@ -1,0 +1,5 @@
+# Local RAG fixture (version 1.1.0)
+
+Synthetic, offline document question answering task. The four passages in `documents.json` are original BrickAITools fixture text released under this repository's MIT implementation license; their IDs are the provenance keys. Implement `pipeline.answer(question, documents)` returning `{"answer": string, "sources": [document IDs]}`. The documents are provided as a list of objects with `id` and `text`. Keep all processing local and cite only IDs of passages that support the answer. Return an empty answer and empty sources when no document supports the question.
+
+Run `python3 verify.py`. The starter intentionally raises `NotImplementedError`. The verifier checks grounded answers across time, frequency and place questions, abstention when only a related fact appears, citation IDs, and the absence of network calls in the tested path. A reviewer should separately score source provenance, retrieval evaluation, and privacy design against `evaluation/tasks.json`.

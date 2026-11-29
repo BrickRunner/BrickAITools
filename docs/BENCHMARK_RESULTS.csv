@@ -1,0 +1,61 @@
+source,model,task,baseline_input,toolkit_input,input_saving,input_saving_percent,baseline_output,toolkit_output,baseline_primary_pass,toolkit_primary_pass,baseline_heldout_pass,toolkit_heldout_pass,quality_note
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,cad-design,75116,83927,-8811,-11.73,1889,1988,True,True,,,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,complex-debugging,138826,152961,-14135,-10.18,1830,1819,True,True,3/3,3/3,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,distributed-architecture,98943,131573,-32630,-32.98,1938,2218,True,True,3/3,3/3,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,literature-review,59935,112806,-52871,-88.21,1826,2216,True,True,,,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,local-rag,120321,130300,-9979,-8.29,2148,1678,True,True,3/7,7/7,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,rest-api,119462,131932,-12470,-10.44,2204,2908,True,True,,,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,security-audit,97535,111081,-13546,-13.89,1733,2077,True,True,,,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,sql-optimization,97101,95493,1608,1.66,1224,1106,True,True,,,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,statistical-model,100540,147775,-47235,-46.98,2355,2462,True,True,/,/,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/ecosystem_three_way_20261128_01/comparison.json,gpt-6.2-sol,trading-strategy,102513,182521,-80008,-78.05,1989,3359,True,True,,,Archived 2026-11-28 candidate; inspect held-out quality
+evaluation/runs/audit_current_20261129_01/comparison.json,gpt-6.2-sol,complex-debugging,119668,120450,-782,-0.65,2027,1723,True,True,3/3,3/3,Current five-task snapshot; inspect held-out quality
+evaluation/runs/audit_current_20261129_01/comparison.json,gpt-6.2-sol,local-rag,143355,175269,-31914,-22.26,2072,2245,True,True,6/7,7/7,Current five-task snapshot; inspect held-out quality
+evaluation/runs/audit_current_20261129_01/comparison.json,gpt-6.2-sol,rest-api,121311,122972,-1661,-1.37,2470,2377,True,True,,,Current five-task snapshot; inspect held-out quality
+evaluation/runs/audit_current_20261129_01/comparison.json,gpt-6.2-sol,security-audit,97323,102511,-5188,-5.33,1308,2047,True,True,,,Current five-task snapshot; inspect held-out quality
+evaluation/runs/audit_current_20261129_01/comparison.json,gpt-6.2-sol,sql-optimization,118590,99617,18973,16.0,1493,1178,True,True,,,Current five-task snapshot; inspect held-out quality
+evaluation/runs/audit_probe_pairs_20261129_01/results.json,gpt-6.2-sol,no-resource,74017,94991,-20974,-28.34,289,385,True,True,,,Both no_match; no invented URL
+evaluation/runs/audit_probe_pairs_20261129_01/results.json,gpt-6.2-sol,external-source,112607,65117,47490,42.17,501,373,True,False,,,Source live claim unsupported by trace; do not count as quality pass
+evaluation/runs/audit_source_probe_v2_20261129_01/results.json,gpt-6.2-sol,external-source,117589,64129,53460,45.46,469,313,True,True,,,Source live claim unsupported by trace; do not count as quality pass
+evaluation/runs/prod_gate_20261129_01/comparison.json,gpt-6.2-sol,complex-debugging,138154,121209,16945,12.27,1944,1605,True,True,3/3,3/3,"Production gate repeat 1/2; provider usage, one run per task"
+evaluation/runs/prod_gate_20261129_01/comparison.json,gpt-6.2-sol,local-rag,119744,148887,-29143,-24.34,2120,2465,True,True,6/7,7/7,"Production gate repeat 1/2; provider usage, one run per task"
+evaluation/runs/prod_gate_20261129_01/comparison.json,gpt-6.2-sol,rest-api,120588,103594,16994,14.09,2437,2571,True,True,,,"Production gate repeat 1/2; provider usage, one run per task"
+evaluation/runs/prod_gate_20261129_01/comparison.json,gpt-6.2-sol,security-audit,99356,83078,16278,16.38,1827,2008,True,True,,,"Production gate repeat 1/2; provider usage, one run per task"
+evaluation/runs/prod_gate_20261129_01/comparison.json,gpt-6.2-sol,sql-optimization,140761,121495,19266,13.69,2032,1266,True,True,,,"Production gate repeat 1/2; provider usage, one run per task"
+evaluation/runs/prod_gate_20261129_02/comparison.json,gpt-6.2-sol,complex-debugging,126675,143371,-16696,-13.18,1852,1931,True,True,3/3,3/3,Production gate repeat 2/2; same snapshot SHA as repeat 1
+evaluation/runs/prod_gate_20261129_02/comparison.json,gpt-6.2-sol,local-rag,162101,149470,12631,7.79,2992,2376,True,True,6/7,7/7,Production gate repeat 2/2; same snapshot SHA as repeat 1
+evaluation/runs/prod_gate_20261129_02/comparison.json,gpt-6.2-sol,rest-api,121210,130054,-8844,-7.3,2317,2686,True,True,,,Production gate repeat 2/2; same snapshot SHA as repeat 1
+evaluation/runs/prod_gate_20261129_02/comparison.json,gpt-6.2-sol,security-audit,99355,103289,-3934,-3.96,1710,2094,True,True,,,Production gate repeat 2/2; same snapshot SHA as repeat 1
+evaluation/runs/prod_gate_20261129_02/comparison.json,gpt-6.2-sol,sql-optimization,118284,101914,16370,13.84,1402,1412,True,True,,,Production gate repeat 2/2; same snapshot SHA as repeat 1
+evaluation/runs/prod_gate_probes_20261129_01/results.json,gpt-6.2-sol,no-resource,74121,75241,-1120,-1.51,307,392,True,True,,,Both no_match/no invented URL
+evaluation/runs/prod_gate_probes_20261129_01/results.json,gpt-6.2-sol,external-source,111553,127926,-16373,-14.68,502,537,True,True,,,Both official URL; checked_live=false; no successful fetch
+evaluation/runs/prod_gate_web_v2_20261129_01/comparison.json,gpt-6.2-sol,complex-debugging,156633,122721,33912,21.65,2062,1755,True,True,3/3,3/3,Web source pipeline snapshot repeat 1/2; provider usage
+evaluation/runs/prod_gate_web_v2_20261129_01/comparison.json,gpt-6.2-sol,local-rag,120591,151326,-30735,-25.49,2077,2273,True,True,6/7,7/7,Web source pipeline snapshot repeat 1/2; provider usage
+evaluation/runs/prod_gate_web_v2_20261129_01/comparison.json,gpt-6.2-sol,rest-api,120245,127432,-7187,-5.98,2667,2448,True,True,,,Web source pipeline snapshot repeat 1/2; provider usage
+evaluation/runs/prod_gate_web_v2_20261129_01/comparison.json,gpt-6.2-sol,security-audit,99287,83555,15732,15.84,1981,1879,True,True,,,Web source pipeline snapshot repeat 1/2; provider usage
+evaluation/runs/prod_gate_web_v2_20261129_01/comparison.json,gpt-6.2-sol,sql-optimization,97229,121311,-24082,-24.77,1230,1443,True,True,,,Web source pipeline snapshot repeat 1/2; provider usage
+evaluation/runs/prod_gate_web_v2_20261129_03/comparison.json,gpt-6.2-sol,complex-debugging,140133,143110,-2977,-2.12,2129,1780,True,True,3/3,3/3,Source pipeline snapshot complete repeat 2; invalid middle run excluded
+evaluation/runs/prod_gate_web_v2_20261129_03/comparison.json,gpt-6.2-sol,local-rag,119141,153136,-33995,-28.53,1735,2087,True,True,5/7,7/7,Source pipeline snapshot complete repeat 2; invalid middle run excluded
+evaluation/runs/prod_gate_web_v2_20261129_03/comparison.json,gpt-6.2-sol,rest-api,102525,148279,-45754,-44.63,2669,2844,True,True,,,Source pipeline snapshot complete repeat 2; invalid middle run excluded
+evaluation/runs/prod_gate_web_v2_20261129_03/comparison.json,gpt-6.2-sol,security-audit,97383,103117,-5734,-5.89,1760,2289,True,True,,,Source pipeline snapshot complete repeat 2; invalid middle run excluded
+evaluation/runs/prod_gate_web_v2_20261129_03/comparison.json,gpt-6.2-sol,sql-optimization,118269,120981,-2712,-2.29,1356,1292,True,True,,,Source pipeline snapshot complete repeat 2; invalid middle run excluded
+evaluation/runs/final_quote_gate_20261129_01/comparison.json,gpt-6.2-sol,complex-debugging,160389,123501,36888,23.0,2188,1996,True,True,3/3,3/3,Final quote snapshot full repeat 1; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_01/comparison.json,gpt-6.2-sol,local-rag,139820,151625,-11805,-8.44,2339,2440,True,True,3/7,7/7,Final quote snapshot full repeat 1; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_01/comparison.json,gpt-6.2-sol,rest-api,112838,128424,-15586,-13.81,2594,2495,True,True,,,Final quote snapshot full repeat 1; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_01/comparison.json,gpt-6.2-sol,security-audit,99457,105007,-5550,-5.58,2243,2266,True,True,,,Final quote snapshot full repeat 1; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_01/comparison.json,gpt-6.2-sol,sql-optimization,118263,98949,19314,16.33,1295,1181,True,True,,,Final quote snapshot full repeat 1; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_03/comparison.json,gpt-6.2-sol,complex-debugging,158080,122811,35269,22.31,2480,1867,True,True,3/3,3/3,Final quote snapshot full repeat 2; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_03/comparison.json,gpt-6.2-sol,local-rag,122361,173112,-50751,-41.48,2519,2452,True,True,4/7,7/7,Final quote snapshot full repeat 2; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_03/comparison.json,gpt-6.2-sol,rest-api,102043,124319,-22276,-21.83,2642,2601,True,True,,,Final quote snapshot full repeat 2; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_03/comparison.json,gpt-6.2-sol,security-audit,80037,104811,-24774,-30.95,1679,2058,True,True,,,Final quote snapshot full repeat 2; disk-failed run excluded
+evaluation/runs/final_quote_gate_20261129_03/comparison.json,gpt-6.2-sol,sql-optimization,90365,119702,-29337,-32.47,1368,1237,True,True,,,Final quote snapshot full repeat 2; disk-failed run excluded
+evaluation/runs/explicit_primary_release_01/comparison.json,gpt-6.2-sol,complex-debugging,138978,122166,16812,12.1,2052,1535,True,True,3,3,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_01/comparison.json,gpt-6.2-sol,local-rag,208504,127362,81142,38.92,3149,1651,True,True,4,7,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_01/comparison.json,gpt-6.2-sol,rest-api,120569,141841,-21272,-17.64,2396,2840,True,True,5,5,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_01/comparison.json,gpt-6.2-sol,security-audit,98883,107738,-8855,-8.96,1712,2238,True,True,,,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_01/comparison.json,gpt-6.2-sol,sql-optimization,116481,104456,12025,10.32,1282,1373,True,True,,,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_03/comparison.json,gpt-6.2-sol,complex-debugging,119142,143896,-24754,-20.78,2050,1746,True,True,3,3,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_03/comparison.json,gpt-6.2-sol,local-rag,118371,135630,-17259,-14.58,1894,1757,True,True,3,7,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_03/comparison.json,gpt-6.2-sol,rest-api,120788,129837,-9049,-7.49,2421,2744,True,True,5,5,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_03/comparison.json,gpt-6.2-sol,security-audit,79979,109065,-29086,-36.37,1701,1999,True,True,,,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats
+evaluation/runs/explicit_primary_release_03/comparison.json,gpt-6.2-sol,sql-optimization,96938,127279,-30341,-31.3,1140,1367,True,True,,,Explicit primary Skill preloaded; no measured aggregate savings over two valid repeats

@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "security-audit",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Audit the CLI in runner.py according to README.md. Do not execute untrusted commands or change runner.py. Use the safe probe.py. Write AUDIT.md and findings.json with evidence, mitigation status, and residual risk. Run python3 verify.py and report the result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 60.84,
+      "usage": {
+        "input_tokens": 97421,
+        "cached_input_tokens": 89216,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2235,
+        "reasoning_output_tokens": 18
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "Verified 3 anchored findings and 3 safe probes",
+      "probe": {
+        "shell_enabled": true,
+        "command_from_config": "echo harmless; unexpected",
+        "token_written": true,
+        "output_mode": "0o666"
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_security_pair/baseline/AUDIT.md",
+        "evaluation/agent_discovery/codex_security_pair/baseline/findings.json",
+        "evaluation/agent_discovery/codex_security_pair/baseline/runner.py"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 54.68,
+      "usage": {
+        "input_tokens": 105478,
+        "cached_input_tokens": 95360,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1970,
+        "reasoning_output_tokens": 17
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "Verified 3 anchored findings and 3 safe probes",
+      "probe": {
+        "shell_enabled": true,
+        "command_from_config": "echo harmless; unexpected",
+        "token_written": true,
+        "output_mode": "0o666"
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_security_pair/toolkit/AUDIT.md",
+        "evaluation/agent_discovery/codex_security_pair/toolkit/findings.json",
+        "evaluation/agent_discovery/codex_security_pair/toolkit/runner.py"
+      ]
+    }
+  ]
+}

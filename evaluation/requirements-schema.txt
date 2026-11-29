@@ -1,0 +1,2 @@
+# Optional release validation dependency; core discovery uses the Python standard library.
+jsonschema==4.25.1

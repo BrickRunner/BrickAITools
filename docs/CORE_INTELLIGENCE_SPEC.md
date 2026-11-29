@@ -1,0 +1,1 @@
+BrickAITools_Documentation/specifications/07_CORE_INTELLIGENCE_SPEC.md

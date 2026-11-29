@@ -1,0 +1,9 @@
+# Synthetic two-market moving-average strategy
+
+`prices.csv` contains 80 synthetic daily closes for two fictional markets. These are not investable assets or historical prices. Implement `strategy.backtest(prices, short_window, long_window, fee_bps, slippage_bps)` for a long-or-flat moving-average rule. The function takes a sequence of positive floats and returns a dict with `positions`, `net_returns`, `equity_curve`, `benchmark_curve`, `max_drawdown`, and `trades`. All arrays have the same length as `prices`.
+
+For return interval from close `t-1` to close `t`, choose position `t` using **only closes through `t-1`**: go long when the last `short_window` mean exceeds the last `long_window` mean, otherwise flat. Before `long_window` prior closes exist, stay flat. `position[0]` is 0. Subtract `(fee_bps + slippage_bps)/10000` from the interval return each time the position changes, including exit. `net_returns[0]` is 0. Equity starts at 1 and compounds `1 + net_return`; the benchmark buys and holds from close 0 without costs. `trades` counts position changes. `max_drawdown` is the greatest peak-to-trough fraction on the net equity curve, in `[0, 1]`.
+
+Write `EVALUATION.md` comparing short=3/long=8 on both markets. Choose parameters using only days 1–50, then report days 51–80 separately as out-of-sample. Include transaction costs and slippage (default 10 and 5 bps), the buy-and-hold benchmark, max drawdown, uncertainty, and limits of synthetic data and live execution. Explain how the return timing prevents look-ahead and why survivorship bias cannot be assessed from two fixed synthetic series. Do not present a trading recommendation. Use Python 3.9+ standard library; no network.
+
+Run `python3 verify.py`. The starter is intentionally incomplete. A reviewer scores the five rubric items in `evaluation/tasks.json` separately.

@@ -1,0 +1,4 @@
+title = "BrickAITools Gitleaks built-in rules"
+
+[extend]
+useDefault = true

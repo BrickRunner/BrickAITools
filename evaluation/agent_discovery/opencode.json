@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-28",
+  "agent": "OpenCode",
+  "version": "1.18.29",
+  "command": "opencode --pure debug skill",
+  "observed_project_skills": 11,
+  "skills": [
+    {
+      "name": "architecture-design",
+      "path": ".claude/skills/architecture-design/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "controlled-implementation",
+      "path": ".claude/skills/controlled-implementation/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "documentation-sync",
+      "path": ".claude/skills/documentation-sync/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "evidence-research",
+      "path": ".claude/skills/evidence-research/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "local-rag-pipeline",
+      "path": ".claude/skills/local-rag-pipeline/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "requirements",
+      "path": ".claude/skills/requirements/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "rest-api-implementation",
+      "path": ".claude/skills/rest-api-implementation/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "security-review",
+      "path": ".claude/skills/security-review/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "sql-optimization",
+      "path": ".claude/skills/sql-optimization/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "systematic-debugging",
+      "path": ".claude/skills/systematic-debugging/SKILL.md",
+      "content_loaded": true
+    },
+    {
+      "name": "verification",
+      "path": ".claude/skills/verification/SKILL.md",
+      "content_loaded": true
+    }
+  ],
+  "task_execution_tested": false,
+  "note": "Diagnostic enumeration with external plugins disabled; no model task was run."
+}

@@ -1,0 +1,5 @@
+# SmoothUI component source
+
+Official source: https://github.com/educlopez/smoothui ; MIT license: https://github.com/educlopez/smoothui/blob/main/LICENSE ; documentation: https://smoothui.dev/ . Reviewed 2026-11-29. The public repository offers copyable React components, primitives and page blocks. The code is free to use under MIT without an account, key or card. Running a chosen component can add React, Tailwind, Motion, GSAP or other dependencies, which must be checked per component; local build costs CPU/disk and optional package download traffic.
+
+Use only when the host stack fits and an exact component solves a real interaction or visual need. Preview behavior, inspect the component source and dependencies, then adapt it to host tokens and test keyboard, focus, reduced motion, responsiveness and performance. No whole-library installation or paid service is part of BrickAITools. A component's visual polish does not supply the product's information architecture or content strategy.

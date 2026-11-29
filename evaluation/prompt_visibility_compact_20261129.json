@@ -1,0 +1,20 @@
+{
+  "method": "codex debug prompt-input in isolated hosts, same user prompt; counts content fields only; no model call",
+  "tokenizer": "tiktoken 0.14.0:cl100k_base proxy; not provider-reported usage",
+  "rows": [
+    {
+      "variant": "compact",
+      "model_visible_messages": 7,
+      "brickaitools_markers": 1,
+      "content_proxy_tokens": 13165,
+      "debug_json_bytes": 96343
+    },
+    {
+      "variant": "full",
+      "model_visible_messages": 7,
+      "brickaitools_markers": 1,
+      "content_proxy_tokens": 13578,
+      "debug_json_bytes": 98374
+    }
+  ]
+}

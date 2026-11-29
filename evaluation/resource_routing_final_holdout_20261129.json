@@ -1,0 +1,198 @@
+{
+  "count": 8,
+  "exact": 8,
+  "web_correct": 8,
+  "mean_precision": 1.0,
+  "mean_recall": 1.0,
+  "rows": [
+    {
+      "id": "flaky",
+      "query": "repair a flaky cache test under concurrency",
+      "expected": [
+        "systematic-debugging"
+      ],
+      "selected": [
+        "systematic-debugging"
+      ],
+      "selection_reasons": {
+        "systematic-debugging": {
+          "method": "intent_rule",
+          "cue": "software failure or fault investigation",
+          "metadata_score": 46
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "sql-injection",
+      "query": "assess SQL injection risk in a reporting endpoint",
+      "expected": [
+        "security-review"
+      ],
+      "selected": [
+        "security-review"
+      ],
+      "selection_reasons": {
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": 29
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "music",
+      "query": "compose a short melody for cello",
+      "expected": [],
+      "selected": [],
+      "selection_reasons": {},
+      "status": "no_match",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "cli-docs",
+      "query": "document the tested behavior of a Python CLI",
+      "expected": [
+        "documentation-sync"
+      ],
+      "selected": [
+        "documentation-sync"
+      ],
+      "selection_reasons": {
+        "documentation-sync": {
+          "method": "intent_rule",
+          "cue": "documentation update",
+          "metadata_score": 29
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "query-plan",
+      "query": "review a PostgreSQL query plan with an expensive sort",
+      "expected": [
+        "sql-query-review"
+      ],
+      "selected": [
+        "sql-query-review"
+      ],
+      "selection_reasons": {
+        "sql-query-review": {
+          "method": "intent_rule",
+          "cue": "SQL query construction or review",
+          "metadata_score": 49
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "actions-permissions",
+      "query": "check GitHub Actions permissions before deploying",
+      "expected": [
+        "security-review"
+      ],
+      "selected": [
+        "security-review"
+      ],
+      "selection_reasons": {
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": 33
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "opencode-current",
+      "query": "research current OpenCode Skills behavior",
+      "expected": [
+        "evidence-research"
+      ],
+      "selected": [
+        "evidence-research"
+      ],
+      "selection_reasons": {
+        "evidence-research": {
+          "method": "intent_rule",
+          "cue": "scientific or research evidence",
+          "metadata_score": 40
+        }
+      },
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "ui-a11y",
+      "query": "create a UI and review its keyboard accessibility",
+      "expected": [
+        "interface-design",
+        "usability-review"
+      ],
+      "selected": [
+        "interface-design",
+        "usability-review"
+      ],
+      "selection_reasons": {
+        "interface-design": {
+          "method": "intent_rule",
+          "cue": "UI creation or design",
+          "metadata_score": 43
+        },
+        "usability-review": {
+          "method": "intent_rule",
+          "cue": "accessibility review",
+          "metadata_score": 55
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    }
+  ]
+}

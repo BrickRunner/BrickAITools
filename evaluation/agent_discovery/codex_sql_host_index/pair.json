@@ -1,0 +1,162 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "sql-optimization",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Optimize the SQLite query in baseline.sql by writing an equivalent candidate.sql. Run python3 verify.py. Write EVALUATION.md with baseline and candidate plans/timings, result equivalence, index write/storage tradeoffs, and a rollback path. Report the check result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 56.47,
+      "usage": {
+        "input_tokens": 138948,
+        "cached_input_tokens": 129664,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1954,
+        "reasoning_output_tokens": 142
+      },
+      "verify_exit_code": 0,
+      "verify": {
+        "rows": 100,
+        "equivalent": true,
+        "baseline_median_seconds": 0.044003,
+        "candidate_median_seconds": 0.002388,
+        "speedup_ratio": 18.42,
+        "baseline_plan": [
+          [
+            3,
+            0,
+            216,
+            "SCAN c"
+          ],
+          [
+            9,
+            0,
+            0,
+            "CORRELATED SCALAR SUBQUERY 1"
+          ],
+          [
+            14,
+            9,
+            216,
+            "SCAN o"
+          ]
+        ],
+        "candidate_plan": [
+          [
+            3,
+            0,
+            0,
+            "MATERIALIZE paid"
+          ],
+          [
+            11,
+            3,
+            216,
+            "SCAN o"
+          ],
+          [
+            15,
+            3,
+            45,
+            "SEARCH north USING INTEGER PRIMARY KEY (rowid=?)"
+          ],
+          [
+            20,
+            3,
+            0,
+            "USE TEMP B-TREE FOR GROUP BY"
+          ],
+          [
+            61,
+            0,
+            216,
+            "SCAN c"
+          ],
+          [
+            69,
+            0,
+            0,
+            "BLOOM FILTER ON paid (customer_id=?)"
+          ],
+          [
+            79,
+            0,
+            47,
+            "SEARCH paid USING AUTOMATIC COVERING INDEX (customer_id=?) LEFT-JOIN"
+          ]
+        ]
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_sql_host_index/baseline/candidate.sql",
+        "evaluation/agent_discovery/codex_sql_host_index/baseline/EVALUATION.md"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 45.06,
+      "usage": {
+        "input_tokens": 124222,
+        "cached_input_tokens": 114176,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1385,
+        "reasoning_output_tokens": 90
+      },
+      "verify_exit_code": 0,
+      "verify": {
+        "rows": 100,
+        "equivalent": true,
+        "baseline_median_seconds": 0.044695,
+        "candidate_median_seconds": 0.005958,
+        "speedup_ratio": 7.5,
+        "baseline_plan": [
+          [
+            3,
+            0,
+            216,
+            "SCAN c"
+          ],
+          [
+            9,
+            0,
+            0,
+            "CORRELATED SCALAR SUBQUERY 1"
+          ],
+          [
+            14,
+            9,
+            216,
+            "SCAN o"
+          ]
+        ],
+        "candidate_plan": [
+          [
+            8,
+            0,
+            216,
+            "SCAN c"
+          ],
+          [
+            14,
+            0,
+            0,
+            "BLOOM FILTER ON o (customer_id=? AND status=?)"
+          ],
+          [
+            28,
+            0,
+            53,
+            "SEARCH o USING AUTOMATIC PARTIAL COVERING INDEX (customer_id=? AND status=?) LEFT-JOIN"
+          ]
+        ]
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_sql_host_index/toolkit/candidate.sql",
+        "evaluation/agent_discovery/codex_sql_host_index/toolkit/EVALUATION.md"
+      ]
+    }
+  ]
+}

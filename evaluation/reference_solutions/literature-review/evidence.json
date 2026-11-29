@@ -1,0 +1,17 @@
+{
+  "search_terms": ["TabPFN v2 evaluation", "TabPFN open environments", "prior-data fitted network small tabular classification"],
+  "inclusion_criteria": ["Primary method or evaluation paper", "Abstract page with identifiable authors, date, and URL", "Direct relevance to TabPFN methods or limits"],
+  "included_ids": ["tabpfn-2022", "closer-look-2025", "open-env-2025"],
+  "comparisons": [
+    {"source_id": "tabpfn-2022", "design": "Original method and benchmark study", "evaluation_scope": "Selected small numeric classification datasets"},
+    {"source_id": "closer-look-2025", "design": "Mechanism and test-time extension study", "evaluation_scope": "Heterogeneous and larger tabular tasks, count not in abstract"},
+    {"source_id": "open-env-2025", "design": "Independent open-environment evaluation", "evaluation_scope": "Several shifted and balanced settings, count not in abstract"}
+  ],
+  "observations": [
+    {"source_id": "tabpfn-2022", "anchor": "Authors report competitive accuracy and very fast predictions on their selected small numeric classification tasks."},
+    {"source_id": "closer-look-2025", "anchor": "Authors report that the studied model can infer attribute relations and that a test-time strategy extends some scale limits without retraining."},
+    {"source_id": "open-env-2025", "anchor": "Authors report important limitations in open environments and favorable performance only for some narrower settings; they favor tree-based methods for general tasks in their evaluation."}
+  ],
+  "inferences": ["The abstract-level claims support targeted benchmarking rather than general replacement of tree-based methods."],
+  "uncertainty": "Only abstract-level summaries were bundled; full methods, dataset construction, metrics, and conflicts of interest require paper-level review."
+}

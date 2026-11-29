@@ -1,0 +1,12 @@
+{
+  "version": "2026-11-29-v1",
+  "cases": [
+    {"id":"local-debug","query":"debug a failing cache test","web_expected":false,"source_expected":null},
+    {"id":"fresh-official","query":"latest FastAPI authorization documentation","web_expected":true,"source_expected":"fastapi-security-docs"},
+    {"id":"multiple-sources","query":"review current scientific literature from multiple independent sources","web_expected":true,"source_expected":null},
+    {"id":"official-insufficient","query":"compare contradictory FastAPI security documentation with implementation","web_expected":true,"source_expected":"fastapi-security-docs"},
+    {"id":"stale-source","query":"current OpenCode Skills behavior","web_expected":true,"source_expected":"opencode-skills-docs"},
+    {"id":"no-reliable-source","query":"latest quantum submarine patent litigation","web_expected":true,"source_expected":null},
+    {"id":"search-not-helpful","query":"write a SQL query to list rows","web_expected":false,"source_expected":null}
+  ]
+}

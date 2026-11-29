@@ -1,0 +1,5 @@
+# OSV-Scanner: dependency vulnerability checks
+
+Optional CLI. Official repository and Apache-2.0 license: https://github.com/google/osv-scanner . The integrated command targets V2 `scan source` with JSON output and `--no-resolve`. It uses `--offline` by default; a previously downloaded local OSV database is required. Only `--online-deps` permits network queries, which may disclose dependency names and versions to OSV/deps.dev. No key, registration, card, paid API or inference is required. Local database storage, CPU and optional network traffic are operational costs.
+
+Use a pinned official release and verify the download before installing outside BrickAITools. The runner never calls `fix`, package installation, or build scripts. Known vulnerabilities are limited by database freshness, recognized lockfiles and advisories; `no_packages_found` is not a clean dependency audit. Official references: https://google.github.io/osv-scanner/usage/ and https://google.github.io/osv-scanner/usage/offline-mode/ .

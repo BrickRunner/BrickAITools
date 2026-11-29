@@ -1,0 +1,421 @@
+{
+  "method": "Summarize observable shell reads in a Codex JSONL trace; not a full context audit.",
+  "rows": [
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/cad-design/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 3,
+      "read_command_executions": 1,
+      "unique_read_paths": 3,
+      "repeated_read_paths": 0,
+      "read_output_characters": 5177,
+      "read_paths": {
+        "README.md": 1,
+        "cad.py": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 65792,
+      "input_tokens": 80413,
+      "output_tokens": 1854,
+      "task_id": "cad-design",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/cad-design/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 4,
+      "read_command_executions": 2,
+      "unique_read_paths": 5,
+      "repeated_read_paths": 5,
+      "read_output_characters": 6429,
+      "read_paths": {
+        "BrickAITools/core/OPERATING_RULES.md": 2,
+        "BrickAITools/domains/design-cad/cad-workflow.md": 2,
+        "README.md": 2,
+        "cad.py": 2,
+        "verify.py": 2
+      },
+      "cached_input_tokens": 93056,
+      "input_tokens": 102309,
+      "output_tokens": 2091,
+      "task_id": "cad-design",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/complex-debugging/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 5,
+      "read_command_executions": 2,
+      "unique_read_paths": 3,
+      "repeated_read_paths": 3,
+      "read_output_characters": 4262,
+      "read_paths": {
+        "README.md": 2,
+        "cache.py": 2,
+        "verify.py": 2
+      },
+      "cached_input_tokens": 96000,
+      "input_tokens": 118368,
+      "output_tokens": 2241,
+      "task_id": "complex-debugging",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/complex-debugging/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 5,
+      "read_command_executions": 3,
+      "unique_read_paths": 7,
+      "repeated_read_paths": 0,
+      "read_output_characters": 9843,
+      "read_paths": {
+        "AGENTS.md": 1,
+        "BrickAITools/.agents/skills/systematic-debugging/SKILL.md": 1,
+        "BrickAITools/core/OPERATING_RULES.md": 1,
+        "README.md": 1,
+        "cache.py": 1,
+        "evaluation/tasks.json": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 129152,
+      "input_tokens": 148476,
+      "output_tokens": 2024,
+      "task_id": "complex-debugging",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/distributed-architecture/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 5,
+      "read_command_executions": 2,
+      "unique_read_paths": 3,
+      "repeated_read_paths": 0,
+      "read_output_characters": 8584,
+      "read_paths": {
+        "README.md": 1,
+        "verify.py": 1,
+        "workflow.py": 1
+      },
+      "cached_input_tokens": 106240,
+      "input_tokens": 123839,
+      "output_tokens": 1969,
+      "task_id": "distributed-architecture",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/distributed-architecture/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 5,
+      "read_command_executions": 3,
+      "unique_read_paths": 6,
+      "repeated_read_paths": 3,
+      "read_output_characters": 13155,
+      "read_paths": {
+        "AGENTS.md": 1,
+        "BrickAITools/.agents/skills/architecture-design/SKILL.md": 2,
+        "BrickAITools/core/OPERATING_RULES.md": 2,
+        "README.md": 2,
+        "verify.py": 1,
+        "workflow.py": 1
+      },
+      "cached_input_tokens": 100352,
+      "input_tokens": 120384,
+      "output_tokens": 2134,
+      "task_id": "distributed-architecture",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/literature-review/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 3,
+      "read_command_executions": 1,
+      "unique_read_paths": 3,
+      "repeated_read_paths": 0,
+      "read_output_characters": 6711,
+      "read_paths": {
+        "README.md": 1,
+        "sources.json": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 67840,
+      "input_tokens": 80407,
+      "output_tokens": 1813,
+      "task_id": "literature-review",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/literature-review/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 5,
+      "read_command_executions": 2,
+      "unique_read_paths": 6,
+      "repeated_read_paths": 0,
+      "read_output_characters": 10410,
+      "read_paths": {
+        "BrickAITools/.agents/skills/evidence-research/SKILL.md": 1,
+        "BrickAITools/core/OPERATING_RULES.md": 1,
+        "BrickAITools/policies/EXTERNAL_CONTENT_POLICY.md": 1,
+        "README.md": 1,
+        "sources.json": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 120320,
+      "input_tokens": 130973,
+      "output_tokens": 2089,
+      "task_id": "literature-review",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/local-rag/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 4,
+      "read_command_executions": 2,
+      "unique_read_paths": 4,
+      "repeated_read_paths": 0,
+      "read_output_characters": 3991,
+      "read_paths": {
+        "README.md": 1,
+        "documents.json": 1,
+        "pipeline.py": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 105984,
+      "input_tokens": 121655,
+      "output_tokens": 2772,
+      "task_id": "local-rag",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/local-rag/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 5,
+      "read_command_executions": 2,
+      "unique_read_paths": 9,
+      "repeated_read_paths": 0,
+      "read_output_characters": 10422,
+      "read_paths": {
+        "AGENTS.md": 1,
+        "BrickAITools/.agents/skills/local-rag-pipeline/SKILL.md": 1,
+        "BrickAITools/core/OPERATING_RULES.md": 1,
+        "BrickAITools/knowledge/local-rag-checklist.md": 1,
+        "BrickAITools/policies/EXTERNAL_CONTENT_POLICY.md": 1,
+        "README.md": 1,
+        "documents.json": 1,
+        "pipeline.py": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 113408,
+      "input_tokens": 128759,
+      "output_tokens": 2246,
+      "task_id": "local-rag",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/rest-api/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 5,
+      "read_command_executions": 2,
+      "unique_read_paths": 3,
+      "repeated_read_paths": 0,
+      "read_output_characters": 4119,
+      "read_paths": {
+        "README.md": 1,
+        "app.py": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 106752,
+      "input_tokens": 120189,
+      "output_tokens": 2565,
+      "task_id": "rest-api",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/rest-api/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 8,
+      "read_command_executions": 3,
+      "unique_read_paths": 8,
+      "repeated_read_paths": 0,
+      "read_output_characters": 11338,
+      "read_paths": {
+        "AGENTS.md": 1,
+        "BrickAITools/.agents/skills/rest-api-implementation/SKILL.md": 1,
+        "BrickAITools/core/OPERATING_RULES.md": 1,
+        "BrickAITools/knowledge/change-verification.md": 1,
+        "BrickAITools/policies/SECURITY_POLICY.md": 1,
+        "README.md": 1,
+        "app.py": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 143744,
+      "input_tokens": 156246,
+      "output_tokens": 2835,
+      "task_id": "rest-api",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/security-audit/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 3,
+      "read_command_executions": 1,
+      "unique_read_paths": 4,
+      "repeated_read_paths": 0,
+      "read_output_characters": 4882,
+      "read_paths": {
+        "README.md": 1,
+        "probe.py": 1,
+        "runner.py": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 71168,
+      "input_tokens": 79170,
+      "output_tokens": 1618,
+      "task_id": "security-audit",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/security-audit/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 4,
+      "read_command_executions": 1,
+      "unique_read_paths": 3,
+      "repeated_read_paths": 0,
+      "read_output_characters": 7801,
+      "read_paths": {
+        "BrickAITools/.agents/skills/security-review/SKILL.md": 1,
+        "BrickAITools/core/OPERATING_RULES.md": 1,
+        "README.md": 1
+      },
+      "cached_input_tokens": 98688,
+      "input_tokens": 109655,
+      "output_tokens": 1883,
+      "task_id": "security-audit",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/sql-optimization/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 4,
+      "read_command_executions": 1,
+      "unique_read_paths": 4,
+      "repeated_read_paths": 0,
+      "read_output_characters": 3189,
+      "read_paths": {
+        "README.md": 1,
+        "baseline.sql": 1,
+        "candidate.sql": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 83328,
+      "input_tokens": 96776,
+      "output_tokens": 1120,
+      "task_id": "sql-optimization",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/sql-optimization/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 4,
+      "read_command_executions": 2,
+      "unique_read_paths": 6,
+      "repeated_read_paths": 0,
+      "read_output_characters": 13309,
+      "read_paths": {
+        "AGENTS.md": 1,
+        "BrickAITools/.agents/skills/sql-optimization/SKILL.md": 1,
+        "BrickAITools/core/OPERATING_RULES.md": 1,
+        "BrickAITools/knowledge/sql-query-review.md": 1,
+        "baseline.sql": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 97920,
+      "input_tokens": 108572,
+      "output_tokens": 1331,
+      "task_id": "sql-optimization",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/statistical-model/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 5,
+      "read_command_executions": 2,
+      "unique_read_paths": 3,
+      "repeated_read_paths": 3,
+      "read_output_characters": 5010,
+      "read_paths": {
+        "README.md": 2,
+        "model.py": 2,
+        "verify.py": 2
+      },
+      "cached_input_tokens": 106752,
+      "input_tokens": 121729,
+      "output_tokens": 2292,
+      "task_id": "statistical-model",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/statistical-model/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 6,
+      "read_command_executions": 2,
+      "unique_read_paths": 7,
+      "repeated_read_paths": 0,
+      "read_output_characters": 12160,
+      "read_paths": {
+        "AGENTS.md": 1,
+        "BrickAITools/core/OPERATING_RULES.md": 1,
+        "BrickAITools/domains/data-science/statistical-model.md": 1,
+        "README.md": 1,
+        "evaluation/tasks.json": 1,
+        "model.py": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 137856,
+      "input_tokens": 158520,
+      "output_tokens": 2931,
+      "task_id": "statistical-model",
+      "variant": "toolkit"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/trading-strategy/baseline/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 4,
+      "read_command_executions": 2,
+      "unique_read_paths": 4,
+      "repeated_read_paths": 3,
+      "read_output_characters": 7014,
+      "read_paths": {
+        "README.md": 2,
+        "prices.csv": 1,
+        "strategy.py": 2,
+        "verify.py": 2
+      },
+      "cached_input_tokens": 88448,
+      "input_tokens": 103118,
+      "output_tokens": 2412,
+      "task_id": "trading-strategy",
+      "variant": "baseline"
+    },
+    {
+      "source": "evaluation/runs/frozen_domain_codex_20261128_01/trading-strategy/toolkit/trace.jsonl",
+      "method": "Observed completed shell cat/sed reads only; excludes automatic context, other tools, truncated output and heredoc commands",
+      "command_executions": 4,
+      "read_command_executions": 1,
+      "unique_read_paths": 5,
+      "repeated_read_paths": 0,
+      "read_output_characters": 7228,
+      "read_paths": {
+        "BrickAITools/core/OPERATING_RULES.md": 1,
+        "BrickAITools/domains/quantitative-finance/trading-analysis.md": 1,
+        "README.md": 1,
+        "strategy.py": 1,
+        "verify.py": 1
+      },
+      "cached_input_tokens": 96896,
+      "input_tokens": 107257,
+      "output_tokens": 2537,
+      "task_id": "trading-strategy",
+      "variant": "toolkit"
+    }
+  ]
+}

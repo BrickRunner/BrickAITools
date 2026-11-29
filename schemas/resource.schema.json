@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrickAITools resource registry",
+  "type": "object",
+  "required": ["schema_version", "resources"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "resources": {"type": "array", "items": {"$ref": "#/$defs/resource"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "resource": {
+      "type": "object",
+      "required": ["id", "kind", "title", "description", "domain", "tags", "path", "version", "source", "license", "owner", "created", "updated", "reviewed", "applicable", "compatibility", "verification", "dependencies"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+        "kind": {"enum": ["skill", "knowledge", "workflow", "role", "tool"]},
+        "title": {"type": "string", "minLength": 3},
+        "description": {"type": "string", "minLength": 12},
+        "domain": {"type": "string", "minLength": 2},
+        "tags": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
+        "path": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1},
+        "license": {"type": "string", "minLength": 1},
+        "owner": {"type": "string", "minLength": 1},
+        "created": {"type": "string", "format": "date"},
+        "updated": {"type": "string", "format": "date"},
+        "reviewed": {"type": "string", "format": "date"},
+        "applicable": {"type": "string", "minLength": 1},
+        "compatibility": {"type": "string", "minLength": 1},
+        "verification": {"enum": ["verified", "reviewed", "experimental", "unverified", "deprecated"]},
+        "dependencies": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "ecosystem": {"$ref": "#/$defs/ecosystem"}
+      },
+      "additionalProperties": false
+    },
+    "ecosystem": {
+      "type": "object",
+      "required": ["category", "cost_model", "security_status", "integration_status", "local_execution", "internet_required", "last_verified_at", "evidence_urls"],
+      "properties": {
+        "category": {"type": "string", "minLength": 2},
+        "resource_type": {"enum": ["api", "mcp", "library", "cli", "skill", "knowledge", "workflow", "role", "tool"]},
+        "official_url": {"type": "string", "format": "uri"},
+        "repository_url": {"type": "string", "format": "uri"},
+        "documentation_url": {"type": "string", "format": "uri"},
+        "supported_agents": {"type": "array", "items": {"enum": ["codex", "claude", "opencode", "gemini"]}, "uniqueItems": true},
+        "installation_method": {"type": "string"},
+        "required_secrets": {"type": "array", "items": {"type": "string"}},
+        "required_permissions": {"type": "array", "items": {"type": "string"}},
+        "cost_model": {"enum": ["free_local", "free_public_api", "free_tier", "paid_required", "requires_verification"]},
+        "software_cost": {"type": "string"},
+        "self_host_cost": {"type": "string"},
+        "storage_cost": {"type": "string"},
+        "traffic_cost": {"type": "string"},
+        "inference_cost": {"type": "string"},
+        "api_key_required": {"type": "boolean"},
+        "registration_required": {"type": "boolean"},
+        "card_required": {"type": "boolean"},
+        "mandatory_paid_dependency": {"type": "boolean"},
+        "free_limits": {"type": "string"},
+        "hidden_costs": {"type": "array", "items": {"type": "string"}},
+        "local_execution": {"type": "boolean"},
+        "internet_required": {"type": "boolean"},
+        "token_cost": {"enum": ["load_on_demand", "low", "medium", "high", "unmeasured"]},
+        "security_status": {"enum": ["unverified", "reviewed", "verified", "blocked"]},
+        "maintenance_status": {"enum": ["maintained", "unverified", "archived", "deprecated"]},
+        "last_verified_at": {"type": "string", "format": "date"},
+        "compatibility_status": {"type": "string"},
+        "health_status": {"enum": ["available", "unknown", "stale", "missing", "broken"]},
+        "alternatives": {"type": "array", "items": {"type": "string"}},
+        "integration_status": {"enum": ["available", "optional", "pilot", "catalog_only", "blocked", "deprecated"]},
+        "use_cases": {"type": "array", "items": {"type": "string"}},
+        "limitations": {"type": "array", "items": {"type": "string"}},
+        "evidence_urls": {"type": "array", "items": {"type": "string", "format": "uri"}}
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "agent": "codex",
+      "model": "your-installed-ollama-model:tag",
+      "tier": "balanced",
+      "cost_model": "free_local",
+      "provider": "ollama",
+      "card_required": false,
+      "mandatory_paid_dependency": false,
+      "enabled": false
+    }
+  ]
+}

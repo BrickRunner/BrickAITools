@@ -1,0 +1,11 @@
+{
+  "package": "fastapi",
+  "installed_version": "0.128.8",
+  "source_url": "https://github.com/fastapi/fastapi/blob/0.128.8/docs/en/docs/tutorial/security/first-steps.md",
+  "claim": "OAuth2PasswordBearer declares the token URL without implementing an endpoint there.",
+  "observed_token_url": "synthetic-token",
+  "observed_paths": [
+    "/example"
+  ],
+  "result": "confirmed_for_installed_version"
+}

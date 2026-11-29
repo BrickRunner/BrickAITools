@@ -1,0 +1,29 @@
+rules:
+  - id: brickaitools.python-shell-command
+    languages: [python]
+    severity: ERROR
+    message: Review shell=True with untrusted input for command injection.
+    patterns:
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
+  - id: brickaitools.python-pickle-load
+    languages: [python]
+    severity: ERROR
+    message: Review deserialization of untrusted pickle data.
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+  - id: brickaitools.python-unsafe-yaml
+    languages: [python]
+    severity: WARNING
+    message: Review yaml.load; use safe_load for untrusted YAML.
+    pattern: yaml.load(...)
+  - id: brickaitools.javascript-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Review dynamic JavaScript evaluation of untrusted input.
+    pattern: eval(...)
+  - id: brickaitools.javascript-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Review child_process.exec with untrusted input.
+    pattern: child_process.exec(...)

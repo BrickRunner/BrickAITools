@@ -1,0 +1,18 @@
+{
+  "method": "Exact generated host block; tokenizer count is not provider-reported usage",
+  "tokenizer": "tiktoken 0.12.0:cl100k_base",
+  "rows": [
+    {
+      "mode": "compact",
+      "bytes": 1548,
+      "words": 204,
+      "proxy_tokens": 344
+    },
+    {
+      "mode": "full-index",
+      "bytes": 3243,
+      "words": 368,
+      "proxy_tokens": 667
+    }
+  ]
+}

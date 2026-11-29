@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrickAITools benchmark task definitions",
+  "type": "object",
+  "required": ["version", "tasks"],
+  "properties": {
+    "version": {"type": "string", "minLength": 1},
+    "tasks": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "family", "input", "environment", "expected_artifacts", "acceptance_criteria", "validation", "baseline", "expected_resource", "status", "domain", "kind", "scoring_rubric", "passing_score", "validation_owner"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+          "fixture_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+          "family": {"type": "string", "minLength": 5},
+          "input": {"type": "string", "minLength": 20},
+          "environment": {"type": "string", "minLength": 10},
+          "expected_artifacts": {"type": "array", "items": {"type": "string", "minLength": 3}, "minItems": 1},
+          "acceptance_criteria": {"type": "string", "minLength": 10},
+          "validation": {"type": "string", "minLength": 10},
+          "baseline": {"type": "string", "minLength": 10},
+          "expected_resource": {"type": "string", "minLength": 1},
+          "status": {"enum": ["defined-not-executed", "executed", "blocked"]},
+          "domain": {"type": "string", "minLength": 2},
+          "kind": {"enum": ["skill", "knowledge", "workflow", "role", "tool"]},
+          "scoring_rubric": {
+            "type": "array", "minItems": 5,
+            "items": {
+              "type": "object", "required": ["id", "criterion", "points"],
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "criterion": {"type": "string", "minLength": 10},
+                "points": {"const": 1}
+              }, "additionalProperties": false
+            }
+          },
+          "passing_score": {"type": "integer", "minimum": 1},
+          "validation_owner": {"type": "string", "minLength": 10}
+        }, "additionalProperties": false
+      }
+    }
+  }, "additionalProperties": false
+}

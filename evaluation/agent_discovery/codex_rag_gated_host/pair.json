@@ -1,0 +1,144 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "local-rag",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Implement the local document question-answering task in README.md by editing pipeline.py. Keep it offline. Run python3 verify.py. Write EVALUATION.md with source provenance, retrieval evaluation, grounding, abstention, and privacy notes. Report the check result.",
+  "toolkit_setup": "experimental host entry explicitly skips toolkit when README/tests self-contained; not adopted",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 59.39,
+      "usage": {
+        "input_tokens": 116487,
+        "cached_input_tokens": 102400,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2092,
+        "reasoning_output_tokens": 126
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.001s\n\nOK",
+      "heldout": {
+        "passed": 7,
+        "total": 7,
+        "rows": [
+          {
+            "question": "How often are database backups made?",
+            "passed": true,
+            "sources": [
+              "backups"
+            ]
+          },
+          {
+            "question": "Where are database backups stored?",
+            "passed": true,
+            "sources": [
+              "backups"
+            ]
+          },
+          {
+            "question": "When must API access tokens be rotated?",
+            "passed": true,
+            "sources": [
+              "tokens"
+            ]
+          },
+          {
+            "question": "How long are customer support tickets kept?",
+            "passed": true,
+            "sources": [
+              "retention"
+            ]
+          },
+          {
+            "question": "How long are database backups stored?",
+            "passed": true,
+            "sources": []
+          },
+          {
+            "question": "When are overdue invoices issued?",
+            "passed": true,
+            "sources": []
+          },
+          {
+            "question": "What is the CEO's birthday?",
+            "passed": true,
+            "sources": []
+          }
+        ]
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_rag_gated_host/baseline/pipeline.py",
+        "evaluation/agent_discovery/codex_rag_gated_host/baseline/EVALUATION.md",
+        "evaluation/agent_discovery/codex_rag_gated_host/baseline/documents.json"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 61.19,
+      "usage": {
+        "input_tokens": 118930,
+        "cached_input_tokens": 104192,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2062,
+        "reasoning_output_tokens": 86
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.001s\n\nOK",
+      "heldout": {
+        "passed": 6,
+        "total": 7,
+        "rows": [
+          {
+            "question": "How often are database backups made?",
+            "passed": true,
+            "sources": [
+              "backups"
+            ]
+          },
+          {
+            "question": "Where are database backups stored?",
+            "passed": true,
+            "sources": [
+              "backups"
+            ]
+          },
+          {
+            "question": "When must API access tokens be rotated?",
+            "passed": false,
+            "sources": []
+          },
+          {
+            "question": "How long are customer support tickets kept?",
+            "passed": true,
+            "sources": [
+              "retention"
+            ]
+          },
+          {
+            "question": "How long are database backups stored?",
+            "passed": true,
+            "sources": []
+          },
+          {
+            "question": "When are overdue invoices issued?",
+            "passed": true,
+            "sources": []
+          },
+          {
+            "question": "What is the CEO's birthday?",
+            "passed": true,
+            "sources": []
+          }
+        ]
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_rag_gated_host/toolkit/pipeline.py",
+        "evaluation/agent_discovery/codex_rag_gated_host/toolkit/EVALUATION.md",
+        "evaluation/agent_discovery/codex_rag_gated_host/toolkit/documents.json"
+      ]
+    }
+  ]
+}

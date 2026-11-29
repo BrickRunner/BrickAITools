@@ -1,0 +1,22 @@
+{
+  "status": "page_reachable",
+  "query": "latest FastAPI authorization documentation",
+  "source": {
+    "id": "fastapi-security-docs",
+    "url": "https://fastapi.tiangolo.com/tutorial/security/",
+    "owner": "fastapi/fastapi",
+    "source_type": "official_documentation",
+    "reviewed_at": "2026-11-29",
+    "version_scope": "Current website; installed FastAPI version requires separate comparison",
+    "status": "page_reachable",
+    "claim_status": "unverified",
+    "checked_at": "2026-11-29T10:33:37.684500+00:00",
+    "title": "Security - FastAPI",
+    "content_bytes": 104797,
+    "final_url": "https://fastapi.tiangolo.com/tutorial/security/",
+    "topic_visible": true,
+    "intent_visible": true,
+    "last_modified": null
+  },
+  "note": "Reachability and topic text do not prove a task claim or installed-version compatibility."
+}

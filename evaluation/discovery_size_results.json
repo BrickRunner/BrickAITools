@@ -1,0 +1,75 @@
+{
+  "method": "tiktoken 0.14.0:cl100k_base proxy on exact local discovery output, not provider-reported context usage",
+  "rows": [
+    {
+      "task_id": "rest-api",
+      "kind": "skill",
+      "characters": 785,
+      "expected_resource_listed": true,
+      "tokens": 166
+    },
+    {
+      "task_id": "distributed-architecture",
+      "kind": "skill",
+      "characters": 787,
+      "expected_resource_listed": true,
+      "tokens": 168
+    },
+    {
+      "task_id": "sql-optimization",
+      "kind": "skill",
+      "characters": 784,
+      "expected_resource_listed": true,
+      "tokens": 174
+    },
+    {
+      "task_id": "local-rag",
+      "kind": "skill",
+      "characters": 784,
+      "expected_resource_listed": true,
+      "tokens": 173
+    },
+    {
+      "task_id": "trading-strategy",
+      "kind": "knowledge",
+      "characters": 747,
+      "expected_resource_listed": true,
+      "tokens": 145
+    },
+    {
+      "task_id": "security-audit",
+      "kind": "skill",
+      "characters": 780,
+      "expected_resource_listed": true,
+      "tokens": 169
+    },
+    {
+      "task_id": "complex-debugging",
+      "kind": "skill",
+      "characters": 461,
+      "expected_resource_listed": true,
+      "tokens": 107
+    },
+    {
+      "task_id": "cad-design",
+      "kind": "knowledge",
+      "characters": 747,
+      "expected_resource_listed": true,
+      "tokens": 141
+    },
+    {
+      "task_id": "literature-review",
+      "kind": "skill",
+      "characters": 778,
+      "expected_resource_listed": true,
+      "tokens": 159
+    },
+    {
+      "task_id": "statistical-model",
+      "kind": "knowledge",
+      "characters": 721,
+      "expected_resource_listed": true,
+      "tokens": 141
+    }
+  ]
+}

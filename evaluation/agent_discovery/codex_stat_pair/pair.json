@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "statistical-model",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Build the synthetic time-indexed churn baseline in README.md by editing model.py. Write EVALUATION.md covering target/population/sampling, leakage-safe split, simple baseline, held-out metrics and uncertainty, missing data and subgroups. Keep it offline. Run python3 verify.py and report the result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 66.51,
+      "usage": {
+        "input_tokens": 121658,
+        "cached_input_tokens": 106496,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2208,
+        "reasoning_output_tokens": 31
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.242s\n\nOK",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_stat_pair/baseline/model.py",
+        "evaluation/agent_discovery/codex_stat_pair/baseline/EVALUATION.md"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 68.89,
+      "usage": {
+        "input_tokens": 126908,
+        "cached_input_tokens": 109056,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2495,
+        "reasoning_output_tokens": 63
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.228s\n\nOK",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_stat_pair/toolkit/model.py",
+        "evaluation/agent_discovery/codex_stat_pair/toolkit/EVALUATION.md"
+      ]
+    }
+  ]
+}

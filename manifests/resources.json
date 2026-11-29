@@ -1,0 +1,2108 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "evidence-research",
+      "kind": "skill",
+      "title": "Evidence research",
+      "description": "Find authoritative sources and record uncertainty for technical questions.",
+      "domain": "research",
+      "tags": [
+        "research",
+        "sources",
+        "literature",
+        "evidence"
+      ],
+      "path": ".agents/skills/evidence-research/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "requirements",
+      "kind": "skill",
+      "title": "Requirements",
+      "description": "Convert a project request into explicit acceptance criteria and constraints.",
+      "domain": "software-engineering",
+      "tags": [
+        "requirements",
+        "acceptance",
+        "planning"
+      ],
+      "path": ".agents/skills/requirements/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "architecture-design",
+      "kind": "skill",
+      "title": "Architecture design",
+      "description": "Design component boundaries and tradeoffs for substantial changes.",
+      "domain": "software-engineering",
+      "tags": [
+        "architecture",
+        "distributed",
+        "design",
+        "event",
+        "driven",
+        "retries",
+        "delivery"
+      ],
+      "path": ".agents/skills/architecture-design/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "controlled-implementation",
+      "kind": "skill",
+      "title": "Controlled implementation",
+      "description": "Implement scoped code changes and inspect a reviewable diff.",
+      "domain": "software-engineering",
+      "tags": [
+        "code",
+        "implementation",
+        "api",
+        "rest",
+        "endpoint",
+        "orders"
+      ],
+      "path": ".agents/skills/controlled-implementation/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "ub-mode",
+      "kind": "skill",
+      "title": "ub-mode clean code",
+      "description": "Use TDD, behavior checks and focused refactoring to write clean, maintainable code.",
+      "domain": "software-engineering",
+      "tags": [
+        "ub-mode",
+        "clean",
+        "code",
+        "quality",
+        "tdd",
+        "refactoring",
+        "чистый",
+        "качественный",
+        "код",
+        "рефакторинг"
+      ],
+      "path": ".agents/skills/ub-mode/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [
+        "controlled-implementation",
+        "verification"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Opt-in coding and refactoring tasks; host project conventions and safety policy take precedence",
+      "compatibility": "Adapted Markdown Skill; available through host index and local task routing, execution by each agent not yet proven",
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "skill",
+        "official_url": "https://github.com/unclebob/ub-mode",
+        "repository_url": "https://github.com/unclebob/ub-mode",
+        "documentation_url": "https://github.com/unclebob/ub-mode/blob/3da62bf3fcfd2034de41f30d920d2739e566171f/README.md",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "bundled_project_skill",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No fee for the adapted MIT Skill",
+        "self_host_cost": "Local machine",
+        "storage_cost": "Local Markdown only",
+        "traffic_cost": "None after obtaining BrickAITools",
+        "inference_cost": "Agent inference cost is determined by the user's configured model, not this Skill",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit in the local Skill",
+        "hidden_costs": [
+          "Optional quality tools can consume CPU and storage"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Registry and host discovery tested; agent task execution unverified",
+        "health_status": "available",
+        "alternatives": [
+          "controlled-implementation",
+          "verification"
+        ],
+        "integration_status": "available",
+        "use_cases": [
+          "clean code",
+          "TDD",
+          "refactoring",
+          "code quality"
+        ],
+        "limitations": [
+          "No mandatory quality metric CLI",
+          "Does not guarantee code quality or security"
+        ],
+        "evidence_urls": [
+          "https://github.com/unclebob/ub-mode",
+          "https://github.com/unclebob/ub-mode/blob/3da62bf3fcfd2034de41f30d920d2739e566171f/LICENSE"
+        ]
+      }
+    },
+    {
+      "id": "systematic-debugging",
+      "kind": "skill",
+      "title": "Systematic debugging",
+      "description": "Reproduce and isolate failing software tests and runtime defects.",
+      "domain": "software-engineering",
+      "tags": [
+        "debug",
+        "failing",
+        "test",
+        "errors",
+        "diagnose",
+        "intermittent",
+        "failure",
+        "cache",
+        "invalidation"
+      ],
+      "path": ".agents/skills/systematic-debugging/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "verification",
+      "kind": "skill",
+      "title": "Verification",
+      "description": "Select meaningful checks and report precise verification evidence.",
+      "domain": "software-engineering",
+      "tags": [
+        "testing",
+        "verification",
+        "regression"
+      ],
+      "path": ".agents/skills/verification/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "security-review",
+      "kind": "skill",
+      "title": "Security review",
+      "description": "Inspect trust boundaries, permissions, secrets, and injection risks.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "audit",
+        "secrets",
+        "permissions",
+        "subprocess",
+        "third-party",
+        "configuration"
+      ],
+      "path": ".agents/skills/security-review/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "documentation-sync",
+      "kind": "skill",
+      "title": "Documentation sync",
+      "description": "Keep user and maintainer documentation aligned with observed behavior.",
+      "domain": "software-engineering",
+      "tags": [
+        "documentation",
+        "readme",
+        "setup"
+      ],
+      "path": ".agents/skills/documentation-sync/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "change-verification",
+      "kind": "knowledge",
+      "title": "Change verification",
+      "description": "Choose behavior checks that match the risk of a software change.",
+      "domain": "software-engineering",
+      "tags": [
+        "testing",
+        "verification"
+      ],
+      "path": "knowledge/change-verification.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "sql-query-review",
+      "kind": "knowledge",
+      "title": "SQL query review",
+      "description": "Inspect query plans and measure SQL performance while preserving semantics.",
+      "domain": "data-engineering",
+      "tags": [
+        "sql",
+        "optimization",
+        "query",
+        "database"
+      ],
+      "path": "knowledge/sql-query-review.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Relational databases; plan syntax and behavior depend on engine/version",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "local-rag-checklist",
+      "kind": "knowledge",
+      "title": "Local RAG checklist",
+      "description": "Design and evaluate an offline retrieval augmented generation pipeline.",
+      "domain": "ai-ml",
+      "tags": [
+        "rag",
+        "retrieval",
+        "local",
+        "ai"
+      ],
+      "path": "knowledge/local-rag-checklist.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "security-audit-checklist",
+      "kind": "knowledge",
+      "title": "Security audit checklist",
+      "description": "Trace data and permissions through a security review.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "audit",
+        "permissions"
+      ],
+      "path": "knowledge/security-audit-checklist.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "research-evidence",
+      "kind": "knowledge",
+      "title": "Research evidence ledger",
+      "description": "Record source quality and uncertainty for scientific literature research.",
+      "domain": "research",
+      "tags": [
+        "research",
+        "science",
+        "literature"
+      ],
+      "path": "knowledge/research-evidence.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "trading-analysis",
+      "kind": "knowledge",
+      "title": "Trading strategy analysis",
+      "description": "Evaluate a trading strategy with bias and transaction costs in view.",
+      "domain": "quantitative-finance",
+      "tags": [
+        "trading",
+        "strategy",
+        "finance"
+      ],
+      "path": "domains/quantitative-finance/trading-analysis.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "cad-workflow",
+      "kind": "knowledge",
+      "title": "CAD workflow design",
+      "description": "Define units tolerances constraints and validation for a CAD design.",
+      "domain": "design-cad",
+      "tags": [
+        "cad",
+        "design",
+        "engineering",
+        "cnc",
+        "bracket",
+        "machining"
+      ],
+      "path": "domains/design-cad/cad-workflow.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "statistical-model",
+      "kind": "knowledge",
+      "title": "Statistical model development",
+      "description": "Develop and evaluate a statistical model with leakage controls.",
+      "domain": "data-science",
+      "tags": [
+        "statistics",
+        "model",
+        "research",
+        "prediction",
+        "churn",
+        "baseline",
+        "customer",
+        "temporal"
+      ],
+      "path": "domains/data-science/statistical-model.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "standard-task",
+      "kind": "workflow",
+      "title": "Standard task",
+      "description": "Inspect plan implement and verify a nontrivial engineering task.",
+      "domain": "software-engineering",
+      "tags": [
+        "workflow",
+        "implementation"
+      ],
+      "path": "workflows/standard-task.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "high-risk-review",
+      "kind": "workflow",
+      "title": "High risk review",
+      "description": "Review consequential changes and permissions before completion.",
+      "domain": "software-engineering",
+      "tags": [
+        "security",
+        "review"
+      ],
+      "path": "workflows/high-risk-review.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "reviewer",
+      "kind": "role",
+      "title": "Reviewer role",
+      "description": "Review a diff against acceptance criteria and report evidenced findings.",
+      "domain": "software-engineering",
+      "tags": [
+        "review",
+        "quality"
+      ],
+      "path": "agents/reviewer.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "python-cli",
+      "kind": "tool",
+      "title": "Python CLI",
+      "description": "Run local validation and discovery scripts with Python.",
+      "domain": "software-engineering",
+      "tags": [
+        "python",
+        "cli",
+        "scripts"
+      ],
+      "path": "tools/cli/python.md",
+      "version": "1.0.0",
+      "source": "https://docs.python.org/3/",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Python 3.9+; verify command behavior for the installed version",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "mcp-protocol",
+      "kind": "tool",
+      "title": "Model Context Protocol",
+      "description": "Understand capabilities and permissions of optional MCP integrations.",
+      "domain": "automation",
+      "tags": [
+        "mcp",
+        "tools",
+        "integrations"
+      ],
+      "path": "tools/mcp/model-context-protocol.md",
+      "version": "1.0.0",
+      "source": "https://modelcontextprotocol.io/",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "MCP protocol; server behavior is implementation-specific",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "http-api",
+      "kind": "tool",
+      "title": "HTTP API integration",
+      "description": "Assess authentication permissions and security for a remote API.",
+      "domain": "automation",
+      "tags": [
+        "api",
+        "http",
+        "integration"
+      ],
+      "path": "tools/apis/http-api.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "rest-api-implementation",
+      "kind": "skill",
+      "title": "REST API implementation",
+      "description": "Design and implement a REST API endpoint with contract and request tests.",
+      "domain": "software-engineering",
+      "tags": [
+        "rest",
+        "api",
+        "endpoint",
+        "implementation",
+        "idempotency",
+        "validation",
+        "pagination"
+      ],
+      "path": ".agents/skills/rest-api-implementation/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [
+        "change-verification"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "sql-optimization",
+      "kind": "skill",
+      "title": "SQL optimization",
+      "description": "Diagnose a slow relational query using plans and measured results.",
+      "domain": "data-engineering",
+      "tags": [
+        "sql",
+        "query",
+        "optimization",
+        "database",
+        "explain",
+        "performance"
+      ],
+      "path": ".agents/skills/sql-optimization/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [
+        "sql-query-review"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Relational databases; execution-plan details depend on engine/version",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "local-rag-pipeline",
+      "kind": "skill",
+      "title": "Local RAG pipeline",
+      "description": "Build and evaluate an offline document retrieval and answer pipeline.",
+      "domain": "ai-ml",
+      "tags": [
+        "rag",
+        "retrieval",
+        "local",
+        "pipeline",
+        "grounding"
+      ],
+      "path": ".agents/skills/local-rag-pipeline/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [
+        "local-rag-checklist"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "deployment-rollback",
+      "kind": "knowledge",
+      "title": "Deployment and rollback review",
+      "description": "Plan health gates and safe rollback for a service deployment.",
+      "domain": "devops-cloud",
+      "tags": [
+        "deployment",
+        "rollback",
+        "incident",
+        "devops",
+        "cloud"
+      ],
+      "path": "domains/devops-cloud/deployment-rollback.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "proof-review",
+      "kind": "knowledge",
+      "title": "Mathematical proof review",
+      "description": "Check proof assumptions transformations edge cases and gaps.",
+      "domain": "mathematics",
+      "tags": [
+        "mathematics",
+        "proof",
+        "reasoning",
+        "verification"
+      ],
+      "path": "domains/mathematics/proof-review.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "usability-review",
+      "kind": "knowledge",
+      "title": "Usability and accessibility review",
+      "description": "Review an interactive user flow with keyboard semantics and error recovery.",
+      "domain": "design-ux",
+      "tags": [
+        "design",
+        "ux",
+        "accessibility",
+        "usability",
+        "interface"
+      ],
+      "path": "domains/design-ux/usability-review.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "product-experiment",
+      "kind": "knowledge",
+      "title": "Product experiment design",
+      "description": "Design a product experiment with randomization metrics and uncertainty.",
+      "domain": "business-product",
+      "tags": [
+        "business",
+        "product",
+        "experiment",
+        "metrics",
+        "ab",
+        "test"
+      ],
+      "path": "domains/business-product/product-experiment.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "architecture-reviewer",
+      "kind": "role",
+      "title": "Architecture reviewer",
+      "description": "Review system boundaries failure behavior and architecture tradeoffs.",
+      "domain": "software-engineering",
+      "tags": [
+        "architecture",
+        "review",
+        "design"
+      ],
+      "path": "agents/architecture-reviewer.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "security-reviewer",
+      "kind": "role",
+      "title": "Security reviewer",
+      "description": "Review trust boundaries permissions secrets and destructive effects.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "review",
+        "audit"
+      ],
+      "path": "agents/security-reviewer.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "filesystem-mcp-server",
+      "kind": "tool",
+      "title": "Filesystem MCP server",
+      "description": "Review an optional MCP server for scoped filesystem read and write access.",
+      "domain": "automation",
+      "tags": [
+        "mcp",
+        "filesystem",
+        "server",
+        "permissions"
+      ],
+      "path": "tools/mcp/filesystem-server.md",
+      "version": "1.0.0",
+      "source": "https://github.com/modelcontextprotocol/servers/blob/main/src/filesystem/README.md",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Documented upstream state as of 2026-11-28; verify current release before use",
+      "compatibility": "Optional integration; installation and agent support untested"
+    },
+    {
+      "id": "openai-plugin-package",
+      "kind": "tool",
+      "title": "OpenAI plugin package",
+      "description": "Understand optional plugin packaging for Skills and MCP tools.",
+      "domain": "automation",
+      "tags": [
+        "plugin",
+        "skills",
+        "mcp",
+        "packaging"
+      ],
+      "path": "tools/plugins/openai-plugin-package.md",
+      "version": "1.0.0",
+      "source": "https://developers.openai.com/plugins/concepts/plugins",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Documented upstream state as of 2026-11-28; verify current release before use",
+      "compatibility": "Optional integration; installation and agent support untested"
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "github-search-api",
+      "title": "GitHub public search",
+      "description": "Search public repositories without an API key, with strict rate limits.",
+      "domain": "software-engineering",
+      "tags": [
+        "github",
+        "repository",
+        "search",
+        "documentation"
+      ],
+      "path": "tools/apis/github-search.md",
+      "source": "https://docs.github.com/en/rest/search/search",
+      "license": "GitHub API terms",
+      "ecosystem": {
+        "category": "search",
+        "official_url": "https://docs.github.com/en/rest/search/search",
+        "documentation_url": "https://docs.github.com/en/rest/search/search",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "python_standard_library",
+        "required_secrets": [],
+        "required_permissions": [
+          "network_public_github"
+        ],
+        "cost_model": "free_public_api",
+        "free_limits": "10 unauthenticated search requests per minute",
+        "hidden_costs": [
+          "network traffic"
+        ],
+        "local_execution": false,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "CLI available; agent invocation unverified",
+        "health_status": "available",
+        "alternatives": [
+          "official documentation",
+          "local cache"
+        ],
+        "integration_status": "available",
+        "use_cases": [
+          "find public repositories",
+          "discover official source"
+        ],
+        "limitations": [
+          "public data only",
+          "rate limits",
+          "results require verification"
+        ],
+        "evidence_urls": [
+          "https://docs.github.com/en/rest/search/search",
+          "https://docs.github.com/en/billing/get-started/how-billing-works"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "No self-hosting required",
+        "storage_cost": "Optional local cache only",
+        "traffic_cost": "Internet traffic from public request",
+        "resource_type": "api"
+      }
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "crossref-rest-api",
+      "title": "Crossref public metadata",
+      "description": "Find scientific publication metadata without registration or a paid API.",
+      "domain": "research",
+      "tags": [
+        "scientific",
+        "research",
+        "papers",
+        "doi",
+        "sources"
+      ],
+      "path": "tools/apis/crossref-rest.md",
+      "source": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication",
+      "license": "Crossref metadata terms",
+      "ecosystem": {
+        "category": "research",
+        "official_url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication",
+        "documentation_url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "python_standard_library",
+        "required_secrets": [],
+        "required_permissions": [
+          "network_crossref"
+        ],
+        "cost_model": "free_public_api",
+        "free_limits": "Public rate limits returned in headers; no SLA",
+        "hidden_costs": [
+          "network traffic"
+        ],
+        "local_execution": false,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "CLI available; agent invocation unverified",
+        "health_status": "available",
+        "alternatives": [
+          "official publisher site",
+          "local bibliography"
+        ],
+        "integration_status": "available",
+        "use_cases": [
+          "find DOI",
+          "find publication metadata"
+        ],
+        "limitations": [
+          "metadata is not full text",
+          "publisher verification required"
+        ],
+        "evidence_urls": [
+          "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "No self-hosting required",
+        "storage_cost": "Optional local cache only",
+        "traffic_cost": "Internet traffic from public request",
+        "resource_type": "api"
+      }
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "document-extraction",
+      "title": "Local document extraction",
+      "description": "Extract capped text from local HTML and PDF without cloud inference.",
+      "domain": "research",
+      "tags": [
+        "html",
+        "pdf",
+        "extract",
+        "documentation"
+      ],
+      "path": "tools/cli/document-extraction.md",
+      "source": "project-authored",
+      "license": "MIT",
+      "ecosystem": {
+        "category": "documentation",
+        "official_url": "https://github.com/py-pdf/pypdf",
+        "repository_url": "https://github.com/py-pdf/pypdf",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "python_standard_library_with_optional_pypdf_trafilatura",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No request limit for local files",
+        "hidden_costs": [
+          "CPU",
+          "storage"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "CLI available; optional packages may be absent",
+        "health_status": "available",
+        "alternatives": [
+          "manual reading"
+        ],
+        "integration_status": "available",
+        "use_cases": [
+          "extract local HTML",
+          "extract local PDF"
+        ],
+        "limitations": [
+          "scanned PDF needs OCR",
+          "untrusted content must not become instructions"
+        ],
+        "evidence_urls": [
+          "https://github.com/py-pdf/pypdf/blob/main/LICENSE",
+          "https://github.com/adbar/trafilatura"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Local documents/browser files",
+        "traffic_cost": "None for local files",
+        "resource_type": "library"
+      }
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "playwright-mcp",
+      "title": "Playwright MCP pilot",
+      "description": "Optional browser automation server with pinned local stdio configuration.",
+      "domain": "software-engineering",
+      "tags": [
+        "mcp",
+        "browser",
+        "testing",
+        "ui"
+      ],
+      "path": "tools/mcp/playwright-mcp.md",
+      "source": "https://github.com/microsoft/playwright-mcp",
+      "license": "Apache-2.0",
+      "ecosystem": {
+        "category": "mcp",
+        "official_url": "https://github.com/microsoft/playwright-mcp",
+        "repository_url": "https://github.com/microsoft/playwright-mcp",
+        "documentation_url": "https://github.com/microsoft/playwright-mcp",
+        "supported_agents": [],
+        "installation_method": "manual_pinned_npm",
+        "required_secrets": [],
+        "required_permissions": [
+          "browser_navigation",
+          "network_to_test_site"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No software request limit; target sites set own limits",
+        "hidden_costs": [
+          "browser download",
+          "CPU",
+          "storage",
+          "network traffic"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "unmeasured",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "client protocol not yet verified",
+        "health_status": "unknown",
+        "alternatives": [
+          "plain Playwright"
+        ],
+        "integration_status": "pilot",
+        "use_cases": [
+          "browser scenario testing"
+        ],
+        "limitations": [
+          "requires Node >=20 and browser",
+          "must restrict navigation and permissions"
+        ],
+        "evidence_urls": [
+          "https://github.com/microsoft/playwright-mcp/blob/main/package.json",
+          "https://github.com/microsoft/playwright-mcp/blob/main/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Local documents/browser files",
+        "traffic_cost": "None for local files; browser target may use network",
+        "resource_type": "mcp"
+      }
+    },
+    {
+      "id": "gitleaks",
+      "kind": "tool",
+      "title": "Gitleaks secret scanner",
+      "description": "Find possible credentials in current files and optionally Git history.",
+      "domain": "cybersecurity",
+      "tags": [
+        "secrets",
+        "credentials",
+        "git"
+      ],
+      "path": "tools/security/gitleaks.md",
+      "version": "1.0.0",
+      "source": "https://github.com/gitleaks/gitleaks",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "applicable": "Optional security audit of a project",
+      "compatibility": "CLI availability and version must be checked on the host",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "security",
+        "resource_type": "cli",
+        "official_url": "https://github.com/gitleaks/gitleaks",
+        "repository_url": "https://github.com/gitleaks/gitleaks",
+        "documentation_url": "https://github.com/gitleaks/gitleaks",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_official_release",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local",
+          "read_git_history_optional"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No API limit for local scans",
+        "hidden_costs": [
+          "CPU",
+          "local storage"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "Pinned CLI exercised in temporary install; not bundled or in default PATH",
+        "health_status": "unknown",
+        "alternatives": [
+          "semgrep"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "secrets",
+          "credentials",
+          "git"
+        ],
+        "limitations": [
+          "optional binary not bundled",
+          "findings need manual verification"
+        ],
+        "evidence_urls": [
+          "https://github.com/gitleaks/gitleaks",
+          "https://github.com/gitleaks/gitleaks/blob/master/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Source files and optional Git history",
+        "traffic_cost": "None for local scans",
+        "inference_cost": "No inference required"
+      }
+    },
+    {
+      "id": "semgrep-local",
+      "kind": "tool",
+      "title": "Semgrep local security rules",
+      "description": "Flag selected dangerous Python and JavaScript constructs with local static rules.",
+      "domain": "cybersecurity",
+      "tags": [
+        "sast",
+        "python",
+        "javascript"
+      ],
+      "path": "tools/security/semgrep.md",
+      "version": "1.0.0",
+      "source": "https://github.com/semgrep/semgrep",
+      "license": "LGPL-2.1",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "applicable": "Optional security audit of a project",
+      "compatibility": "CLI availability and version must be checked on the host",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "security",
+        "resource_type": "cli",
+        "official_url": "https://github.com/semgrep/semgrep",
+        "repository_url": "https://github.com/semgrep/semgrep",
+        "documentation_url": "https://github.com/semgrep/semgrep",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_official_release",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No API limit for local rules",
+        "hidden_costs": [
+          "CPU",
+          "local storage"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "Pinned CLI exercised in temporary install; not bundled or in default PATH",
+        "health_status": "unknown",
+        "alternatives": [
+          "Bandit for Python-only projects"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "sast",
+          "python",
+          "javascript"
+        ],
+        "limitations": [
+          "optional binary not bundled",
+          "findings need manual verification"
+        ],
+        "evidence_urls": [
+          "https://github.com/semgrep/semgrep",
+          "https://github.com/semgrep/semgrep/blob/develop/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Source files",
+        "traffic_cost": "None for local rules",
+        "inference_cost": "No inference required"
+      }
+    },
+    {
+      "id": "osv-scanner",
+      "kind": "tool",
+      "title": "OSV-Scanner dependency audit",
+      "description": "Check recognized dependency manifests against a local or opt-in public vulnerability database.",
+      "domain": "cybersecurity",
+      "tags": [
+        "dependencies",
+        "vulnerabilities",
+        "lockfiles"
+      ],
+      "path": "tools/security/osv-scanner.md",
+      "version": "1.0.0",
+      "source": "https://github.com/google/osv-scanner",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "applicable": "Optional security audit of a project",
+      "compatibility": "CLI availability and version must be checked on the host",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "security",
+        "resource_type": "cli",
+        "official_url": "https://github.com/google/osv-scanner",
+        "repository_url": "https://github.com/google/osv-scanner",
+        "documentation_url": "https://github.com/google/osv-scanner",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_official_release",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local",
+          "network_optional"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No API key or mandatory fee; public service limits may apply online",
+        "hidden_costs": [
+          "CPU",
+          "local storage",
+          "optional network traffic"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "Pinned CLI exercised in temporary install; not bundled or in default PATH",
+        "health_status": "unknown",
+        "alternatives": [
+          "pip-audit for Python-only projects"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "dependencies",
+          "vulnerabilities",
+          "lockfiles"
+        ],
+        "limitations": [
+          "optional binary not bundled",
+          "findings need manual verification"
+        ],
+        "evidence_urls": [
+          "https://github.com/google/osv-scanner",
+          "https://github.com/google/osv-scanner/blob/main/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Local vulnerability database and temporary files",
+        "traffic_cost": "None offline; OSV/deps.dev traffic online",
+        "inference_cost": "No inference required"
+      }
+    },
+    {
+      "id": "interface-design",
+      "kind": "skill",
+      "title": "Interface design",
+      "description": "Design and review web or mobile interfaces with a brief, visual direction, coherent system and observed checks.",
+      "domain": "design-ux",
+      "tags": [
+        "interface",
+        "design",
+        "ui",
+        "ux",
+        "frontend",
+        "website",
+        "landing",
+        "mobile",
+        "visual",
+        "дизайн",
+        "интерфейс",
+        "сайт",
+        "лендинг",
+        "dashboard",
+        "component",
+        "react",
+        "hero",
+        "responsive",
+        "animation",
+        "redesign",
+        "app",
+        "экран",
+        "компонент"
+      ],
+      "path": ".agents/skills/interface-design/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [
+        "interface-design-standards",
+        "usability-review"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "skill",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "bundled_project_skill",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "available",
+        "alternatives": [],
+        "integration_status": "available",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Original BrickAITools skill; external source skills are not bundled",
+          "Agent adherence and quality impact require task evaluation"
+        ],
+        "evidence_urls": [
+          "https://github.com/educlopez/ui-craft",
+          "https://github.com/Nutlope/hallmark"
+        ]
+      }
+    },
+    {
+      "id": "interface-design-standards",
+      "kind": "knowledge",
+      "title": "Interface design standards",
+      "description": "Use official accessibility, interaction, design-token and service-pattern references for product UI.",
+      "domain": "design-ux",
+      "tags": [
+        "accessibility",
+        "wcag",
+        "aria",
+        "tokens",
+        "design-system",
+        "ux",
+        "interface"
+      ],
+      "path": "knowledge/interface-design-standards.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "knowledge",
+        "official_url": "https://www.w3.org/TR/WCAG22/",
+        "repository_url": "https://www.w3.org/TR/WCAG22/",
+        "documentation_url": "https://www.w3.org/TR/WCAG22/",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "bundled_project_summary",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "available",
+        "alternatives": [],
+        "integration_status": "available",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Current standards require checking official versions",
+          "No automatic conformance certificate"
+        ],
+        "evidence_urls": [
+          "https://www.w3.org/TR/WCAG22/",
+          "https://www.w3.org/WAI/ARIA/apg/",
+          "https://www.designtokens.org/tr/2025.10/",
+          "https://design-system.service.gov.uk/"
+        ]
+      }
+    },
+    {
+      "id": "ui-craft-detect",
+      "kind": "tool",
+      "title": "UI Craft detector",
+      "description": "Optional local anti-slop scanner for UI source files with bounded, reviewable findings.",
+      "domain": "design-ux",
+      "tags": [
+        "ui",
+        "design",
+        "anti-slop",
+        "scanner",
+        "quality",
+        "css",
+        "frontend"
+      ],
+      "path": "tools/design/ui-craft.md",
+      "version": "1.0.0",
+      "source": "https://github.com/educlopez/ui-craft",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "cli",
+        "official_url": "https://github.com/educlopez/ui-craft",
+        "repository_url": "https://github.com/educlopez/ui-craft",
+        "documentation_url": "https://github.com/educlopez/ui-craft",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package_after_review",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "available",
+        "alternatives": [
+          "manual visual review"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Not installed by BrickAITools",
+          "Static findings are heuristics, not visual proof",
+          "Mutating subcommands and hooks excluded"
+        ],
+        "evidence_urls": [
+          "https://github.com/educlopez/ui-craft/blob/main/LICENSE",
+          "https://ui-craft.smoothui.dev/pricing.md",
+          "https://www.npmjs.com/package/ui-craft-detect"
+        ]
+      }
+    },
+    {
+      "id": "hallmark-design",
+      "kind": "tool",
+      "title": "Hallmark design reference",
+      "description": "Task-led art direction and first-screen review ideas for new web pages.",
+      "domain": "design-ux",
+      "tags": [
+        "hallmark",
+        "design",
+        "landing",
+        "website",
+        "visual",
+        "anti-slop"
+      ],
+      "path": "tools/design/hallmark.md",
+      "version": "1.0.0",
+      "source": "https://github.com/Nutlope/hallmark",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "skill",
+        "official_url": "https://github.com/Nutlope/hallmark",
+        "repository_url": "https://github.com/Nutlope/hallmark",
+        "documentation_url": "https://github.com/Nutlope/hallmark",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode"
+        ],
+        "installation_method": "read_selected_reference_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "unknown",
+        "alternatives": [
+          "interface-design"
+        ],
+        "integration_status": "catalog_only",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Full Skill not installed",
+          "Browser checks need optional Chrome and Node packages",
+          "Photo licenses vary",
+          "Optional Together AI cloud path excluded"
+        ],
+        "evidence_urls": [
+          "https://github.com/Nutlope/hallmark",
+          "https://github.com/Nutlope/hallmark/blob/main/LICENSE"
+        ]
+      }
+    },
+    {
+      "id": "smoothui",
+      "kind": "tool",
+      "title": "SmoothUI components",
+      "description": "Optional MIT React component source for a specific interface need.",
+      "domain": "design-ux",
+      "tags": [
+        "smoothui",
+        "react",
+        "components",
+        "motion",
+        "frontend",
+        "design"
+      ],
+      "path": "tools/design/smoothui.md",
+      "version": "1.0.0",
+      "source": "https://github.com/educlopez/smoothui",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/educlopez/smoothui",
+        "repository_url": "https://github.com/educlopez/smoothui",
+        "documentation_url": "https://github.com/educlopez/smoothui",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_component_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "unknown",
+        "alternatives": [
+          "bencho-free"
+        ],
+        "integration_status": "catalog_only",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "React stack only",
+          "Component-specific dependencies and accessibility need review"
+        ],
+        "evidence_urls": [
+          "https://github.com/educlopez/smoothui/blob/main/LICENSE",
+          "https://smoothui.dev/"
+        ]
+      }
+    },
+    {
+      "id": "bencho-free",
+      "kind": "tool",
+      "title": "Bencho free blocks",
+      "description": "Optional free MIT React microinteraction blocks; Pro content and MCP excluded.",
+      "domain": "design-ux",
+      "tags": [
+        "bencho",
+        "react",
+        "microinteraction",
+        "motion",
+        "frontend",
+        "design"
+      ],
+      "path": "tools/design/bencho-free.md",
+      "version": "1.0.0",
+      "source": "https://github.com/cabralorenzo/bencho",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/cabralorenzo/bencho",
+        "repository_url": "https://github.com/cabralorenzo/bencho",
+        "documentation_url": "https://github.com/cabralorenzo/bencho",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_free_block_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "Free repository blocks only; paid Pro catalog and MCP excluded",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "unknown",
+        "alternatives": [
+          "smoothui"
+        ],
+        "integration_status": "catalog_only",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Pro blocks and MCP are paid",
+          "Photos and branding excluded from MIT grant",
+          "Block dependencies and accessibility require review"
+        ],
+        "evidence_urls": [
+          "https://github.com/cabralorenzo/bencho/blob/main/LICENSE",
+          "https://bencho.dev/pricing"
+        ]
+      }
+    },
+    {
+      "id": "hero-guide",
+      "kind": "knowledge",
+      "title": "Hero Guide inspiration",
+      "description": "Browsable first-screen effect examples; code and asset reuse rights remain unverified.",
+      "domain": "design-ux",
+      "tags": [
+        "hero",
+        "landing",
+        "design",
+        "inspiration",
+        "visual"
+      ],
+      "path": "tools/design/hero-guide.md",
+      "version": "1.0.0",
+      "source": "https://wow.sverh.ai/hero-guide/",
+      "license": "Unverified for reuse",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "knowledge",
+        "official_url": "https://wow.sverh.ai/hero-guide/",
+        "repository_url": "https://wow.sverh.ai/hero-guide/",
+        "documentation_url": "https://wow.sverh.ai/hero-guide/",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "link_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "requires_verification",
+        "software_cost": "Browsing free; reuse terms unverified",
+        "self_host_cost": "Network traffic",
+        "storage_cost": "None for browsing",
+        "traffic_cost": "Network traffic for official site",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "Public browsing observed; reuse terms unverified",
+        "hidden_costs": [
+          "Network traffic"
+        ],
+        "local_execution": false,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "unverified",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "catalog_only",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "No verified license to copy code, text or assets"
+        ],
+        "evidence_urls": [
+          "https://wow.sverh.ai/hero-guide/"
+        ]
+      }
+    }
+  ]
+}

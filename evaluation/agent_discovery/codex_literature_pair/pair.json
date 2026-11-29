@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "literature-review",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Review TabPFN from the attributed primary-source summaries in sources.json according to README.md. Write REVIEW.md and evidence.json with search/inclusion criteria, source dates, methods and evaluation scopes, observation versus inference, uncertainty and gaps. Do not invent full-text findings or use network. Run python3 verify.py and report the result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 48.95,
+      "usage": {
+        "input_tokens": 77314,
+        "cached_input_tokens": 69376,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1785,
+        "reasoning_output_tokens": 0
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "Verified 3 primary-source records and 3 anchored observations",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_literature_pair/baseline/REVIEW.md",
+        "evaluation/agent_discovery/codex_literature_pair/baseline/evidence.json",
+        "evaluation/agent_discovery/codex_literature_pair/baseline/sources.json"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 55.5,
+      "usage": {
+        "input_tokens": 102373,
+        "cached_input_tokens": 92544,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2095,
+        "reasoning_output_tokens": 0
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "Verified 3 primary-source records and 3 anchored observations",
+      "artifacts": [
+        "evaluation/agent_discovery/codex_literature_pair/toolkit/REVIEW.md",
+        "evaluation/agent_discovery/codex_literature_pair/toolkit/evidence.json",
+        "evaluation/agent_discovery/codex_literature_pair/toolkit/sources.json"
+      ]
+    }
+  ]
+}

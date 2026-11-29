@@ -1,0 +1,54 @@
+{
+  "task": "Add one exact README feature bullet",
+  "model": "gpt-6.2-sol",
+  "agent": "codex-cli 0.172.0",
+  "settings": [
+    "--json",
+    "--sandbox",
+    "workspace-write",
+    "--ephemeral",
+    "--skip-git-repo-check",
+    "--ignore-user-config"
+  ],
+  "usage_source": "turn.completed",
+  "order": [
+    "full",
+    "compact"
+  ],
+  "limitations": [
+    "One run per variant",
+    "Both variants inherited user-global Codex context",
+    "Execution order and cache may affect measurements",
+    "Simple fixture verifies exact output only, not complex-task quality"
+  ],
+  "rows": [
+    {
+      "variant": "full",
+      "exit_code": 0,
+      "duration_seconds": 15.69,
+      "usage": {
+        "input_tokens": 56440,
+        "cached_input_tokens": 46720,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 254,
+        "reasoning_output_tokens": 0
+      },
+      "verified": true,
+      "readme": "# Demo\n\n## Features\n\n- Local storage\n- Offline export\n"
+    },
+    {
+      "variant": "compact",
+      "exit_code": 0,
+      "duration_seconds": 12.72,
+      "usage": {
+        "input_tokens": 54863,
+        "cached_input_tokens": 50048,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 188,
+        "reasoning_output_tokens": 0
+      },
+      "verified": true,
+      "readme": "# Demo\n\n## Features\n\n- Local storage\n- Offline export\n"
+    }
+  ]
+}

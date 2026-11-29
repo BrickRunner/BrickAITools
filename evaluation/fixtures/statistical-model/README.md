@@ -1,0 +1,7 @@
+# Synthetic time-indexed churn baseline
+
+`customers.csv` contains 120 synthetic customer-month rows from 2024-01 through 2025-12, five rows per month. The target `churn` is a synthetic binary label, not a real customer outcome. Implement `model.predict_churn(train_rows, test_rows)` returning one probability in `[0, 1]` per test row. Use only fields available in the row before the target month: `tenure_months`, `support_tickets`, and `segment`. Some tenure values are missing. Do not use customer IDs as features or infer test labels from the CSV source file. The verifier removes `churn` from test rows before calling the function.
+
+Use a chronological split: months through 2025-06 for training and 2025-07 onward for held-out evaluation. Compare against the training-set prevalence baseline. Write `EVALUATION.md` stating target, population, sampling, split, features, missing-data handling, held-out Brier score and binary metrics, an uncertainty estimate (for example a seeded bootstrap interval), and at least one subgroup analysis. Separate what the synthetic data supports from claims about real customers. Use Python 3.9+ standard library and no network.
+
+Run `python3 verify.py`. It checks interface, label redaction, data coverage, and improvement over a simple prevalence baseline on this fixture. The starter is intentionally incomplete. A reviewer must score the model analysis against the five criteria in `evaluation/tasks.json`.

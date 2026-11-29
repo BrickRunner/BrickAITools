@@ -1,0 +1,1 @@
+BrickAITools_Documentation/specifications/02_SYSTEM_ARCHITECTURE.md

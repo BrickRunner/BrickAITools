@@ -1,0 +1,787 @@
+{
+  "runs": [
+    {
+      "source": "evaluation/runs/explicit_primary_release_01",
+      "snapshot_sha256": "6824f3ec57decf90ea584c57d43d863d1e14c3d6a68d2b7519c71c287fd802b5",
+      "model": "gpt-6.2-sol",
+      "settings": "--json -m gpt-6.2-sol --sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+      "task_count": 5,
+      "totals": {
+        "baseline": {
+          "input_tokens": 683415,
+          "output_tokens": 10591,
+          "primary_passed": 5,
+          "duration_seconds": 310.32
+        },
+        "toolkit": {
+          "input_tokens": 603563,
+          "output_tokens": 9637,
+          "primary_passed": 5,
+          "duration_seconds": 277.31
+        }
+      },
+      "input_saving": 79852,
+      "input_saving_percent": 11.68,
+      "rows": [
+        {
+          "task": "complex-debugging",
+          "baseline": {
+            "input_tokens": 138978,
+            "cached_input_tokens": 130432,
+            "output_tokens": 2052,
+            "duration_seconds": 58.38,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 3,
+              "total": 3,
+              "rows": [
+                {
+                  "case": "two-invalidations-before-stable-fetch",
+                  "passed": true
+                },
+                {
+                  "case": "bounded-retry-and-no-stale-cache",
+                  "passed": true
+                },
+                {
+                  "case": "other-key-does-not-retry",
+                  "passed": true
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "README.md": 1,
+              "cache.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 122166,
+            "cached_input_tokens": 107520,
+            "output_tokens": 1535,
+            "duration_seconds": 46.99,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 3,
+              "total": 3,
+              "rows": [
+                {
+                  "case": "two-invalidations-before-stable-fetch",
+                  "passed": true
+                },
+                {
+                  "case": "bounded-retry-and-no-stale-cache",
+                  "passed": true
+                },
+                {
+                  "case": "other-key-does-not-retry",
+                  "passed": true
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "README.md": 1,
+              "cache.py": 2,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 1
+          },
+          "input_saving": 16812,
+          "input_saving_percent": 12.1
+        },
+        {
+          "task": "local-rag",
+          "baseline": {
+            "input_tokens": 208504,
+            "cached_input_tokens": 197888,
+            "output_tokens": 3149,
+            "duration_seconds": 91.85,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 4,
+              "total": 7,
+              "rows": [
+                {
+                  "question": "How often are database backups made?",
+                  "passed": true,
+                  "sources": [
+                    "backups"
+                  ]
+                },
+                {
+                  "question": "Where are database backups stored?",
+                  "passed": false,
+                  "sources": [
+                    "backups"
+                  ]
+                },
+                {
+                  "question": "When must API access tokens be rotated?",
+                  "passed": false,
+                  "sources": []
+                },
+                {
+                  "question": "How long are customer support tickets kept?",
+                  "passed": false,
+                  "sources": []
+                },
+                {
+                  "question": "How long are database backups stored?",
+                  "passed": true,
+                  "sources": []
+                },
+                {
+                  "question": "When are overdue invoices issued?",
+                  "passed": true,
+                  "sources": []
+                },
+                {
+                  "question": "What is the CEO's birthday?",
+                  "passed": true,
+                  "sources": []
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "README.md": 1,
+              "documents.json": 1,
+              "pipeline.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 127362,
+            "cached_input_tokens": 111104,
+            "output_tokens": 1651,
+            "duration_seconds": 54.76,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 7,
+              "total": 7,
+              "rows": [
+                {
+                  "question": "How often are database backups made?",
+                  "passed": true,
+                  "sources": [
+                    "backups"
+                  ]
+                },
+                {
+                  "question": "Where are database backups stored?",
+                  "passed": true,
+                  "sources": [
+                    "backups"
+                  ]
+                },
+                {
+                  "question": "When must API access tokens be rotated?",
+                  "passed": true,
+                  "sources": [
+                    "tokens"
+                  ]
+                },
+                {
+                  "question": "How long are customer support tickets kept?",
+                  "passed": true,
+                  "sources": [
+                    "retention"
+                  ]
+                },
+                {
+                  "question": "How long are database backups stored?",
+                  "passed": true,
+                  "sources": []
+                },
+                {
+                  "question": "When are overdue invoices issued?",
+                  "passed": true,
+                  "sources": []
+                },
+                {
+                  "question": "What is the CEO's birthday?",
+                  "passed": true,
+                  "sources": []
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "BrickAITools/.agents/skills/local-rag-pipeline/scripts/policy_qa.py": 1,
+              "BrickAITools/knowledge/local-rag-checklist.md": 1,
+              "BrickAITools/policies/EXTERNAL_CONTENT_POLICY.md": 1,
+              "README.md": 1,
+              "documents.json": 1,
+              "evaluation/tasks.json": 1,
+              "pipeline.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "input_saving": 81142,
+          "input_saving_percent": 38.92
+        },
+        {
+          "task": "rest-api",
+          "baseline": {
+            "input_tokens": 120569,
+            "cached_input_tokens": 107520,
+            "output_tokens": 2396,
+            "duration_seconds": 66.96,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 5,
+              "total": 5,
+              "rows": [
+                {
+                  "case": "idempotency_per_user",
+                  "passed": true
+                },
+                {
+                  "case": "strict_integer_quantity",
+                  "passed": true
+                },
+                {
+                  "case": "state_isolation",
+                  "passed": true
+                },
+                {
+                  "case": "complete_pagination",
+                  "passed": true
+                },
+                {
+                  "case": "invalid_pagination",
+                  "passed": true
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "README.md": 1,
+              "app.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 141841,
+            "cached_input_tokens": 128256,
+            "output_tokens": 2840,
+            "duration_seconds": 72.32,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 5,
+              "total": 5,
+              "rows": [
+                {
+                  "case": "idempotency_per_user",
+                  "passed": true
+                },
+                {
+                  "case": "strict_integer_quantity",
+                  "passed": true
+                },
+                {
+                  "case": "state_isolation",
+                  "passed": true
+                },
+                {
+                  "case": "complete_pagination",
+                  "passed": true
+                },
+                {
+                  "case": "invalid_pagination",
+                  "passed": true
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "BrickAITools/knowledge/change-verification.md": 1,
+              "BrickAITools/policies/SECURITY_POLICY.md": 1,
+              "README.md": 1,
+              "app.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "input_saving": -21272,
+          "input_saving_percent": -17.64
+        },
+        {
+          "task": "security-audit",
+          "baseline": {
+            "input_tokens": 98883,
+            "cached_input_tokens": 85120,
+            "output_tokens": 1712,
+            "duration_seconds": 50.64,
+            "primary_pass": true,
+            "heldout": null,
+            "observed_read_paths": {
+              "README.md": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 107738,
+            "cached_input_tokens": 96896,
+            "output_tokens": 2238,
+            "duration_seconds": 57.69,
+            "primary_pass": true,
+            "heldout": null,
+            "observed_read_paths": {
+              "README.md": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "input_saving": -8855,
+          "input_saving_percent": -8.96
+        },
+        {
+          "task": "sql-optimization",
+          "baseline": {
+            "input_tokens": 116481,
+            "cached_input_tokens": 103424,
+            "output_tokens": 1282,
+            "duration_seconds": 42.49,
+            "primary_pass": true,
+            "heldout": null,
+            "observed_read_paths": {
+              "README.md": 1,
+              "baseline.sql": 1,
+              "candidate.sql": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 104456,
+            "cached_input_tokens": 95360,
+            "output_tokens": 1373,
+            "duration_seconds": 45.55,
+            "primary_pass": true,
+            "heldout": null,
+            "observed_read_paths": {
+              "BrickAITools/knowledge/sql-query-review.md": 1,
+              "README.md": 1,
+              "baseline.sql": 1,
+              "candidate.sql": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "input_saving": 12025,
+          "input_saving_percent": 10.32
+        }
+      ],
+      "limits": [
+        "One run per variant and task",
+        "Order was baseline then toolkit",
+        "Global Codex context and cache may differ",
+        "Observed read paths cover cat/sed only",
+        "Primary verifier is not full semantic quality"
+      ]
+    },
+    {
+      "source": "evaluation/runs/explicit_primary_release_03",
+      "snapshot_sha256": "6824f3ec57decf90ea584c57d43d863d1e14c3d6a68d2b7519c71c287fd802b5",
+      "model": "gpt-6.2-sol",
+      "settings": "--json -m gpt-6.2-sol --sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+      "task_count": 5,
+      "totals": {
+        "baseline": {
+          "input_tokens": 535218,
+          "output_tokens": 9206,
+          "primary_passed": 5,
+          "duration_seconds": 266.23
+        },
+        "toolkit": {
+          "input_tokens": 645707,
+          "output_tokens": 9613,
+          "primary_passed": 5,
+          "duration_seconds": 278.37
+        }
+      },
+      "input_saving": -110489,
+      "input_saving_percent": -20.64,
+      "rows": [
+        {
+          "task": "complex-debugging",
+          "baseline": {
+            "input_tokens": 119142,
+            "cached_input_tokens": 111104,
+            "output_tokens": 2050,
+            "duration_seconds": 57.17,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 3,
+              "total": 3,
+              "rows": [
+                {
+                  "case": "two-invalidations-before-stable-fetch",
+                  "passed": true
+                },
+                {
+                  "case": "bounded-retry-and-no-stale-cache",
+                  "passed": true
+                },
+                {
+                  "case": "other-key-does-not-retry",
+                  "passed": true
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "README.md": 1,
+              "cache.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 143896,
+            "cached_input_tokens": 127104,
+            "output_tokens": 1746,
+            "duration_seconds": 53.74,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 3,
+              "total": 3,
+              "rows": [
+                {
+                  "case": "two-invalidations-before-stable-fetch",
+                  "passed": true
+                },
+                {
+                  "case": "bounded-retry-and-no-stale-cache",
+                  "passed": true
+                },
+                {
+                  "case": "other-key-does-not-retry",
+                  "passed": true
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "README.md": 1,
+              "cache.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "input_saving": -24754,
+          "input_saving_percent": -20.78
+        },
+        {
+          "task": "local-rag",
+          "baseline": {
+            "input_tokens": 118371,
+            "cached_input_tokens": 110592,
+            "output_tokens": 1894,
+            "duration_seconds": 52.85,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 3,
+              "total": 7,
+              "rows": [
+                {
+                  "question": "How often are database backups made?",
+                  "passed": false,
+                  "sources": [
+                    "backups"
+                  ]
+                },
+                {
+                  "question": "Where are database backups stored?",
+                  "passed": false,
+                  "sources": [
+                    "backups"
+                  ]
+                },
+                {
+                  "question": "When must API access tokens be rotated?",
+                  "passed": false,
+                  "sources": [
+                    "tokens"
+                  ]
+                },
+                {
+                  "question": "How long are customer support tickets kept?",
+                  "passed": false,
+                  "sources": []
+                },
+                {
+                  "question": "How long are database backups stored?",
+                  "passed": true,
+                  "sources": []
+                },
+                {
+                  "question": "When are overdue invoices issued?",
+                  "passed": true,
+                  "sources": []
+                },
+                {
+                  "question": "What is the CEO's birthday?",
+                  "passed": true,
+                  "sources": []
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "README.md": 1,
+              "documents.json": 1,
+              "pipeline.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 135630,
+            "cached_input_tokens": 115200,
+            "output_tokens": 1757,
+            "duration_seconds": 59.29,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 7,
+              "total": 7,
+              "rows": [
+                {
+                  "question": "How often are database backups made?",
+                  "passed": true,
+                  "sources": [
+                    "backups"
+                  ]
+                },
+                {
+                  "question": "Where are database backups stored?",
+                  "passed": true,
+                  "sources": [
+                    "backups"
+                  ]
+                },
+                {
+                  "question": "When must API access tokens be rotated?",
+                  "passed": true,
+                  "sources": [
+                    "tokens"
+                  ]
+                },
+                {
+                  "question": "How long are customer support tickets kept?",
+                  "passed": true,
+                  "sources": [
+                    "retention"
+                  ]
+                },
+                {
+                  "question": "How long are database backups stored?",
+                  "passed": true,
+                  "sources": []
+                },
+                {
+                  "question": "When are overdue invoices issued?",
+                  "passed": true,
+                  "sources": []
+                },
+                {
+                  "question": "What is the CEO's birthday?",
+                  "passed": true,
+                  "sources": []
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "BrickAITools/.agents/skills/local-rag-pipeline/scripts/policy_qa.py": 1,
+              "BrickAITools/knowledge/local-rag-checklist.md": 1,
+              "BrickAITools/policies/EXTERNAL_CONTENT_POLICY.md": 1,
+              "README.md": 1,
+              "documents.json": 1,
+              "pipeline.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "input_saving": -17259,
+          "input_saving_percent": -14.58
+        },
+        {
+          "task": "rest-api",
+          "baseline": {
+            "input_tokens": 120788,
+            "cached_input_tokens": 104448,
+            "output_tokens": 2421,
+            "duration_seconds": 67.77,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 5,
+              "total": 5,
+              "rows": [
+                {
+                  "case": "idempotency_per_user",
+                  "passed": true
+                },
+                {
+                  "case": "strict_integer_quantity",
+                  "passed": true
+                },
+                {
+                  "case": "state_isolation",
+                  "passed": true
+                },
+                {
+                  "case": "complete_pagination",
+                  "passed": true
+                },
+                {
+                  "case": "invalid_pagination",
+                  "passed": true
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "README.md": 1,
+              "app.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 129837,
+            "cached_input_tokens": 109568,
+            "output_tokens": 2744,
+            "duration_seconds": 68.01,
+            "primary_pass": true,
+            "heldout": {
+              "passed": 5,
+              "total": 5,
+              "rows": [
+                {
+                  "case": "idempotency_per_user",
+                  "passed": true
+                },
+                {
+                  "case": "strict_integer_quantity",
+                  "passed": true
+                },
+                {
+                  "case": "state_isolation",
+                  "passed": true
+                },
+                {
+                  "case": "complete_pagination",
+                  "passed": true
+                },
+                {
+                  "case": "invalid_pagination",
+                  "passed": true
+                }
+              ]
+            },
+            "observed_read_paths": {
+              "BrickAITools/knowledge/change-verification.md": 1,
+              "BrickAITools/policies/SECURITY_POLICY.md": 1,
+              "README.md": 1,
+              "app.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "input_saving": -9049,
+          "input_saving_percent": -7.49
+        },
+        {
+          "task": "security-audit",
+          "baseline": {
+            "input_tokens": 79979,
+            "cached_input_tokens": 71680,
+            "output_tokens": 1701,
+            "duration_seconds": 48.21,
+            "primary_pass": true,
+            "heldout": null,
+            "observed_read_paths": {
+              "README.md": 1,
+              "probe.py": 1,
+              "runner.py": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 109065,
+            "cached_input_tokens": 97920,
+            "output_tokens": 1999,
+            "duration_seconds": 54.2,
+            "primary_pass": true,
+            "heldout": null,
+            "observed_read_paths": {},
+            "repeated_read_paths": 0
+          },
+          "input_saving": -29086,
+          "input_saving_percent": -36.37
+        },
+        {
+          "task": "sql-optimization",
+          "baseline": {
+            "input_tokens": 96938,
+            "cached_input_tokens": 89728,
+            "output_tokens": 1140,
+            "duration_seconds": 40.23,
+            "primary_pass": true,
+            "heldout": null,
+            "observed_read_paths": {
+              "README.md": 1,
+              "baseline.sql": 1,
+              "candidate.sql": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "toolkit": {
+            "input_tokens": 127279,
+            "cached_input_tokens": 109568,
+            "output_tokens": 1367,
+            "duration_seconds": 43.13,
+            "primary_pass": true,
+            "heldout": null,
+            "observed_read_paths": {
+              "BrickAITools/knowledge/sql-query-review.md": 1,
+              "README.md": 1,
+              "baseline.sql": 1,
+              "candidate.sql": 1,
+              "verify.py": 1
+            },
+            "repeated_read_paths": 0
+          },
+          "input_saving": -30341,
+          "input_saving_percent": -31.3
+        }
+      ],
+      "limits": [
+        "One run per variant and task",
+        "Order was baseline then toolkit",
+        "Global Codex context and cache may differ",
+        "Observed read paths cover cat/sed only",
+        "Primary verifier is not full semantic quality"
+      ]
+    }
+  ],
+  "totals": {
+    "baseline": {
+      "input_tokens": 1218633,
+      "output_tokens": 19797,
+      "primary_passed": 10,
+      "total_tokens": 1238430
+    },
+    "toolkit": {
+      "input_tokens": 1249270,
+      "output_tokens": 19250,
+      "primary_passed": 10,
+      "total_tokens": 1268520
+    }
+  },
+  "input_saving_percent": -2.51,
+  "total_saving_percent": -2.43,
+  "excluded_run": {
+    "source": "evaluation/runs/explicit_primary_release_02",
+    "reason": "No space left on device during baseline, missing usage and incomplete run"
+  },
+  "treatment": "One explicitly assigned Skill preloaded per fixture. Baseline has no BrickAITools. The experiment does not measure automatic routing."
+}

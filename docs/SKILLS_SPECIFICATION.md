@@ -1,0 +1,1 @@
+BrickAITools_Documentation/specifications/05_SKILLS_SPECIFICATION.md

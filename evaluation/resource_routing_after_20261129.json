@@ -1,0 +1,487 @@
+{
+  "count": 20,
+  "exact": 20,
+  "web_correct": 20,
+  "mean_precision": 1.0,
+  "mean_recall": 1.0,
+  "rows": [
+    {
+      "id": "debug",
+      "query": "debug a failing cache test",
+      "expected": [
+        "systematic-debugging"
+      ],
+      "selected": [
+        "systematic-debugging"
+      ],
+      "selection_reasons": {
+        "systematic-debugging": {
+          "method": "intent_rule",
+          "cue": "debug or failing behavior",
+          "metadata_score": 75
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "rest-security",
+      "query": "implement REST API with authorization and security review",
+      "expected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selection_reasons": {
+        "rest-api-implementation": {
+          "method": "intent_rule",
+          "cue": "FastAPI or REST API",
+          "metadata_score": 75
+        },
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": 58
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "sql",
+      "query": "optimize a slow SQL query using an execution plan",
+      "expected": [
+        "sql-optimization"
+      ],
+      "selected": [
+        "sql-optimization"
+      ],
+      "selection_reasons": {
+        "sql-optimization": {
+          "method": "intent_rule",
+          "cue": "SQL optimization",
+          "metadata_score": 66
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "rag",
+      "query": "build an offline RAG pipeline with citations and abstention",
+      "expected": [
+        "local-rag-pipeline"
+      ],
+      "selected": [
+        "local-rag-pipeline"
+      ],
+      "selection_reasons": {
+        "local-rag-pipeline": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 85
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "ui",
+      "query": "design a responsive dashboard for a reading tracker",
+      "expected": [
+        "interface-design"
+      ],
+      "selected": [
+        "interface-design"
+      ],
+      "selection_reasons": {
+        "interface-design": {
+          "method": "intent_rule",
+          "cue": "create or design a UI",
+          "metadata_score": 69
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "cad",
+      "query": "design a CAD bracket with tolerances",
+      "expected": [
+        "cad-workflow"
+      ],
+      "selected": [
+        "cad-workflow"
+      ],
+      "selection_reasons": {
+        "cad-workflow": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 74
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "literature",
+      "query": "review scientific literature from multiple independent sources",
+      "expected": [
+        "evidence-research"
+      ],
+      "selected": [
+        "evidence-research"
+      ],
+      "selection_reasons": {
+        "evidence-research": {
+          "method": "intent_rule",
+          "cue": "research, multiple sources, or conflict",
+          "metadata_score": 67
+        }
+      },
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "security",
+      "query": "review permission boundaries and leaked secrets",
+      "expected": [
+        "security-review"
+      ],
+      "selected": [
+        "security-review"
+      ],
+      "selection_reasons": {
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": 62
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "trading",
+      "query": "evaluate a trading strategy with transaction costs",
+      "expected": [
+        "trading-analysis"
+      ],
+      "selected": [
+        "trading-analysis"
+      ],
+      "selection_reasons": {
+        "trading-analysis": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 82
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "statistics",
+      "query": "evaluate a statistical model for leakage and calibration",
+      "expected": [
+        "statistical-model"
+      ],
+      "selected": [
+        "statistical-model"
+      ],
+      "selection_reasons": {
+        "statistical-model": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 72
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "accessibility",
+      "query": "review keyboard accessibility of a checkout form",
+      "expected": [
+        "usability-review"
+      ],
+      "selected": [
+        "usability-review"
+      ],
+      "selection_reasons": {
+        "usability-review": {
+          "method": "intent_rule",
+          "cue": "keyboard or accessibility review",
+          "metadata_score": 55
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "product",
+      "query": "design a randomized product experiment",
+      "expected": [
+        "product-experiment"
+      ],
+      "selected": [
+        "product-experiment"
+      ],
+      "selection_reasons": {
+        "product-experiment": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 68
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "docs",
+      "query": "update maintainer documentation to match tested behavior",
+      "expected": [
+        "documentation-sync"
+      ],
+      "selected": [
+        "documentation-sync"
+      ],
+      "selection_reasons": {
+        "documentation-sync": {
+          "method": "intent_rule",
+          "cue": "documentation update",
+          "metadata_score": 63
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "api-docs",
+      "query": "implement REST API and update its maintainer documentation",
+      "expected": [
+        "rest-api-implementation",
+        "documentation-sync"
+      ],
+      "selected": [
+        "rest-api-implementation",
+        "documentation-sync"
+      ],
+      "selection_reasons": {
+        "rest-api-implementation": {
+          "method": "intent_rule",
+          "cue": "FastAPI or REST API",
+          "metadata_score": 75
+        },
+        "documentation-sync": {
+          "method": "intent_rule",
+          "cue": "documentation update",
+          "metadata_score": 52
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "auth-debug",
+      "query": "debug an authorization bypass in an existing endpoint",
+      "expected": [
+        "systematic-debugging",
+        "security-review"
+      ],
+      "selected": [
+        "systematic-debugging",
+        "security-review"
+      ],
+      "selection_reasons": {
+        "systematic-debugging": {
+          "method": "intent_rule",
+          "cue": "debug or failing behavior",
+          "metadata_score": 32
+        },
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": null
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "fresh",
+      "query": "latest FastAPI authorization documentation for current release",
+      "expected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selection_reasons": {
+        "rest-api-implementation": {
+          "method": "intent_rule",
+          "cue": "FastAPI or REST API",
+          "metadata_score": null
+        },
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": null
+        }
+      },
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "ambiguous",
+      "query": "help with model validation",
+      "expected": [],
+      "selected": [],
+      "selection_reasons": {},
+      "status": "needs_evidence",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "unknown",
+      "query": "quantum submarine patent litigation",
+      "expected": [],
+      "selected": [],
+      "selection_reasons": {},
+      "status": "no_match",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "near-miss",
+      "query": "write a SQL query to list rows",
+      "expected": [
+        "sql-query-review"
+      ],
+      "selected": [
+        "sql-query-review"
+      ],
+      "selection_reasons": {
+        "sql-query-review": {
+          "method": "intent_rule",
+          "cue": "SQL query without optimization",
+          "metadata_score": 54
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "no-resource",
+      "query": "compose a symphony for underwater harp",
+      "expected": [],
+      "selected": [],
+      "selection_reasons": {},
+      "status": "no_match",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    }
+  ]
+}

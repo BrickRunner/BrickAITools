@@ -1,0 +1,82 @@
+{
+  "date": "2026-11-28",
+  "model": "gpt-6.2-sol",
+  "fixture": "complex-debugging",
+  "settings": "--sandbox workspace-write --ephemeral --skip-git-repo-check --ignore-user-config",
+  "prompt": "Diagnose and fix the cache invalidation bug described in README.md by editing cache.py. Write DIAGNOSIS.md covering reproduction, causal evidence, fix scope, regression and adjacent behavior. Run python3 verify.py and report the result.",
+  "toolkit_setup": "generated host Skill index from bootstrap/setup_host.py",
+  "rows": [
+    {
+      "variant": "baseline",
+      "exit_code": 0,
+      "duration_seconds": 60.44,
+      "usage": {
+        "input_tokens": 136450,
+        "cached_input_tokens": 124032,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2074,
+        "reasoning_output_tokens": 56
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+      "heldout": {
+        "passed": 3,
+        "total": 3,
+        "rows": [
+          {
+            "case": "two-invalidations-before-stable-fetch",
+            "passed": true
+          },
+          {
+            "case": "bounded-retry-and-no-stale-cache",
+            "passed": true
+          },
+          {
+            "case": "other-key-does-not-retry",
+            "passed": true
+          }
+        ]
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_debug_pair/baseline/cache.py",
+        "evaluation/agent_discovery/codex_debug_pair/baseline/DIAGNOSIS.md"
+      ]
+    },
+    {
+      "variant": "toolkit",
+      "exit_code": 0,
+      "duration_seconds": 63.83,
+      "usage": {
+        "input_tokens": 148754,
+        "cached_input_tokens": 130688,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2267,
+        "reasoning_output_tokens": 74
+      },
+      "verify_exit_code": 0,
+      "verify_summary": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK",
+      "heldout": {
+        "passed": 3,
+        "total": 3,
+        "rows": [
+          {
+            "case": "two-invalidations-before-stable-fetch",
+            "passed": true
+          },
+          {
+            "case": "bounded-retry-and-no-stale-cache",
+            "passed": true
+          },
+          {
+            "case": "other-key-does-not-retry",
+            "passed": true
+          }
+        ]
+      },
+      "artifacts": [
+        "evaluation/agent_discovery/codex_debug_pair/toolkit/cache.py",
+        "evaluation/agent_discovery/codex_debug_pair/toolkit/DIAGNOSIS.md"
+      ]
+    }
+  ]
+}

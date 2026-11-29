@@ -1,0 +1,295 @@
+{
+  "count": 12,
+  "exact": 12,
+  "web_correct": 12,
+  "mean_precision": 1.0,
+  "mean_recall": 1.0,
+  "rows": [
+    {
+      "id": "creative-coding",
+      "query": "write a sonnet about Python decorators",
+      "expected": [],
+      "selected": [],
+      "selection_reasons": {},
+      "status": "no_match",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "db-plan",
+      "query": "reduce latency of a PostgreSQL query after inspecting EXPLAIN ANALYZE",
+      "expected": [
+        "sql-optimization"
+      ],
+      "selected": [
+        "sql-optimization"
+      ],
+      "selection_reasons": {
+        "sql-optimization": {
+          "method": "intent_rule",
+          "cue": "SQL performance or execution plan",
+          "metadata_score": 47
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "db-write",
+      "query": "write a SQL SELECT statement to list active customers",
+      "expected": [
+        "sql-query-review"
+      ],
+      "selected": [
+        "sql-query-review"
+      ],
+      "selection_reasons": {
+        "sql-query-review": {
+          "method": "intent_rule",
+          "cue": "SQL query construction or review",
+          "metadata_score": 31
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "auth-debug",
+      "query": "investigate intermittent authorization failures in a REST endpoint",
+      "expected": [
+        "systematic-debugging",
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selected": [
+        "systematic-debugging",
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selection_reasons": {
+        "systematic-debugging": {
+          "method": "intent_rule",
+          "cue": "software failure or fault investigation",
+          "metadata_score": 32
+        },
+        "rest-api-implementation": {
+          "method": "intent_rule",
+          "cue": "FastAPI or REST endpoint",
+          "metadata_score": 56
+        },
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": null
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "ui-keyboard",
+      "query": "build a mobile settings screen and check keyboard navigation",
+      "expected": [
+        "interface-design",
+        "usability-review"
+      ],
+      "selected": [
+        "interface-design",
+        "usability-review"
+      ],
+      "selection_reasons": {
+        "interface-design": {
+          "method": "intent_rule",
+          "cue": "UI creation or design",
+          "metadata_score": 33
+        },
+        "usability-review": {
+          "method": "intent_rule",
+          "cue": "accessibility review",
+          "metadata_score": 19
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "flaky-api",
+      "query": "repair a flaky API test and update its README",
+      "expected": [
+        "systematic-debugging",
+        "documentation-sync"
+      ],
+      "selected": [
+        "systematic-debugging",
+        "documentation-sync"
+      ],
+      "selection_reasons": {
+        "systematic-debugging": {
+          "method": "intent_rule",
+          "cue": "software failure or fault investigation",
+          "metadata_score": 32
+        },
+        "documentation-sync": {
+          "method": "intent_rule",
+          "cue": "documentation update",
+          "metadata_score": 32
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "science-current",
+      "query": "find current peer reviewed evidence for a scientific claim",
+      "expected": [
+        "evidence-research"
+      ],
+      "selected": [
+        "evidence-research"
+      ],
+      "selection_reasons": {
+        "evidence-research": {
+          "method": "intent_rule",
+          "cue": "scientific or research evidence",
+          "metadata_score": 51
+        }
+      },
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "release-unknown",
+      "query": "compare the newest release notes for an unknown framework",
+      "expected": [],
+      "selected": [],
+      "selection_reasons": {},
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "finance",
+      "query": "backtest a trading strategy accounting for slippage and fees",
+      "expected": [
+        "trading-analysis"
+      ],
+      "selected": [
+        "trading-analysis"
+      ],
+      "selection_reasons": {
+        "trading-analysis": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 49
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "security-permission",
+      "query": "review least privilege for a filesystem MCP integration",
+      "expected": [
+        "security-review"
+      ],
+      "selected": [
+        "security-review"
+      ],
+      "selection_reasons": {
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": 36
+        }
+      },
+      "status": "needs_evidence",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "cad",
+      "query": "specify tolerances and units for a CAD enclosure",
+      "expected": [
+        "cad-workflow"
+      ],
+      "selected": [
+        "cad-workflow"
+      ],
+      "selection_reasons": {
+        "cad-workflow": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 53
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "no-topic",
+      "query": "tell a funny joke about my laptop",
+      "expected": [],
+      "selected": [],
+      "selection_reasons": {},
+      "status": "no_match",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    }
+  ]
+}

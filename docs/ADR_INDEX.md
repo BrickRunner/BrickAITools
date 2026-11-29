@@ -1,0 +1,1 @@
+BrickAITools_Documentation/specifications/17_ADR_INDEX.md

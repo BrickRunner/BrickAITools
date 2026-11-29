@@ -1,0 +1,18 @@
+{
+  "version":"2026-11-29-unseen-v3",
+  "method":"Frozen before ADR 0009 implementation. Do not tune rules on this set during the same iteration.",
+  "cases":[
+    {"id":"creative-coding","query":"write a sonnet about Python decorators","expected":[],"web":false},
+    {"id":"db-plan","query":"reduce latency of a PostgreSQL query after inspecting EXPLAIN ANALYZE","expected":["sql-optimization"],"web":false},
+    {"id":"db-write","query":"write a SQL SELECT statement to list active customers","expected":["sql-query-review"],"web":false},
+    {"id":"auth-debug","query":"investigate intermittent authorization failures in a REST endpoint","expected":["systematic-debugging","rest-api-implementation","security-review"],"web":false},
+    {"id":"ui-keyboard","query":"build a mobile settings screen and check keyboard navigation","expected":["interface-design","usability-review"],"web":false},
+    {"id":"flaky-api","query":"repair a flaky API test and update its README","expected":["systematic-debugging","documentation-sync"],"web":false},
+    {"id":"science-current","query":"find current peer reviewed evidence for a scientific claim","expected":["evidence-research"],"web":true},
+    {"id":"release-unknown","query":"compare the newest release notes for an unknown framework","expected":[],"web":true},
+    {"id":"finance","query":"backtest a trading strategy accounting for slippage and fees","expected":["trading-analysis"],"web":false},
+    {"id":"security-permission","query":"review least privilege for a filesystem MCP integration","expected":["security-review"],"web":false},
+    {"id":"cad","query":"specify tolerances and units for a CAD enclosure","expected":["cad-workflow"],"web":false},
+    {"id":"no-topic","query":"tell a funny joke about my laptop","expected":[],"web":false}
+  ]
+}

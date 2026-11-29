@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Small reviewed seed of primary documentation. A listed URL is a candidate, not proof of a task claim.",
+  "sources": [
+    {
+      "id": "fastapi-security-docs",
+      "topic": "fastapi",
+      "aliases": ["fastapi"],
+      "intent_terms": ["security", "authorization", "auth", "oauth", "jwt", "безопасность", "авторизация"],
+      "url": "https://fastapi.tiangolo.com/tutorial/security/",
+      "owner": "fastapi/fastapi",
+      "source_type": "official_documentation",
+      "provenance": "https://fastapi.tiangolo.com/ links to fastapi/fastapi and its Security tutorial",
+      "license": "Check upstream license before reuse; link and summarize only",
+      "reviewed_at": "2026-11-29",
+      "version_scope": "Current website; installed FastAPI version requires separate comparison",
+      "priority": 20
+    },
+    {
+      "id": "fastapi-docs",
+      "topic": "fastapi",
+      "aliases": ["fastapi"],
+      "intent_terms": [],
+      "url": "https://fastapi.tiangolo.com/",
+      "owner": "fastapi/fastapi",
+      "source_type": "official_documentation",
+      "provenance": "https://fastapi.tiangolo.com/ identifies the official documentation and repository",
+      "license": "Check upstream license before reuse; link and summarize only",
+      "reviewed_at": "2026-11-29",
+      "version_scope": "Current website; installed FastAPI version requires separate comparison",
+      "priority": 10
+    },
+    {
+      "id": "opencode-skills-docs",
+      "topic": "opencode",
+      "aliases": ["opencode"],
+      "intent_terms": ["skill", "skills"],
+      "url": "https://opencode.ai/docs/skills",
+      "owner": "OpenCode documentation",
+      "source_type": "official_documentation",
+      "provenance": "https://opencode.ai/docs/ links to the Skills documentation",
+      "license": "Check upstream license before reuse; link and summarize only",
+      "reviewed_at": "2026-11-29",
+      "version_scope": "Current V2 documentation; installed V1 CLI may differ",
+      "version_major": 2,
+      "priority": 10
+    },
+    {
+      "id": "opencode-v1-skills-docs",
+      "topic": "opencode",
+      "aliases": ["opencode"],
+      "intent_terms": ["skill", "skills"],
+      "url": "https://opencode.ai/v1/docs/skills/",
+      "owner": "OpenCode documentation",
+      "source_type": "official_documentation",
+      "provenance": "Official current Skills page links to V1 Agent Skills documentation",
+      "license": "Check upstream license before reuse; link and summarize only",
+      "reviewed_at": "2026-11-29",
+      "version_scope": "Previous V1 documentation; verify behavior on the installed V1 CLI",
+      "version_major": 1,
+      "version_title_marker": "OpenCode V1",
+      "priority": 9
+    }
+  ]
+}

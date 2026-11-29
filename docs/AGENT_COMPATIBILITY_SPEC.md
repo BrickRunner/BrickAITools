@@ -1,0 +1,1 @@
+BrickAITools_Documentation/specifications/04_AGENT_COMPATIBILITY.md

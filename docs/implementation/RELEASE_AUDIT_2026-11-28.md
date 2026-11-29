@@ -1,0 +1,25 @@
+# Release 1.0 audit
+
+## Free ecosystem integration addendum (2026-11-28)
+
+The approved P0/P1 plan added four resource records, a cost/security admission gate, opt-in task router, bounded public GitHub/Crossref search, local extraction, offline health checks, and a Playwright MCP pilot. Structural validation now reports 37 resources and zero issues; 67 unit tests pass. A three-way, ten-task Codex run (`evaluation/runs/ecosystem_three_way_20261128_01/`) passed all 30 primary verifiers, but the new default-router candidate used 1,280,369 input tokens versus 1,010,292 without toolkit and 1,225,484 for the prior toolkit. Held-out RAG improved to 7/7, while statistical Brier worsened to 0.180990 versus 0.168011 and 0.150660. The candidate host-entry change was reverted; the new router remains opt-in. MCP was tested directly against a local browser scenario, not through all agents. **Release decision remains no 1.0** because token efficiency and nonregressing independent quality are unproven. The older audit below is historical evidence for the previous snapshot.
+
+Date: 2026-11-28. Source: `docs/BrickAITools_Documentation/MASTER_ASSIGNMENT.md`, sections 4, 14 and 19. Structural and unit-test evidence was checked against the current worktree. The latest full Codex snapshot uses sequential variant isolation, Git-initialized workspaces, and RAG fixture 1.1.0. Its ten task rubrics were rescored in `evaluation/runs/frozen_git_v1_1_20261128_01/QUALITY_REVIEW.md`; the paired calculation includes independent RAG accuracy and statistical Brier score. “Passed” below means the named requirement has direct evidence within its stated scope; it does not imply general production quality.
+
+| Definition of Done item | Evidence | Assessment |
+|---|---|---|
+| Usable bootstrap and entry points | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `bootstrap/setup_host.py`; host install tests, idempotence and path checks | Passed for local setup and Codex; other agents' execution unverified |
+| Working resource discovery | `manifests/resources.json`, `core/discovery/discover.py`, schema validator and discovery tests | Passed for the ten benchmark task definitions |
+| Token optimization implemented and benchmarked | Layered loading, generated host index, proxy measurements, `evaluation/runs/frozen_git_v1_1_20261128_01/comparison.json`; lean-host and inline-primary alternatives; helper reuse pair | **Incomplete acceptance:** default full run uses 13.86% more input tokens with RAG 6/7 → 5/7; inline-primary used 12.56% and 18.96% more in two three-task runs; helper reuse pair used 41.60% more despite equal RAG quality |
+| Foundational Skills with real content | 11 canonical Skills with procedures, use conditions and completion rules; format checks and task artifacts | Passed as a usable foundation; real project outcomes unverified |
+| Knowledge registry and schemas | 33 resource records, 13 domain IDs, JSON Schemas; strict validator reports zero issues | Passed structurally |
+| Useful offline core | `core/OPERATING_RULES.md`, deterministic discovery, local policy and ten offline fixtures | Passed for documented offline path and fixtures |
+| Documented agent adapters | `docs/adapters/`, `docs/AGENT_SETUP.md`, host CLI checks | Passed as documentation; execution only demonstrated with Codex, other agents marked untested or blocked |
+| Security policies | Four policy files and `docs/security/REVIEW_2026-11-28.md` | Passed for local policy and review; no independent audit |
+| Automated validation | `tests/validate.py --require-schema`, 56 unit tests and Python compilation | Passed on current worktree |
+| Benchmark suite | Ten executable task families, verifier baselines, reference solutions and paired calculator; RAG fixture 1.1.0 rejects a related-fact false positive; sequential variant isolation checked; statistical Brier score now captured for new runs | Passed for synthetic fixtures; full snapshot rubric review is complete, but paired RAG and Brier metrics show two quality regressions |
+| Tested quick start | `tests/test_host_setup.py` exercises preview, apply, refresh, agent-specific install and discovery in a temporary host | Passed for local setup; non-Codex agent execution unverified |
+| Complete final reports | Five required root deliverables, with current measurements and limitations | Passed as documentation |
+| Known limitations disclosed | `docs/FINAL_TEST_REPORT.md`, `docs/FINAL_IMPLEMENTATION_REPORT.md`, `docs/RISK_REGISTER.md` | Passed |
+
+**Release decision:** do not declare 1.0 while the token-efficiency acceptance criterion remains contradicted by matched Codex usage. The 30% figure is a target rather than a guaranteed universal threshold, but the specification still calls for measurable savings on a defined benchmark without quality loss. A representative benchmark that proves that outcome, plus an updated release audit, is needed before changing this decision. Claude Code, Gemini CLI and OpenCode may remain explicitly untested where account or client access prevents execution, as the source assignment permits.

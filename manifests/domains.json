@@ -1,0 +1,57 @@
+{
+  "version": "1.0.0",
+  "domains": [
+    {
+      "id": "software-engineering",
+      "status": "starter-content"
+    },
+    {
+      "id": "ai-ml",
+      "status": "starter-content"
+    },
+    {
+      "id": "data-engineering",
+      "status": "starter-content"
+    },
+    {
+      "id": "quantitative-finance",
+      "status": "starter-content"
+    },
+    {
+      "id": "cybersecurity",
+      "status": "starter-content"
+    },
+    {
+      "id": "devops-cloud",
+      "status": "starter-content"
+    },
+    {
+      "id": "research",
+      "status": "starter-content"
+    },
+    {
+      "id": "mathematics",
+      "status": "starter-content"
+    },
+    {
+      "id": "design-ux",
+      "status": "starter-content"
+    },
+    {
+      "id": "design-cad",
+      "status": "starter-content"
+    },
+    {
+      "id": "automation",
+      "status": "starter-content"
+    },
+    {
+      "id": "business-product",
+      "status": "starter-content"
+    },
+    {
+      "id": "data-science",
+      "status": "starter-content"
+    }
+  ]
+}

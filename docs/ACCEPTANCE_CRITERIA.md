@@ -1,0 +1,1 @@
+BrickAITools_Documentation/specifications/15_ACCEPTANCE_CRITERIA.md

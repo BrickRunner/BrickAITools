@@ -1,0 +1,214 @@
+{
+  "count": 8,
+  "exact": 4,
+  "web_correct": 8,
+  "mean_precision": 0.625,
+  "mean_recall": 0.562,
+  "rows": [
+    {
+      "id": "nosql-injection",
+      "query": "review a NoSQL injection vulnerability in an API",
+      "expected": [
+        "security-review"
+      ],
+      "selected": [
+        "security-review"
+      ],
+      "selection_reasons": {
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": 47
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "github-current",
+      "query": "check the latest GitHub Actions token permissions documentation",
+      "expected": [
+        "security-review"
+      ],
+      "selected": [
+        "security-review"
+      ],
+      "selection_reasons": {
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": 33
+        }
+      },
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "accessible-dashboard",
+      "query": "build a keyboard accessible admin dashboard",
+      "expected": [
+        "interface-design",
+        "usability-review"
+      ],
+      "selected": [
+        "interface-design",
+        "usability-review"
+      ],
+      "selection_reasons": {
+        "interface-design": {
+          "method": "intent_rule",
+          "cue": "create or design a UI",
+          "metadata_score": 32
+        },
+        "usability-review": {
+          "method": "intent_rule",
+          "cue": "keyboard or accessibility review",
+          "metadata_score": 19
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    },
+    {
+      "id": "sql-select",
+      "query": "measure a slow SQL SELECT query using a plan",
+      "expected": [
+        "sql-optimization"
+      ],
+      "selected": [
+        "sql-query-review"
+      ],
+      "selection_reasons": {
+        "sql-query-review": {
+          "method": "intent_rule",
+          "cue": "SQL query without optimization",
+          "metadata_score": 65
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "exact": false,
+      "web_correct": true
+    },
+    {
+      "id": "poem",
+      "query": "write a poem about code",
+      "expected": [],
+      "selected": [
+        "ub-mode"
+      ],
+      "selection_reasons": {
+        "ub-mode": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 47
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "exact": false,
+      "web_correct": true
+    },
+    {
+      "id": "flaky-docs",
+      "query": "fix a flaky Python test and update README",
+      "expected": [
+        "systematic-debugging",
+        "documentation-sync"
+      ],
+      "selected": [
+        "documentation-sync"
+      ],
+      "selection_reasons": {
+        "documentation-sync": {
+          "method": "intent_rule",
+          "cue": "documentation update",
+          "metadata_score": 32
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 1.0,
+      "recall": 0.5,
+      "exact": false,
+      "web_correct": true
+    },
+    {
+      "id": "memory-leak",
+      "query": "investigate a JavaScript memory leak in a service",
+      "expected": [
+        "systematic-debugging"
+      ],
+      "selected": [
+        "deployment-rollback"
+      ],
+      "selection_reasons": {
+        "deployment-rollback": {
+          "method": "metadata_rank",
+          "cue": "metadata overlap",
+          "metadata_score": 19
+        }
+      },
+      "status": "matched",
+      "web_expected": false,
+      "web_routed": false,
+      "precision": 0.0,
+      "recall": 0.0,
+      "exact": false,
+      "web_correct": true
+    },
+    {
+      "id": "fastapi-release",
+      "query": "current FastAPI release notes for security changes",
+      "expected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selected": [
+        "rest-api-implementation",
+        "security-review"
+      ],
+      "selection_reasons": {
+        "rest-api-implementation": {
+          "method": "intent_rule",
+          "cue": "FastAPI or REST API",
+          "metadata_score": null
+        },
+        "security-review": {
+          "method": "intent_rule",
+          "cue": "security, authorization, permissions, or injection",
+          "metadata_score": 40
+        }
+      },
+      "status": "needs_evidence",
+      "web_expected": true,
+      "web_routed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "web_correct": true
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "reviewed_on": "2026-11-28",
+  "note": "Original BrickAITools paraphrases of primary-source abstract pages. Full papers were not bundled or independently reanalyzed. Summary text is released under the repository's MIT implementation license; linked papers retain their own terms.",
+  "sources": [
+    {
+      "id": "tabpfn-2022",
+      "title": "TabPFN: A Transformer That Solves Small Tabular Classification Problems in a Second",
+      "authors": "Noah Hollmann, Samuel Müller, Katharina Eggensperger, Frank Hutter",
+      "date": "2022-07-05",
+      "venue": "arXiv preprint; later conference version not assessed here",
+      "url": "https://arxiv.org/abs/2207.01848",
+      "design": "Original method paper: a transformer trained once on synthetic tabular tasks to approximate Bayesian-style inference at prediction time.",
+      "evaluation_scope": "Abstract reports 18 OpenML-CC18 classification datasets with at most 1,000 training rows, 100 numeric features and 10 classes, plus 67 other small numeric datasets.",
+      "observation": "Authors report competitive accuracy and very fast predictions on their selected small numeric classification tasks.",
+      "limit": "The abstract-level record does not establish behavior on large, missing-value, categorical, or changing-population datasets."
+    },
+    {
+      "id": "closer-look-2025",
+      "title": "A Closer Look at TabPFN v2: Understanding Its Strengths and Extending Its Capabilities",
+      "authors": "Han-Jia Ye, Si-Yang Liu, Wei-Lun (Harry) Chao",
+      "date": "2025",
+      "venue": "NeurIPS 2025 main conference",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/c57b3718381cb2bf9c1ccd63377f2448-Abstract-Conference.html",
+      "design": "Mechanism and extension study of TabPFN v2, including randomized attribute-token inputs, feature extraction, and a test-time divide-and-conquer strategy.",
+      "evaluation_scope": "The abstract discusses heterogeneous, high-dimensional, many-category, and larger tabular tasks but does not enumerate datasets or participant populations.",
+      "observation": "Authors report that the studied model can infer attribute relations and that a test-time strategy extends some scale limits without retraining.",
+      "limit": "The abstract alone is insufficient to compare effect sizes or audit the full benchmark protocol."
+    },
+    {
+      "id": "open-env-2025",
+      "title": "Realistic Evaluation of TabPFN v2 in Open Environments",
+      "authors": "Zi-Jian Cheng, Zi-Yi Jia, Zhi Zhou, Yu-Feng Li, Lan-Zhe Guo",
+      "date": "2025-05-22",
+      "venue": "arXiv preprint",
+      "url": "https://arxiv.org/abs/2505.16226",
+      "design": "Independent evaluation framework that tests TabPFN v2 under several open-environment challenges and compares with tree-based methods.",
+      "evaluation_scope": "The abstract describes small-scale, covariate-shifted, and class-balanced settings but does not provide a dataset count or complete sampling frame.",
+      "observation": "Authors report important limitations in open environments and favorable performance only for some narrower settings; they favor tree-based methods for general tasks in their evaluation.",
+      "limit": "A preprint abstract is not a complete quality assessment; dataset construction, metrics and uncertainty need full-text review."
+    }
+  ]
+}
