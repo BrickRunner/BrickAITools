@@ -1,0 +1,42 @@
+{
+  "id": "spatial-3d-dark",
+  "name": "Spatial 3D Dark",
+  "theme": "dark",
+  "description": "Deep obsidian depth field with luminous slate cards, cyan-sky telemetry accents, and spring-damped WebGL motion.",
+  "tokens": {
+    "--bg": "#07090f",
+    "--surface": "#0f1523",
+    "--surface-alt": "#161f33",
+    "--fg": "#f1f5f9",
+    "--muted": "#94a3b8",
+    "--accent": "#38bdf8",
+    "--accent-fg": "#04121d",
+    "--border": "#222e47",
+    "--font-display": "\"Space Grotesk\", \"Inter\", system-ui, sans-serif",
+    "--font-body": "\"Inter\", system-ui, -apple-system, sans-serif",
+    "--font-mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "14px",
+    "--ease-motion": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "--duration-fast": "200ms",
+    "--duration-base": "480ms",
+    "--duration-slow": "820ms",
+    "--text-display": "clamp(2.5rem, 5.8vw, 5.5rem)",
+    "--text-h1": "clamp(2.125rem, 4.4vw, 4.25rem)",
+    "--text-h2": "clamp(1.625rem, 3vw, 2.75rem)",
+    "--text-h3": "clamp(1.1875rem, 1.6vw, 1.5rem)",
+    "--text-body": "clamp(1rem, 0.35vw + 0.92rem, 1.125rem)",
+    "--text-sm": "clamp(0.8125rem, 0.2vw + 0.78rem, 0.925rem)"
+  },
+  "motion": {
+    "duration_ms": 480,
+    "stagger_ms": 80,
+    "parallax_px": 36
+  },
+  "scene_3d": {
+    "bg_hex": "#0b101b",
+    "accent_hex": "#38bdf8",
+    "wireframe_hex": "#818cf8",
+    "ambient_intensity": 0.6,
+    "key_light_intensity": 1.35
+  }
+}

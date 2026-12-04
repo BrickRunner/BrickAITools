@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrickAITools Web Studio Site Manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_name",
+    "design_preset",
+    "smooth_scroll",
+    "motion_engine",
+    "hero_3d",
+    "sections"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["1.0", "2.0"]
+    },
+    "project_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tagline": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "lang": {
+      "type": "string",
+      "minLength": 2
+    },
+    "design_preset": {
+      "type": "string",
+      "enum": [
+        "editorial-swiss",
+        "spatial-3d-dark",
+        "neo-brutalist-craft",
+        "minimal-luxury"
+      ]
+    },
+    "smooth_scroll": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "required": ["enabled"],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "engine": {
+              "type": "string",
+              "enum": ["lenis", "native"]
+            },
+            "lerp": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 1.0
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "motion_engine": {
+      "type": "string",
+      "enum": [
+        "gsap",
+        "gsap-scrolltrigger",
+        "motion",
+        "framer-motion",
+        "css",
+        "none"
+      ]
+    },
+    "hero_3d": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "engine",
+        "scene",
+        "reduced_motion_fallback"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["r3f", "three", "webgl", "css", "none"]
+        },
+        "scene": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reduced_motion_fallback": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "dpr": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "lazy": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "navigation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "href"],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "href": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "archetype", "headline"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "archetype": {
+            "type": "string",
+            "minLength": 1
+          },
+          "headline": {
+            "type": "string",
+            "minLength": 1
+          },
+          "eyebrow": {
+            "type": "string"
+          },
+          "subheadline": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "cta": {
+            "type": "object",
+            "required": ["label", "href"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "href": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "media": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "footer": {
+      "type": "object",
+      "properties": {
+        "note": {
+          "type": "string"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "href"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "href": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

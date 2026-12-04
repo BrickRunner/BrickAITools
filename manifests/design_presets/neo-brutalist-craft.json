@@ -1,0 +1,42 @@
+{
+  "id": "neo-brutalist-craft",
+  "name": "Neo-Brutalist Craft",
+  "theme": "light",
+  "description": "Tactile bone stock, heavy ink rules, zero-radius geometry, cobalt-blue craft accents, and snappy mechanical easing.",
+  "tokens": {
+    "--bg": "#f3efe4",
+    "--surface": "#fffdf7",
+    "--surface-alt": "#e6e0d0",
+    "--fg": "#0d0d0d",
+    "--muted": "#45423a",
+    "--accent": "#1d4ed8",
+    "--accent-fg": "#ffffff",
+    "--border": "#0d0d0d",
+    "--font-display": "\"Space Grotesk\", \"Arial Black\", system-ui, sans-serif",
+    "--font-body": "\"IBM Plex Sans\", \"Inter\", system-ui, sans-serif",
+    "--font-mono": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "0px",
+    "--ease-motion": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "--duration-fast": "140ms",
+    "--duration-base": "280ms",
+    "--duration-slow": "520ms",
+    "--text-display": "clamp(2.5rem, 6vw, 5.75rem)",
+    "--text-h1": "clamp(2.125rem, 4.5vw, 4.25rem)",
+    "--text-h2": "clamp(1.625rem, 3vw, 2.75rem)",
+    "--text-h3": "clamp(1.1875rem, 1.5vw, 1.5rem)",
+    "--text-body": "clamp(1rem, 0.3vw + 0.92rem, 1.125rem)",
+    "--text-sm": "clamp(0.8125rem, 0.2vw + 0.78rem, 0.9rem)"
+  },
+  "motion": {
+    "duration_ms": 280,
+    "stagger_ms": 45,
+    "parallax_px": 16
+  },
+  "scene_3d": {
+    "bg_hex": "#e6e0d0",
+    "accent_hex": "#1d4ed8",
+    "wireframe_hex": "#0d0d0d",
+    "ambient_intensity": 0.8,
+    "key_light_intensity": 1.15
+  }
+}

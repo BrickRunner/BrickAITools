@@ -302,13 +302,17 @@ def test_route_memory_audit_checkpoint_and_studio_modules(tmp_path: Path) -> Non
     assert cp_list["count"] == 1
 
     # Phase 3/4 modules absent -> structured NOT_AVAILABLE error
-    web_res, web_payload = _call_tool("brickai_verify_web_ui", {"url": "http://127.0.0.1:3000"}, root=tmp_path)
-    assert web_res["isError"] is True
-    assert web_payload["code"] == "NOT_AVAILABLE"
+    with patch.dict(
+        sys.modules,
+        {"brickai.studios.web_auditor": None, "brickai.studios.deck_builder": None},
+    ):
+        web_res, web_payload = _call_tool("brickai_verify_web_ui", {"url": "http://127.0.0.1:3000"}, root=tmp_path)
+        assert web_res["isError"] is True
+        assert web_payload["code"] == "NOT_AVAILABLE"
 
-    deck_res, deck_payload = _call_tool("brickai_build_presentation", {"engine": "slidev"}, root=tmp_path)
-    assert deck_res["isError"] is True
-    assert deck_payload["code"] == "NOT_AVAILABLE"
+        deck_res, deck_payload = _call_tool("brickai_build_presentation", {"engine": "slidev"}, root=tmp_path)
+        assert deck_res["isError"] is True
+        assert deck_payload["code"] == "NOT_AVAILABLE"
 
     # Phase 3/4 modules dynamically present -> delegates cleanly
     fake_auditor = types.ModuleType("brickai.studios.web_auditor")

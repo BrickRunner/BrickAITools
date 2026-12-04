@@ -334,16 +334,25 @@ def test_init_dry_run_size_and_apply(tmp_path: Path, capsys: pytest.CaptureFixtu
 def test_optional_studio_and_workflow_delegation(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (tmp_path / "flow.yaml").write_text("name: demo\nsteps: []\n", encoding="utf-8")
 
-    for argv in (
-        ["web-build", "--root", str(tmp_path), "--json"],
-        ["web-verify", "--url", "http://127.0.0.1:3000", "--root", str(tmp_path), "--json"],
-        ["deck", "build", "--root", str(tmp_path), "--json"],
-        ["workflow", "run", "flow.yaml", "--root", str(tmp_path), "--json"],
+    with patch.dict(
+        sys.modules,
+        {
+            "brickai.studios.web_builder": None,
+            "brickai.studios.web_auditor": None,
+            "brickai.studios.deck_builder": None,
+            "brickai.core.workflow_engine": None,
+        },
     ):
-        rc = main(argv)
-        assert rc == 1
-        err_payload = json.loads(capsys.readouterr().out)
-        assert err_payload["code"] == "NOT_AVAILABLE"
+        for argv in (
+            ["web-build", "--root", str(tmp_path), "--json"],
+            ["web-verify", "--url", "http://127.0.0.1:3000", "--root", str(tmp_path), "--json"],
+            ["deck", "build", "--root", str(tmp_path), "--json"],
+            ["workflow", "run", "flow.yaml", "--root", str(tmp_path), "--json"],
+        ):
+            rc = main(argv)
+            assert rc == 1
+            err_payload = json.loads(capsys.readouterr().out)
+            assert err_payload["code"] == "NOT_AVAILABLE"
 
     fake_wf = types.ModuleType("brickai.core.workflow_engine")
     fake_wf.run_workflow = lambda workflow_path=None, dry_run=False, root=None: {  # type: ignore[attr-defined]

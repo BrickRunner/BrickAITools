@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0",
+  "project_name": "Aether Telemetry",
+  "tagline": "Realtime spatial observability for edge inference.",
+  "description": "Config-driven 3D telemetry showcase with inertial scroll and reduced-motion fallbacks.",
+  "lang": "en",
+  "design_preset": "spatial-3d-dark",
+  "smooth_scroll": true,
+  "motion_engine": "gsap",
+  "hero_3d": {
+    "enabled": true,
+    "engine": "r3f",
+    "scene": "orbital-lattice",
+    "reduced_motion_fallback": "static-wireframe-poster",
+    "dpr": [1, 2],
+    "lazy": true
+  },
+  "sections": [
+    {
+      "id": "hero",
+      "archetype": "hero",
+      "eyebrow": "Spatial Runtime v2",
+      "headline": "Inspect distributed clusters in three dimensions.",
+      "subheadline": "Low-overhead WebGL telemetry that pauses cleanly when out of viewport or when reduced motion is preferred.",
+      "cta": {
+        "label": "Explore Architecture",
+        "href": "#architecture"
+      }
+    },
+    {
+      "id": "architecture",
+      "archetype": "bento",
+      "eyebrow": "Core Primitives",
+      "headline": "Built for predictable frame pacing",
+      "items": [
+        {
+          "title": "Lazy Intersection Mount",
+          "description": "Canvas initializes only when intersecting and disposes GPU buffers on unmount."
+        },
+        {
+          "title": "Bounded DPR",
+          "description": "Pixel ratio stays clamped to [1, 2] to protect battery and mobile thermal budgets."
+        },
+        {
+          "title": "Reduced Motion First",
+          "description": "CSS media queries and matchMedia guards swap animated timelines for crisp static posters."
+        }
+      ]
+    },
+    {
+      "id": "telemetry",
+      "archetype": "metrics",
+      "eyebrow": "Measured Budgets",
+      "headline": "Zero layout thrash across desktop and mobile",
+      "metrics": [
+        {
+          "label": "Viewport Overflow",
+          "value": "0 px",
+          "detail": "Checked at 1440x900 desktop and 390x844 mobile."
+        },
+        {
+          "label": "Device Pixel Ratio",
+          "value": "1–2x",
+          "detail": "Hardware-friendly canvas cap."
+        },
+        {
+          "label": "Audit Cap",
+          "value": "<= 3",
+          "detail": "Bounded verification iterations."
+        }
+      ]
+    },
+    {
+      "id": "get-started",
+      "archetype": "cta",
+      "eyebrow": "Ready to Ship",
+      "headline": "Compile your site manifest into static and React targets.",
+      "subheadline": "Generate self-contained HTML/CSS/JS alongside typed React/R3F/Lenis/GSAP source.",
+      "cta": {
+        "label": "Back to Top",
+        "href": "#hero"
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "minimal-luxury",
+  "name": "Minimal Luxury",
+  "theme": "light",
+  "description": "Warm alabaster surfaces, deep espresso ink, bronze accents, editorial serif display, and unhurried silk-like transitions.",
+  "tokens": {
+    "--bg": "#faf8f4",
+    "--surface": "#f3efe7",
+    "--surface-alt": "#ebe4d8",
+    "--fg": "#1a1815",
+    "--muted": "#5f594f",
+    "--accent": "#7c552b",
+    "--accent-fg": "#faf8f4",
+    "--border": "#dcd3c4",
+    "--font-display": "\"Cormorant Garamond\", \"Georgia\", \"Times New Roman\", serif",
+    "--font-body": "\"Inter\", \"Helvetica Neue\", system-ui, sans-serif",
+    "--font-mono": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "6px",
+    "--ease-motion": "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+    "--duration-fast": "240ms",
+    "--duration-base": "560ms",
+    "--duration-slow": "900ms",
+    "--text-display": "clamp(2.5rem, 5.2vw, 5rem)",
+    "--text-h1": "clamp(2.125rem, 4vw, 3.85rem)",
+    "--text-h2": "clamp(1.625rem, 2.7vw, 2.5rem)",
+    "--text-h3": "clamp(1.1875rem, 1.5vw, 1.5rem)",
+    "--text-body": "clamp(1rem, 0.3vw + 0.92rem, 1.125rem)",
+    "--text-sm": "clamp(0.8125rem, 0.2vw + 0.78rem, 0.9rem)"
+  },
+  "motion": {
+    "duration_ms": 560,
+    "stagger_ms": 95,
+    "parallax_px": 20
+  },
+  "scene_3d": {
+    "bg_hex": "#ebe4d8",
+    "accent_hex": "#7c552b",
+    "wireframe_hex": "#4a3f34",
+    "ambient_intensity": 0.75,
+    "key_light_intensity": 1.1
+  }
+}

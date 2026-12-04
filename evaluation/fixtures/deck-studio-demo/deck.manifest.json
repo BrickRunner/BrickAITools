@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "title": "BrickAITools v2.0 Studio Architecture",
+  "subtitle": "Config-driven engineering and presentation pipelines",
+  "author": "BrickAI Core",
+  "engine": "marp",
+  "theme": "default",
+  "aspect_ratio": "16:9",
+  "slides": [
+    {
+      "id": "cover",
+      "layout": "cover-hero",
+      "title": "BrickAITools v2.0",
+      "subtitle": "Config-driven Presentation Studio",
+      "notes": "Introduce the unified manifest workflow."
+    },
+    {
+      "id": "architecture",
+      "layout": "split-40-60",
+      "title": "Single Manifest, Three Engines",
+      "bullets": [
+        "Write one validated deck.manifest.json",
+        "Compile to Slidev, Reveal.js, or Marp",
+        "Enforce <=50 words and >=40% whitespace"
+      ],
+      "code": {
+        "language": "python",
+        "content": "from brickai.studios.deck_builder import build_deck\nbuild_deck('deck.manifest.json', 'dist', engine_override='reveal')"
+      },
+      "notes": "Show how a single manifest targets multiple renderers."
+    },
+    {
+      "id": "metrics",
+      "layout": "big-metric-callout",
+      "title": "Verification Outcomes",
+      "metrics": [
+        { "label": "Max Iterations", "value": "3", "delta": "bounded" },
+        { "label": "Target Density", "value": "<=50", "delta": "words/slide" }
+      ],
+      "notes": "Highlight bounded verification."
+    },
+    {
+      "id": "capabilities",
+      "layout": "bento-grid",
+      "title": "Studio Guardrails",
+      "cards": [
+        { "title": "Schema Gate", "description": "Draft 2020-12 manifest validation" },
+        { "title": "Layout Alternation", "description": "Blocks consecutive duplicate layouts" },
+        { "title": "Overflow Check", "description": "1280x720 DOM and geometry verifier" }
+      ],
+      "mermaid": "graph LR\n  Manifest --> Validate\n  Validate --> Build\n  Build --> Verify",
+      "notes": "Walk through the three automated gates."
+    },
+    {
+      "id": "closing",
+      "layout": "closing-cta",
+      "title": "Ship Clean Decks",
+      "cta": { "label": "Run brickai deck verify", "url": "https://example.com/docs" },
+      "notes": "Wrap up with the CLI command."
+    }
+  ]
+}

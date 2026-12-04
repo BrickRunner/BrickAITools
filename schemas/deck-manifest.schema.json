@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrickAITools Presentation Deck Manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "title",
+    "engine",
+    "theme",
+    "slides"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": ["integer", "string"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "engine": {
+      "type": "string",
+      "enum": ["slidev", "reveal", "marp"]
+    },
+    "theme": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "default": "16:9"
+    },
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["layout", "title"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "cover-hero",
+              "split-40-60",
+              "big-metric-callout",
+              "bento-grid",
+              "comparison-matrix",
+              "timeline-roadmap",
+              "full-bleed-visual",
+              "closing-cta"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "value"],
+              "properties": {
+                "label": {"type": "string"},
+                "value": {"type": "string"},
+                "delta": {"type": "string"}
+              },
+              "additionalProperties": true
+            }
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": ["object", "string"]
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": ["object", "array", "string"]
+            }
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": ["object", "string"]
+            }
+          },
+          "code": {
+            "type": ["object", "string"]
+          },
+          "mermaid": {
+            "type": "string"
+          },
+          "visual": {
+            "type": ["object", "string"]
+          },
+          "cta": {
+            "type": ["object", "string"]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "transition": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

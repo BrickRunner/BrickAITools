@@ -1,0 +1,42 @@
+{
+  "id": "editorial-swiss",
+  "name": "Editorial Swiss",
+  "theme": "light",
+  "description": "High-contrast Swiss typographic grid on warm archival paper with vermilion accents and crisp geometric motion.",
+  "tokens": {
+    "--bg": "#f7f6f2",
+    "--surface": "#ffffff",
+    "--surface-alt": "#eeece4",
+    "--fg": "#111214",
+    "--muted": "#52555c",
+    "--accent": "#c8321b",
+    "--accent-fg": "#ffffff",
+    "--border": "#d6d3c9",
+    "--font-display": "\"Helvetica Neue\", \"Inter\", Arial, system-ui, sans-serif",
+    "--font-body": "\"Inter\", \"Helvetica Neue\", system-ui, sans-serif",
+    "--font-mono": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "2px",
+    "--ease-motion": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    "--duration-fast": "180ms",
+    "--duration-base": "380ms",
+    "--duration-slow": "680ms",
+    "--text-display": "clamp(2.5rem, 5.4vw, 5.25rem)",
+    "--text-h1": "clamp(2.125rem, 4.2vw, 4rem)",
+    "--text-h2": "clamp(1.625rem, 2.8vw, 2.625rem)",
+    "--text-h3": "clamp(1.1875rem, 1.5vw, 1.5rem)",
+    "--text-body": "clamp(1rem, 0.35vw + 0.92rem, 1.125rem)",
+    "--text-sm": "clamp(0.8125rem, 0.2vw + 0.78rem, 0.9rem)"
+  },
+  "motion": {
+    "duration_ms": 380,
+    "stagger_ms": 60,
+    "parallax_px": 24
+  },
+  "scene_3d": {
+    "bg_hex": "#eeece4",
+    "accent_hex": "#c8321b",
+    "wireframe_hex": "#111214",
+    "ambient_intensity": 0.75,
+    "key_light_intensity": 1.25
+  }
+}

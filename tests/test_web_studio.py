@@ -1,0 +1,412 @@
+"""Tests for Phase 3 Config-Driven Motion & 3D Web Studio."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import types
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+
+from brickai.studios.web_auditor import verify_web_ui
+from brickai.studios.web_builder import (
+    ALLOWED_PRESETS,
+    REQUIRED_PRESET_TOKENS,
+    build_site,
+    build_web,
+    list_design_presets,
+    load_design_preset,
+    validate_site_manifest,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE_DIR = ROOT / "evaluation" / "fixtures" / "web-motion-demo"
+CLEAN_MANIFEST_PATH = FIXTURE_DIR / "site.manifest.json"
+BROKEN_HTML_PATH = FIXTURE_DIR / "broken.html"
+SCHEMA_PATH = ROOT / "schemas" / "site-manifest.schema.json"
+SKILL_PATH = ROOT / "skills" / "domain-packs" / "frontend-motion-3d" / "SKILL.md"
+RECIPES_PATH = ROOT / "skills" / "domain-packs" / "frontend-motion-3d" / "references" / "recipes.md"
+
+
+def test_design_presets_loaded_and_complete() -> None:
+    presets = list_design_presets()
+    assert sorted(ALLOWED_PRESETS) == presets
+
+    for preset_id in ALLOWED_PRESETS:
+        preset = load_design_preset(preset_id)
+        assert preset["id"] == preset_id
+        tokens = preset["tokens"]
+        for key in REQUIRED_PRESET_TOKENS:
+            assert key in tokens and str(tokens[key]).strip()
+        assert any("clamp(" in str(v) for v in tokens.values())
+
+    with pytest.raises(ValueError, match="Unknown design preset"):
+        load_design_preset("nonexistent-preset")
+
+
+def test_schema_and_domain_pack_skill_compliance() -> None:
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+
+    clean_manifest = json.loads(CLEAN_MANIFEST_PATH.read_text(encoding="utf-8"))
+    val = validate_site_manifest(clean_manifest)
+    assert val["ok"] is True
+    assert val["errors"] == []
+
+    bad_manifest = dict(clean_manifest)
+    bad_manifest["design_preset"] = "unknown-style"
+    del bad_manifest["hero_3d"]
+    bad_val = validate_site_manifest(bad_manifest)
+    assert bad_val["ok"] is False
+    assert len(bad_val["errors"]) >= 2
+
+    skill_text = SKILL_PATH.read_text(encoding="utf-8")
+    assert skill_text.startswith("---\n")
+    assert re.search(r"(?m)^name: frontend-motion-3d$", skill_text)
+    assert re.search(r"(?m)^description: .+", skill_text)
+    for heading in ("## When to use", "## Procedure", "## Completion"):
+        assert heading in skill_text
+    assert len(skill_text.split()) * 1.35 <= 900
+
+    recipes_text = RECIPES_PATH.read_text(encoding="utf-8")
+    for expected_lib in (
+        "Magic UI",
+        "React Bits",
+        "Motion Primitives",
+        "React Three Fiber",
+        "GSAP ScrollTrigger",
+        "Lenis",
+    ):
+        assert expected_lib in recipes_text
+
+
+def test_build_site_compiles_complete_bundle(tmp_path: Path) -> None:
+    out_dir = tmp_path / "site-dist"
+    res = build_site(CLEAN_MANIFEST_PATH, out_dir)
+    assert res["ok"] is True
+    assert res["design_preset"] == "spatial-3d-dark"
+    assert res["errors"] == []
+    assert len(res["files"]) == 4
+
+    index_html = (out_dir / "index.html").read_text(encoding="utf-8")
+    styles_css = (out_dir / "styles.css").read_text(encoding="utf-8")
+    app_js = (out_dir / "app.js").read_text(encoding="utf-8")
+    site_tsx = (out_dir / "SiteApp.tsx").read_text(encoding="utf-8")
+
+    assert "<main " in index_html
+    assert "<title>Aether Telemetry" in index_html
+    assert 'data-dpr="[1, 2]"' in index_html
+    assert "prefers-reduced-motion" in styles_css
+    assert "overflow-x: clip;" in styles_css
+    assert "clamp(" in styles_css
+    assert "--ease-motion:" in styles_css
+    assert "IntersectionObserver" in app_js
+    assert "prefers-reduced-motion" in app_js
+    assert "webglcontextlost" in app_js
+    assert "dpr={[1, 2]}" in site_tsx
+    assert "IntersectionObserver" in site_tsx
+    assert "prefers-reduced-motion" in site_tsx
+    assert "Lenis" in site_tsx
+    assert "ScrollTrigger" in site_tsx
+
+
+def test_build_site_all_presets_and_validation_guards(tmp_path: Path) -> None:
+    base = json.loads(CLEAN_MANIFEST_PATH.read_text(encoding="utf-8"))
+    for preset_id in ALLOWED_PRESETS:
+        manifest = dict(base, design_preset=preset_id)
+        out = tmp_path / preset_id
+        res = build_site(manifest, out)
+        assert res["ok"] is True
+        css = (out / "styles.css").read_text(encoding="utf-8")
+        preset_tokens = load_design_preset(preset_id)["tokens"]
+        assert preset_tokens["--bg"] in css
+        assert preset_tokens["--accent"] in css
+
+    invalid = {"schema_version": "1.0", "project_name": ""}
+    bad_res = build_site(invalid, tmp_path / "invalid")
+    assert bad_res["ok"] is False
+    assert bad_res["code"] == "INVALID_MANIFEST"
+    assert bad_res["files"] == []
+
+    with pytest.raises(ValueError):
+        build_site(base, "../escape", root=tmp_path)
+
+    # CLI wrapper smoke test
+    cli_out = tmp_path / "cli-dist"
+    (tmp_path / "site.manifest.json").write_text(json.dumps(base), encoding="utf-8")
+    cli_res = build_web(spec="site.manifest.json", out_dir="cli-dist", root=tmp_path)
+    assert cli_res["ok"] is True
+    assert (cli_out / "SiteApp.tsx").is_file()
+
+
+def _make_fake_playwright_module(
+    *,
+    broken_mode: bool = False,
+    launch_counter: dict[str, int] | None = None,
+) -> types.ModuleType:
+    """Build a lightweight fake playwright.sync_api module for unit testing."""
+    fake_sync_api = types.ModuleType("playwright.sync_api")
+
+    class FakePage:
+        def __init__(self, width: int, height: int) -> None:
+            self.width = width
+            self.height = height
+            self.handlers: dict[str, list[Any]] = {"console": [], "pageerror": []}
+
+        def on(self, event: str, handler: Any) -> None:
+            self.handlers.setdefault(event, []).append(handler)
+
+        def add_init_script(self, script: str) -> None:
+            _ = script
+
+        def goto(self, url: str, wait_until: str = "load") -> None:
+            _ = (url, wait_until)
+            if broken_mode:
+                for fn in self.handlers["console"]:
+                    fn(types.SimpleNamespace(type="error", text="Mocked console error"))
+                for fn in self.handlers["pageerror"]:
+                    fn(RuntimeError("Mocked uncaught page error"))
+
+        def evaluate(self, script: str, arg: Any = None) -> Any:
+            if isinstance(arg, list):
+                # Scroll progression call (0% -> 33% -> 66% -> 100%)
+                assert arg == [0.0, 0.33, 0.66, 1.0]
+                return {
+                    "maxScroll": 1200,
+                    "samples": [
+                        {
+                            "fraction": frac,
+                            "targetY": int(1200 * frac),
+                            "scrollY": int(1200 * frac),
+                            "scrollWidth": self.width + (400 if broken_mode else 0),
+                            "innerWidth": self.width,
+                        }
+                        for frac in arg
+                    ],
+                }
+            if broken_mode:
+                return {
+                    "title": "",
+                    "hasMain": False,
+                    "scrollWidth": self.width + 500,
+                    "innerWidth": self.width,
+                    "scrollHeight": 2000,
+                    "innerHeight": self.height,
+                    "brokenImages": ["assets/missing.png"],
+                    "hasReducedMotionRule": False,
+                    "webglContextLost": 1,
+                }
+            return {
+                "title": "Aether Telemetry",
+                "hasMain": True,
+                "scrollWidth": self.width,
+                "innerWidth": self.width,
+                "scrollHeight": 2100,
+                "innerHeight": self.height,
+                "brokenImages": [],
+                "hasReducedMotionRule": True,
+                "webglContextLost": 0,
+            }
+
+        def screenshot(self, path: str, full_page: bool = False) -> None:
+            _ = full_page
+            Path(path).write_bytes(b"FAKEPNG")
+
+    class FakeContext:
+        def __init__(self, width: int, height: int) -> None:
+            self.width = width
+            self.height = height
+
+        def new_page(self) -> FakePage:
+            return FakePage(self.width, self.height)
+
+        def close(self) -> None:
+            pass
+
+    class FakeBrowser:
+        def new_context(self, viewport: dict[str, int]) -> FakeContext:
+            return FakeContext(viewport["width"], viewport["height"])
+
+        def close(self) -> None:
+            pass
+
+    class FakeChromium:
+        def launch(self, headless: bool = True) -> FakeBrowser:
+            _ = headless
+            if launch_counter is not None:
+                launch_counter["count"] += 1
+            return FakeBrowser()
+
+    class FakePlaywrightCM:
+        def __enter__(self) -> Any:
+            return types.SimpleNamespace(chromium=FakeChromium())
+
+        def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+            pass
+
+    fake_sync_api.sync_playwright = lambda: FakePlaywrightCM()  # type: ignore[attr-defined]
+    return fake_sync_api
+
+
+def test_verify_web_ui_static_fallback_broken_and_clean(tmp_path: Path) -> None:
+    out_dir = tmp_path / "clean-dist"
+    build_site(CLEAN_MANIFEST_PATH, out_dir)
+
+    with patch("brickai.studios.web_auditor._try_playwright_audit", return_value=None):
+        broken_res = verify_web_ui(BROKEN_HTML_PATH)
+        assert broken_res["ok"] is False
+        assert broken_res["mode"] == "static_fallback"
+        assert broken_res["max_iterations"] == 3
+        assert broken_res["iterations"] == 1
+        defect_codes = {d["code"] for d in broken_res["defects"]}
+        assert {
+            "MISSING_MAIN_LANDMARK",
+            "MISSING_TITLE",
+            "HORIZONTAL_OVERFLOW",
+            "BROKEN_IMAGE",
+            "MISSING_REDUCED_MOTION",
+            "CONSOLE_ERROR_CALL",
+            "UNCAUGHT_JS_THROW",
+        } <= defect_codes
+        assert broken_res["remediation"]
+
+        clean_res = verify_web_ui(out_dir, root=tmp_path)
+        assert clean_res["ok"] is True
+        assert clean_res["mode"] == "static_fallback"
+        assert clean_res["defects"] == []
+        assert clean_res["iterations"] == 1
+        assert clean_res["max_iterations"] == 3
+
+
+def test_verify_web_ui_unmocked_environment_fallback(tmp_path: Path) -> None:
+    out_dir = tmp_path / "clean-dist"
+    build_site(CLEAN_MANIFEST_PATH, out_dir)
+    shots_dir = tmp_path / "env-shots"
+
+    broken_res = verify_web_ui(BROKEN_HTML_PATH, out_dir=shots_dir)
+    assert broken_res["ok"] is False
+    assert broken_res["mode"] in ("static_fallback", "playwright")
+    assert broken_res["max_iterations"] == 3
+    assert broken_res["defects"]
+
+    clean_res = verify_web_ui(out_dir, out_dir=shots_dir, root=tmp_path)
+    assert clean_res["ok"] is True
+    assert clean_res["mode"] in ("static_fallback", "playwright")
+    assert clean_res["defects"] == []
+
+
+def test_cli_and_mcp_web_studio_integration(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from brickai.cli import main as cli_main
+    from brickai.mcp_server import handle_request
+
+    (tmp_path / "site.manifest.json").write_text(
+        CLEAN_MANIFEST_PATH.read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    (tmp_path / "broken.html").write_text(
+        BROKEN_HTML_PATH.read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+
+    rc_build = cli_main(
+        ["web-build", "--spec", "site.manifest.json", "--out-dir", "dist", "--root", str(tmp_path), "--json"]
+    )
+    assert rc_build == 0
+    build_payload = json.loads(capsys.readouterr().out)
+    assert build_payload["ok"] is True
+    assert (tmp_path / "dist" / "index.html").is_file()
+
+    rc_verify_ok = cli_main(
+        ["web-verify", "--path", "dist", "--out-dir", "audit-ok", "--root", str(tmp_path), "--json"]
+    )
+    assert rc_verify_ok == 0
+    verify_ok_payload = json.loads(capsys.readouterr().out)
+    assert verify_ok_payload["ok"] is True
+
+    rc_verify_bad = cli_main(
+        ["web-verify", "--path", "broken.html", "--out-dir", "audit-bad", "--root", str(tmp_path), "--json"]
+    )
+    assert rc_verify_bad == 1
+    verify_bad_payload = json.loads(capsys.readouterr().out)
+    assert verify_bad_payload["ok"] is False
+    assert verify_bad_payload["defects"]
+
+    mcp_resp = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 99,
+            "method": "tools/call",
+            "params": {
+                "name": "brickai_verify_web_ui",
+                "arguments": {"path": "dist", "out_dir": "mcp-audit"},
+            },
+        },
+        root=tmp_path,
+    )
+    assert mcp_resp is not None
+    assert mcp_resp["result"]["isError"] is False
+    mcp_payload = json.loads(mcp_resp["result"]["content"][0]["text"])
+    assert mcp_payload["ok"] is True
+
+
+def test_verify_web_ui_mocked_playwright_and_iteration_cap(tmp_path: Path) -> None:
+    out_dir = tmp_path / "clean-dist"
+    build_site(CLEAN_MANIFEST_PATH, out_dir)
+    shots_dir = tmp_path / "audit-shots"
+
+    # 1. Clean Playwright path (1440x900 desktop + 390x844 mobile + screenshots)
+    fake_clean_pw = _make_fake_playwright_module(broken_mode=False)
+    fake_pkg = types.ModuleType("playwright")
+    with patch.dict(
+        sys.modules,
+        {"playwright": fake_pkg, "playwright.sync_api": fake_clean_pw},
+    ):
+        pw_res = verify_web_ui(out_dir, out_dir=shots_dir, max_iterations=3, root=tmp_path)
+        assert pw_res["ok"] is True
+        assert pw_res["mode"] == "playwright"
+        assert pw_res["iterations"] == 1
+        assert pw_res["max_iterations"] == 3
+        assert len(pw_res["screenshots"]) == 2
+        assert (shots_dir / "desktop_1440x900.png").is_file()
+        assert (shots_dir / "mobile_390x844.png").is_file()
+        assert len(pw_res["viewports"][0]["scroll_samples"]) == 4
+
+    # 2. Failing Playwright path + max_iterations=3 cap enforcement
+    counter = {"count": 0}
+    fake_broken_pw = _make_fake_playwright_module(broken_mode=True, launch_counter=counter)
+    with patch.dict(
+        sys.modules,
+        {"playwright": fake_pkg, "playwright.sync_api": fake_broken_pw},
+    ):
+        capped_res = verify_web_ui(
+            "http://127.0.0.1:3000",
+            out_dir=tmp_path / "broken-shots",
+            max_iterations=8,
+            fix_callback=lambda defects, it: True,
+        )
+        assert capped_res["ok"] is False
+        assert capped_res["mode"] == "playwright"
+        assert capped_res["max_iterations"] == 3
+        assert capped_res["iterations"] == 3
+        assert counter["count"] == 3
+        codes = {d["code"] for d in capped_res["defects"]}
+        assert {
+            "MISSING_MAIN_LANDMARK",
+            "MISSING_TITLE",
+            "HORIZONTAL_OVERFLOW",
+            "BROKEN_IMAGE",
+            "CONSOLE_ERROR",
+            "PAGE_ERROR",
+            "WEBGL_CONTEXT_LOST",
+            "MISSING_REDUCED_MOTION",
+        } <= codes
+
+    with pytest.raises(ValueError, match="max_iterations"):
+        verify_web_ui(out_dir, max_iterations=0, root=tmp_path)
