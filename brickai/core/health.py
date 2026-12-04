@@ -61,6 +61,58 @@ def check(resources, *, root=ROOT, today=None, max_age_days=180, network=False):
     return rows
 
 
+def doctor_report(root=ROOT):
+    """Comprehensive v2.0.0 environment & repository diagnostics (`brickai doctor`)."""
+    import platform
+    import sqlite3
+    import sys
+
+    root = Path(root).resolve()
+    optional_tools = {
+        "node": shutil.which("node"),
+        "npx": shutil.which("npx"),
+        "playwright": shutil.which("playwright"),
+        "ast-grep": shutil.which("ast-grep"),
+        "ruff": shutil.which("ruff"),
+        "biome": shutil.which("biome"),
+        "gitleaks": shutil.which("gitleaks"),
+        "semgrep": shutil.which("semgrep"),
+        "osv-scanner": shutil.which("osv-scanner"),
+    }
+    manifests_ok = False
+    manifest_count = 0
+    try:
+        from brickai.core.manifest_compiler import compile_manifests
+
+        res = compile_manifests(root=root, check_only=True)
+        manifests_ok = bool(res.get("ok"))
+        manifest_count = int(res.get("count", 0))
+    except Exception:
+        manifests_ok = False
+
+    db_path = root / ".brickai" / "memory.db"
+    memory_status = "uninitialized"
+    if db_path.is_file():
+        try:
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("SELECT count(*) FROM memories").fetchone()
+            conn.close()
+            memory_status = "healthy"
+        except sqlite3.Error as exc:
+            memory_status = f"error: {exc}"
+
+    return {
+        "ok": sys.version_info >= (3, 9) and manifests_ok,
+        "python": {"version": platform.python_version(), "executable": sys.executable, "supported": sys.version_info >= (3, 9)},
+        "manifests": {"ok": manifests_ok, "resource_count": manifest_count},
+        "memory_db": {"path": str(db_path), "status": memory_status},
+        "optional_tools": {
+            name: {"installed": bool(path), "path": path}
+            for name, path in optional_tools.items()
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-age-days", type=int, default=180)

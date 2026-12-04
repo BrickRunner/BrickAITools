@@ -1,0 +1,16 @@
+{
+  "id": "deck-starter",
+  "description": "Presentation deck manifest starter for Slidev, Reveal, or Marp.",
+  "required_keys": ["title"],
+  "optional_keys": {
+    "engine": "slidev",
+    "author": "BrickAI",
+    "theme": "default"
+  },
+  "files": [
+    {
+      "template": "deck.manifest.json.tmpl",
+      "output": "deck.manifest.json"
+    }
+  ]
+}

@@ -304,6 +304,75 @@ def scan_project(project, *, offline=True, history=False, osv_db=None, binaries=
             "note": "A clean static scan does not establish that a project cannot be compromised."}
 
 
+_BUILTIN_SECRET_RE = re.compile(
+    r"(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+    r"sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z\-_]{35}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)"
+)
+
+
+def builtin_scan(project):
+    """Built-in Python AST + regex fallback scanner when external binaries are absent."""
+    import ast as _ast
+
+    root = Path(project).resolve()
+    findings = []
+    scanned = 0
+    skip_dirs = {".git", "node_modules", ".venv", "dist", "__pycache__", ".brickai", "evaluation"}
+    for path in root.rglob("*"):
+        if not path.is_file() or any(part in skip_dirs for part in path.relative_to(root).parts):
+            continue
+        if path.suffix not in {".py", ".js", ".ts", ".tsx", ".json", ".yml", ".yaml", ".env", ".toml"}:
+            continue
+        scanned += 1
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        rel = path.relative_to(root).as_posix()
+        for idx, line in enumerate(text.splitlines(), 1):
+            if _BUILTIN_SECRET_RE.search(line):
+                findings.append({"rule": "builtin.hardcoded-secret", "path": rel, "line": idx, "severity": "HIGH"})
+        if path.suffix == ".py":
+            try:
+                tree = _ast.parse(text, filename=rel)
+            except SyntaxError:
+                continue
+            for node in _ast.walk(tree):
+                if isinstance(node, _ast.Call):
+                    func_name = ""
+                    if isinstance(node.func, _ast.Name):
+                        func_name = node.func.id
+                    elif isinstance(node.func, _ast.Attribute):
+                        owner = getattr(node.func.value, "id", "")
+                        func_name = f"{owner}.{node.func.attr}" if owner else node.func.attr
+                    if func_name in {"eval", "exec"}:
+                        findings.append({"rule": f"builtin.unsafe-{func_name}", "path": rel, "line": node.lineno, "severity": "MEDIUM"})
+                    elif func_name in {"pickle.load", "pickle.loads"}:
+                        findings.append({"rule": "builtin.unsafe-pickle", "path": rel, "line": node.lineno, "severity": "HIGH"})
+                    elif func_name == "yaml.load":
+                        has_safe_loader = any(kw.arg == "Loader" for kw in node.keywords)
+                        if not has_safe_loader:
+                            findings.append({"rule": "builtin.unsafe-yaml-load", "path": rel, "line": node.lineno, "severity": "MEDIUM"})
+                    for kw in node.keywords:
+                        if kw.arg == "shell" and isinstance(kw.value, _ast.Constant) and kw.value.value is True:
+                            findings.append({"rule": "builtin.subprocess-shell-true", "path": rel, "line": node.lineno, "severity": "HIGH"})
+    return {
+        "status": "findings" if findings else "clean",
+        "scanned_files": scanned,
+        "findings": findings,
+    }
+
+
+def audit_project(project, *, offline=True, history=False, osv_db=None, binaries=None):
+    """Run external security toolchain plus built-in Python AST/regex fallback."""
+    report = scan_project(project, offline=offline, history=history, osv_db=osv_db, binaries=binaries)
+    if report.get("status") != "blocked":
+        report["scanners"]["builtin"] = builtin_scan(project)
+        if report["scanners"]["builtin"]["status"] == "findings":
+            report["status"] = "findings"
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", help="project directory to inspect")

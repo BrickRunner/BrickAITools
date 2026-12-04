@@ -19,3 +19,16 @@ def repo_root(start: Path | str | None = None) -> Path:
         if (candidate / "pyproject.toml").is_file() or (candidate / "manifests").is_dir():
             return candidate
     return here.parents[2]
+
+
+def resolve_within_root(path: Path | str, root: Path | str | None = None) -> tuple[Path, Path]:
+    """Resolve ``path`` inside ``root`` (defaulting to ``repo_root()``), rejecting escapes."""
+    workspace_root = Path(root).resolve() if root is not None else repo_root().resolve()
+    raw = Path(path)
+    candidate = raw if raw.is_absolute() else workspace_root / raw
+    resolved = candidate.resolve()
+    if not resolved.is_relative_to(workspace_root):
+        raise ValueError(
+            f"Path '{path}' resolves outside workspace root '{workspace_root}'"
+        )
+    return resolved, workspace_root

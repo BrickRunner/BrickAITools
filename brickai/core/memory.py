@@ -1,0 +1,268 @@
+"""Local SQLite FTS5 memory store with secret redaction and TTL pruning."""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from brickai.core.paths import repo_root
+
+VALID_KINDS = {
+    "adr",
+    "bug_postmortem",
+    "stack_fact",
+    "evidence_cache",
+    "design_decision",
+}
+
+_FALLBACK_SECRET_PATTERNS = (
+    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{16,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+    re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b"),
+    re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._-]{16,}\b"),
+    re.compile(r"(?i)\b((?:api[_-]?key|secret|token|password)\s*[:=]\s*)['\"]?[^\s'\";]{6,}['\"]?"),
+)
+
+_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS memories (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    tags TEXT NOT NULL,
+    source_url TEXT,
+    created_at TEXT NOT NULL,
+    expires_at TEXT
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(
+    title,
+    content,
+    tags,
+    content='memories',
+    content_rowid='rowid'
+);
+
+CREATE TRIGGER IF NOT EXISTS memories_ai AFTER INSERT ON memories BEGIN
+    INSERT INTO memories_fts(rowid, title, content, tags)
+    VALUES (new.rowid, new.title, new.content, new.tags);
+END;
+
+CREATE TRIGGER IF NOT EXISTS memories_ad AFTER DELETE ON memories BEGIN
+    INSERT INTO memories_fts(memories_fts, rowid, title, content, tags)
+    VALUES ('delete', old.rowid, old.title, old.content, old.tags);
+END;
+
+CREATE TRIGGER IF NOT EXISTS memories_au AFTER UPDATE ON memories BEGIN
+    INSERT INTO memories_fts(memories_fts, rowid, title, content, tags)
+    VALUES ('delete', old.rowid, old.title, old.content, old.tags);
+    INSERT INTO memories_fts(rowid, title, content, tags)
+    VALUES (new.rowid, new.title, new.content, new.tags);
+END;
+"""
+
+
+def _redact_text(text: str) -> str:
+    try:
+        from brickai.core.policy_guard import redact_secrets  # type: ignore[import-not-found]
+
+        return redact_secrets(text)
+    except ImportError:
+        redacted = text
+        for idx, pattern in enumerate(_FALLBACK_SECRET_PATTERNS):
+            if idx >= 5:
+                redacted = pattern.sub(r"\1[REDACTED]", redacted)
+            else:
+                redacted = pattern.sub("[REDACTED]", redacted)
+        return redacted
+
+
+def _db_path(root: str | Path | None = None) -> Path:
+    root_path = Path(root).resolve() if root is not None else repo_root()
+    brickai_dir = root_path / ".brickai"
+    brickai_dir.mkdir(parents=True, exist_ok=True)
+    return brickai_dir / "memory.db"
+
+
+def _connect(root: str | Path | None = None) -> sqlite3.Connection:
+    conn = sqlite3.connect(_db_path(root))
+    conn.row_factory = sqlite3.Row
+    conn.executescript(_SCHEMA_SQL)
+    return conn
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _normalize_tags(tags: list[str] | tuple[str, ...] | str | None) -> list[str]:
+    if tags is None:
+        return []
+    if isinstance(tags, str):
+        items = [part.strip() for part in tags.split(",")]
+    else:
+        items = [str(part).strip() for part in tags]
+    return [_redact_text(item) for item in items if item]
+
+
+def _sanitize_fts_query(query: str) -> str:
+    tokens = re.findall(r"[A-Za-z0-9_.-]+", query)
+    if not tokens:
+        return ""
+    quoted = ['"' + tok.replace('"', '""') + '"' for tok in tokens]
+    return " ".join(quoted)
+
+
+def _row_to_dict(row: sqlite3.Row, score: float | None = None) -> dict:
+    tags_raw = row["tags"] or ""
+    tags_list = [t.strip() for t in tags_raw.split(",") if t.strip()]
+    item = {
+        "id": row["id"],
+        "kind": row["kind"],
+        "scope": row["scope"],
+        "title": row["title"],
+        "content": row["content"],
+        "tags": tags_list,
+        "source_url": row["source_url"],
+        "created_at": row["created_at"],
+        "expires_at": row["expires_at"],
+    }
+    if score is not None:
+        item["score"] = score
+    return item
+
+
+def memory_record(
+    kind: str,
+    title: str,
+    content: str,
+    scope: str = "global",
+    tags: list[str] | tuple[str, ...] | str | None = None,
+    source_url: str | None = None,
+    ttl_days: float | int | None = None,
+    root: str | Path | None = None,
+) -> dict:
+    """Record a memory entry with secret redaction and optional TTL."""
+    if kind not in VALID_KINDS:
+        raise ValueError(f"Invalid memory kind {kind!r}; expected one of {sorted(VALID_KINDS)}")
+
+    now = _utc_now()
+    expires_at = (
+        (now + timedelta(days=float(ttl_days))).isoformat()
+        if ttl_days is not None
+        else None
+    )
+    record_id = uuid.uuid4().hex[:16]
+    clean_title = _redact_text(title)
+    clean_content = _redact_text(content)
+    clean_tags = _normalize_tags(tags)
+    tags_str = ", ".join(clean_tags)
+    clean_source_url = _redact_text(source_url) if source_url else None
+    created_at = now.isoformat()
+
+    conn = _connect(root)
+    try:
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO memories (
+                    id, kind, scope, title, content, tags, source_url, created_at, expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record_id,
+                    kind,
+                    scope,
+                    clean_title,
+                    clean_content,
+                    tags_str,
+                    clean_source_url,
+                    created_at,
+                    expires_at,
+                ),
+            )
+    finally:
+        conn.close()
+
+    return {
+        "id": record_id,
+        "kind": kind,
+        "scope": scope,
+        "title": clean_title,
+        "content": clean_content,
+        "tags": clean_tags,
+        "source_url": clean_source_url,
+        "created_at": created_at,
+        "expires_at": expires_at,
+    }
+
+
+def memory_query(
+    query: str,
+    kind: str | None = None,
+    limit: int = 5,
+    include_expired: bool = False,
+    root: str | Path | None = None,
+) -> list[dict]:
+    """Query memories using sanitized FTS5 BM25 ranking."""
+    if kind is not None and kind not in VALID_KINDS:
+        raise ValueError(f"Invalid memory kind {kind!r}; expected one of {sorted(VALID_KINDS)}")
+    if limit <= 0:
+        return []
+
+    fts_query = _sanitize_fts_query(query)
+    if not fts_query:
+        return []
+
+    now_iso = _utc_now().isoformat()
+    where_clauses = ["memories_fts MATCH ?"]
+    params: list[object] = [fts_query]
+
+    if kind is not None:
+        where_clauses.append("m.kind = ?")
+        params.append(kind)
+    if not include_expired:
+        where_clauses.append("(m.expires_at IS NULL OR m.expires_at > ?)")
+        params.append(now_iso)
+
+    params.append(int(limit))
+    sql = f"""
+        SELECT m.*, bm25(memories_fts) AS bm25_score
+        FROM memories_fts
+        JOIN memories AS m ON m.rowid = memories_fts.rowid
+        WHERE {' AND '.join(where_clauses)}
+        ORDER BY bm25_score ASC, m.created_at DESC
+        LIMIT ?
+    """
+
+    conn = _connect(root)
+    try:
+        rows = conn.execute(sql, params).fetchall()
+    finally:
+        conn.close()
+
+    return [_row_to_dict(row, score=float(row["bm25_score"])) for row in rows]
+
+
+def memory_prune(root: str | Path | None = None) -> dict:
+    """Remove expired memory entries and VACUUM the SQLite database."""
+    now_iso = _utc_now().isoformat()
+    conn = _connect(root)
+    try:
+        with conn:
+            cursor = conn.execute(
+                "DELETE FROM memories WHERE expires_at IS NOT NULL AND expires_at <= ?",
+                (now_iso,),
+            )
+            deleted = cursor.rowcount
+        conn.execute("VACUUM")
+    finally:
+        conn.close()
+
+    return {"deleted": deleted}

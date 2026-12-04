@@ -1,0 +1,14 @@
+{
+  "id": "r3f-scene",
+  "description": "React Three Fiber canvas with lazy IntersectionObserver, dpr={[1, 2]}, Suspense fallback, and geometry disposal.",
+  "required_keys": ["name"],
+  "optional_keys": {
+    "height_class": "h-96"
+  },
+  "files": [
+    {
+      "template": "Canvas.tsx.tmpl",
+      "output": "{name_pascal}Canvas.tsx"
+    }
+  ]
+}

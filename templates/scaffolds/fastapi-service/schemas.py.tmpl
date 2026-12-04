@@ -1,0 +1,18 @@
+"""Pydantic schemas for {name_pascal} service."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+
+class {name_pascal}Create(BaseModel):
+    """Input payload for creating a {name_snake} record."""
+
+    title: str = Field(..., min_length=1, max_length=120)
+    description: str = Field(default="{description}", max_length=500)
+
+
+class {name_pascal}Read({name_pascal}Create):
+    """Serialized {name_snake} record returned by API endpoints."""
+
+    id: str

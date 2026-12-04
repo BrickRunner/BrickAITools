@@ -1,0 +1,39 @@
+import React from "react";
+import {{ motion, useReducedMotion }} from "motion/react";
+
+export interface {name_pascal}SectionProps {{
+  title?: string;
+  subtitle?: string;
+  children?: React.ReactNode;
+}}
+
+export function {name_pascal}Section({{
+  title = "{section_title}",
+  subtitle = "{subtitle}",
+  children,
+}}: {name_pascal}SectionProps) {{
+  const shouldReduceMotion = useReducedMotion();
+
+  const initial = shouldReduceMotion ? {{ opacity: 1 }} : {{ opacity: 0, y: 16 }};
+  const animate = shouldReduceMotion ? {{ opacity: 1 }} : {{ opacity: 1, y: 0 }};
+
+  return (
+    <motion.section
+      initial={{initial}}
+      whileInView={{animate}}
+      viewport={{{{ once: true, amount: 0.2 }}}}
+      transition={{{{ duration: shouldReduceMotion ? 0 : 0.45, ease: "easeOut" }}}}
+      className="mx-auto w-full max-w-6xl px-6 py-16"
+    >
+      <div className="space-y-4">
+        <h2 className="text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
+          {{title}}
+        </h2>
+        <p className="max-w-2xl text-base text-neutral-600 dark:text-neutral-300">
+          {{subtitle}}
+        </p>
+        {{children}}
+      </div>
+    </motion.section>
+  );
+}}

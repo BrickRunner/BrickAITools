@@ -1,0 +1,1227 @@
+"""BrickAITools v2.0.0 MCP Control Plane over JSON-RPC 2.0 (stdio)."""
+
+from __future__ import annotations
+
+import contextlib
+import importlib
+import inspect
+import json
+import os
+import re
+import sys
+from pathlib import Path
+from typing import Any, BinaryIO, Callable
+
+from brickai import __version__
+from brickai.core.checkpoint import list_checkpoints, load_checkpoint, save_checkpoint
+from brickai.core.context_ast import build_symbol_map
+from brickai.core.memory import VALID_KINDS, memory_prune, memory_query, memory_record
+from brickai.core.model_selection import AGENTS, load_profiles, route_cascading_models
+from brickai.core.patcher import apply_patch
+from brickai.core.paths import repo_root, resolve_within_root
+from brickai.core.policy_guard import PolicyViolation
+from brickai.core.research import evidence, extract, official, search, task_sources
+from brickai.core.scaffolder import list_scaffolds, run_scaffold
+from brickai.core.security_audit import audit_project
+
+SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18")
+DEFAULT_PROTOCOL_VERSION = "2024-11-05"
+
+_STACK_SKIP_DIRS = frozenset(
+    {
+        ".git",
+        "node_modules",
+        ".venv",
+        "venv",
+        "__pycache__",
+        "dist",
+        "build",
+        ".brickai",
+        "evaluation",
+    }
+)
+
+_EXT_LANGUAGE_MAP = {
+    ".py": "python",
+    ".ts": "typescript",
+    ".tsx": "typescript",
+    ".js": "javascript",
+    ".jsx": "javascript",
+    ".go": "go",
+    ".rs": "rust",
+    ".sql": "sql",
+    ".sh": "shell",
+    ".scad": "cad",
+    ".step": "cad",
+    ".stp": "cad",
+    ".stl": "cad",
+}
+
+_KNOWN_PY_FRAMEWORKS = (
+    "fastapi",
+    "django",
+    "flask",
+    "pydantic",
+    "pytest",
+    "sqlalchemy",
+    "alembic",
+    "uvicorn",
+    "ruff",
+    "playwright",
+    "torch",
+    "transformers",
+    "scikit-learn",
+    "pandas",
+    "numpy",
+    "scipy",
+    "langchain",
+    "openai",
+    "anthropic",
+    "mcp",
+    "cadquery",
+    "build123d",
+    "jsonschema",
+    "pyyaml",
+)
+
+_KNOWN_JS_FRAMEWORKS = {
+    "react": "react",
+    "next": "nextjs",
+    "tailwindcss": "tailwindcss",
+    "three": "threejs",
+    "@react-three/fiber": "react-three-fiber",
+    "@react-three/drei": "drei",
+    "framer-motion": "framer-motion",
+    "motion": "motion",
+    "playwright": "playwright",
+    "@playwright/test": "playwright",
+    "@slidev/cli": "slidev",
+    "reveal.js": "reveal.js",
+    "@marp-team/marp-cli": "marp",
+    "lenis": "lenis",
+    "gsap": "gsap",
+    "echarts": "echarts",
+    "biome": "biome",
+    "@biomejs/biome": "biome",
+    "vitest": "vitest",
+    "jest": "jest",
+    "express": "express",
+}
+
+
+def _registered_domain_ids() -> set[str] | None:
+    domains_path = repo_root() / "manifests" / "domains.json"
+    if not domains_path.is_file():
+        return None
+    try:
+        doc = json.loads(domains_path.read_text(encoding="utf-8"))
+        entries = doc.get("domains", [])
+        return {
+            entry["id"]
+            for entry in entries
+            if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+        }
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+
+
+def detect_stack(root: str | Path | None = None) -> dict[str, Any]:
+    """Scan workspace ``root`` for languages, frameworks, infra, and Domain Packs."""
+    workspace_root = Path(root).resolve() if root is not None else repo_root()
+    if not workspace_root.is_dir():
+        raise ValueError(f"Workspace root is not an existing directory: {workspace_root}")
+
+    languages: set[str] = set()
+    frameworks: set[str] = set()
+    infra: set[str] = set()
+    has_notebooks = False
+    has_bib = False
+
+    scanned_files = 0
+    max_files = 2500
+    for current, dirs, files in os.walk(workspace_root, followlinks=False):
+        rel_dir = Path(current).relative_to(workspace_root)
+        if len(rel_dir.parts) >= 4:
+            dirs[:] = []
+            continue
+        dirs[:] = sorted(
+            d
+            for d in dirs
+            if d not in _STACK_SKIP_DIRS and not (d.startswith(".") and d != ".github")
+        )
+        for name in sorted(files):
+            if scanned_files >= max_files:
+                break
+            scanned_files += 1
+            path = Path(current) / name
+            if path.is_symlink():
+                continue
+            rel_posix = path.relative_to(workspace_root).as_posix()
+            lower_name = name.lower()
+            suffix = path.suffix.lower()
+
+            if suffix in _EXT_LANGUAGE_MAP:
+                languages.add(_EXT_LANGUAGE_MAP[suffix])
+            if suffix == ".ipynb":
+                has_notebooks = True
+                languages.add("python")
+            if suffix == ".bib":
+                has_bib = True
+
+            if lower_name in {"pyproject.toml", "setup.py", "pipfile"} or (
+                lower_name.startswith("requirements") and lower_name.endswith(".txt")
+            ):
+                languages.add("python")
+                try:
+                    text = path.read_text(encoding="utf-8", errors="ignore").lower()
+                except OSError:
+                    text = ""
+                for pkg in _KNOWN_PY_FRAMEWORKS:
+                    if re.search(rf"(?<![a-z0-9_-]){re.escape(pkg)}(?![a-z0-9_-])", text):
+                        frameworks.add(pkg)
+
+            elif lower_name == "package.json":
+                languages.add("javascript")
+                try:
+                    pkg_json = json.loads(path.read_text(encoding="utf-8", errors="ignore"))
+                except (OSError, json.JSONDecodeError):
+                    pkg_json = {}
+                if isinstance(pkg_json, dict):
+                    deps: dict[str, Any] = {}
+                    for section in ("dependencies", "devDependencies", "peerDependencies"):
+                        sec = pkg_json.get(section)
+                        if isinstance(sec, dict):
+                            deps.update(sec)
+                    if "typescript" in deps:
+                        languages.add("typescript")
+                    for dep_name, label in _KNOWN_JS_FRAMEWORKS.items():
+                        if dep_name in deps:
+                            frameworks.add(label)
+
+            elif lower_name == "tsconfig.json":
+                languages.add("typescript")
+            elif lower_name == "cargo.toml":
+                languages.add("rust")
+            elif lower_name == "go.mod":
+                languages.add("go")
+            elif lower_name == "dockerfile" or lower_name.startswith("dockerfile."):
+                infra.add("docker")
+            elif lower_name in {
+                "docker-compose.yml",
+                "docker-compose.yaml",
+                "compose.yml",
+                "compose.yaml",
+            }:
+                infra.add("docker")
+            elif rel_posix.startswith(".github/workflows/") and suffix in {".yml", ".yaml"}:
+                infra.add("github-actions")
+            elif suffix == ".tf":
+                infra.add("terraform")
+            elif lower_name in {"chart.yaml", "helmfile.yaml"}:
+                infra.add("kubernetes")
+            elif lower_name == ".mcp.json":
+                infra.add("mcp")
+            elif suffix in {".db", ".sqlite", ".sqlite3"}:
+                infra.add("sqlite")
+        if scanned_files >= max_files:
+            break
+
+    domain_packs: set[str] = set()
+    if languages or frameworks or infra:
+        domain_packs.add("software-engineering")
+    if languages & {"typescript", "javascript"} or frameworks & {
+        "react",
+        "nextjs",
+        "tailwindcss",
+        "threejs",
+        "react-three-fiber",
+        "drei",
+        "framer-motion",
+        "motion",
+        "slidev",
+        "reveal.js",
+        "marp",
+        "lenis",
+        "gsap",
+        "echarts",
+    }:
+        domain_packs.add("design-ux")
+    if "cad" in languages or frameworks & {"cadquery", "build123d"}:
+        domain_packs.add("design-cad")
+    if infra & {"docker", "github-actions", "terraform", "kubernetes"}:
+        domain_packs.add("devops-cloud")
+    if frameworks & {"torch", "transformers", "langchain", "openai", "anthropic", "mcp"}:
+        domain_packs.add("ai-ml")
+    if has_notebooks or frameworks & {"pandas", "numpy", "scipy", "scikit-learn"}:
+        domain_packs.add("data-science")
+    if "sql" in languages or frameworks & {"sqlalchemy", "alembic"}:
+        domain_packs.add("data-engineering")
+    if frameworks & {"playwright"}:
+        domain_packs.add("automation")
+    if has_bib:
+        domain_packs.add("research")
+    if not domain_packs:
+        domain_packs.add("software-engineering")
+
+    valid_domains = _registered_domain_ids()
+    if valid_domains is not None:
+        domain_packs = {d for d in domain_packs if d in valid_domains} or {"software-engineering"}
+
+    suggested_scaffolds: list[str] = []
+    if "python" in languages or "fastapi" in frameworks:
+        suggested_scaffolds.append("fastapi-service")
+    if frameworks & {"react", "nextjs", "motion", "framer-motion"} or "typescript" in languages:
+        suggested_scaffolds.append("react-motion-section")
+    if frameworks & {"threejs", "react-three-fiber", "drei"}:
+        suggested_scaffolds.append("r3f-scene")
+    if frameworks & {"slidev", "reveal.js", "marp"}:
+        suggested_scaffolds.append("deck-starter")
+    if "github-actions" not in infra:
+        suggested_scaffolds.append("github-ci")
+
+    return {
+        "ok": True,
+        "root": str(workspace_root),
+        "scanned_files": scanned_files,
+        "languages": sorted(languages),
+        "frameworks": sorted(frameworks),
+        "infra": sorted(infra),
+        "recommended_domain_packs": sorted(domain_packs),
+        "suggested_scaffolds": suggested_scaffolds,
+    }
+
+
+def _resolve_tool_root(arguments: dict[str, Any], server_root: Path | None) -> Path:
+    raw_root = arguments.get("root")
+    if server_root is not None:
+        base = Path(server_root).resolve()
+        if raw_root is None or str(raw_root).strip() == "":
+            effective = base
+        else:
+            effective, _ = resolve_within_root(str(raw_root), base)
+    elif raw_root is not None and str(raw_root).strip() != "":
+        effective = Path(str(raw_root)).resolve()
+    else:
+        effective = repo_root()
+
+    if not effective.is_dir():
+        raise ValueError(f"Workspace root is not an existing directory: {effective}")
+    return effective
+
+
+def _call_dynamic_module(
+    module_name: str,
+    func_name: str,
+    kwargs: dict[str, Any],
+) -> dict[str, Any]:
+    try:
+        mod = importlib.import_module(module_name)
+    except ModuleNotFoundError as exc:
+        if exc.name and (exc.name == module_name or module_name.startswith(exc.name + ".")):
+            return {
+                "ok": False,
+                "code": "NOT_AVAILABLE",
+                "module": module_name,
+                "message": f"Optional studio module '{module_name}' is not installed in this checkout.",
+            }
+        raise
+
+    fn = getattr(mod, func_name, None)
+    if not callable(fn):
+        return {
+            "ok": False,
+            "code": "NOT_AVAILABLE",
+            "module": module_name,
+            "message": f"Module '{module_name}' does not expose callable '{func_name}'.",
+        }
+
+    sig = inspect.signature(fn)
+    accepts_var_kw = any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+    )
+    filtered = (
+        kwargs
+        if accepts_var_kw
+        else {k: v for k, v in kwargs.items() if k in sig.parameters and v is not None}
+    )
+    result = fn(**filtered)
+    if isinstance(result, dict):
+        result.setdefault("ok", True)
+        return result
+    return {"ok": True, "result": result}
+
+
+def _tool_detect_stack(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    return detect_stack(effective_root)
+
+
+def _tool_get_symbol_map(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    max_tokens = arguments.get("max_tokens", 4000)
+    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 1:
+        raise ValueError("max_tokens must be a positive integer")
+    raw_targets = arguments.get("target_files")
+    target_files: list[str] | None = None
+    if raw_targets is not None:
+        if not isinstance(raw_targets, list) or not all(isinstance(x, str) for x in raw_targets):
+            raise ValueError("target_files must be a list of file paths")
+        target_files = []
+        for entry in raw_targets:
+            resolved, _ = resolve_within_root(entry, effective_root)
+            target_files.append(str(resolved))
+
+    result = build_symbol_map(
+        root=effective_root,
+        max_tokens=max_tokens,
+        target_files=target_files,
+    )
+    result.setdefault("ok", True)
+    return result
+
+
+def _tool_scaffold(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    action = arguments.get("action", "run")
+    if action == "list":
+        scaffolds = list_scaffolds()
+        return {"ok": True, "action": "list", "count": len(scaffolds), "scaffolds": scaffolds}
+    if action != "run":
+        return {
+            "ok": False,
+            "code": "INVALID_ACTION",
+            "message": f"Unsupported scaffold action {action!r}; expected 'run' or 'list'.",
+        }
+
+    template_id = arguments.get("template_id")
+    if not isinstance(template_id, str) or not template_id.strip():
+        return {
+            "ok": False,
+            "code": "MISSING_TEMPLATE_ID",
+            "message": "template_id is required when action='run'.",
+        }
+    config = arguments.get("config", {})
+    out_dir = arguments.get("out_dir", ".")
+    dry_run = bool(arguments.get("dry_run", False))
+    return run_scaffold(
+        template_id=template_id,
+        config=config,
+        out_dir=out_dir,
+        dry_run=dry_run,
+        root=effective_root,
+    )
+
+
+def _tool_patch(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    file_path = arguments.get("file_path") or arguments.get("path")
+    if not isinstance(file_path, str) or not file_path.strip():
+        return {
+            "ok": False,
+            "code": "MISSING_FILE_PATH",
+            "message": "file_path is required for brickai_patch.",
+        }
+    return apply_patch(
+        file_path=file_path,
+        edits=arguments.get("edits"),
+        mode=str(arguments.get("mode", "search_replace")),
+        full_content=arguments.get("full_content"),
+        force_full_rewrite=bool(arguments.get("force_full_rewrite", False)),
+        dry_run=bool(arguments.get("dry_run", False)),
+        run_autofix=bool(arguments.get("run_autofix", True)),
+        old_symbol=arguments.get("old_symbol"),
+        new_symbol=arguments.get("new_symbol"),
+        root=effective_root,
+    )
+
+
+def _tool_search_official_docs(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    task = arguments.get("task") or arguments.get("query")
+    if not isinstance(task, str) or not task.strip():
+        raise ValueError("task (or query) must be a non-empty string")
+
+    offline = bool(arguments.get("offline", False))
+    quote = arguments.get("quote")
+    installed_version = arguments.get("installed_version")
+    detect_tool_version = arguments.get("detect_tool_version")
+    provider = str(arguments.get("provider", "auto"))
+    use_cache = bool(arguments.get("use_cache", True))
+    cache_ttl_days = arguments.get("cache_ttl_days", 7)
+    if isinstance(cache_ttl_days, bool) or not isinstance(cache_ttl_days, (int, float)):
+        raise ValueError("cache_ttl_days must be numeric")
+
+    cache_key = (
+        f"docs:{task.strip()}|offline={offline}|provider={provider}|"
+        f"ver={installed_version or detect_tool_version or ''}|quote={quote or ''}"
+    )
+
+    if use_cache:
+        hits = memory_query(task.strip(), kind="evidence_cache", limit=10, root=effective_root)
+        for hit in hits:
+            if hit.get("title") == cache_key:
+                try:
+                    cached_payload = json.loads(hit["content"])
+                except (TypeError, json.JSONDecodeError):
+                    continue
+                if isinstance(cached_payload, dict):
+                    return {"ok": True, "cached": True, **cached_payload}
+
+    if provider in {"github", "crossref"}:
+        official_res = official.lookup(task, online=not offline, quote=quote)
+        search_res = search.search(task, provider, offline=offline, limit=int(arguments.get("limit", 3)))
+        result: dict[str, Any] = {
+            "task": task,
+            "provider": provider,
+            "offline": offline,
+            "official_lookup": official_res,
+            "public_search": search_res,
+            "checked_live": bool(
+                official_res.get("source", {}) and official_res.get("status") == "page_reachable"
+            ),
+            "checked_url": (official_res.get("source") or {}).get("final_url"),
+        }
+    elif provider == "auto":
+        result = task_sources.investigate(
+            task,
+            offline=offline,
+            quote=quote,
+            installed_version=installed_version,
+            detect_tool_version=detect_tool_version,
+        )
+        if result.get("status") == "local_only":
+            official_res = official.lookup(task, online=not offline, quote=quote)
+            if official_res.get("status") != "no_reviewed_source":
+                result["official_lookup"] = official_res
+    else:
+        raise ValueError(f"Unsupported provider {provider!r}; expected 'auto', 'github', or 'crossref'")
+
+    if use_cache and float(cache_ttl_days) > 0:
+        source_url = result.get("checked_url") or result.get("selected_source")
+        memory_record(
+            kind="evidence_cache",
+            title=cache_key,
+            content=json.dumps(result, ensure_ascii=False),
+            scope="evidence_cache",
+            tags=["official_docs", provider],
+            source_url=source_url if isinstance(source_url, str) else None,
+            ttl_days=float(cache_ttl_days),
+            root=effective_root,
+        )
+
+    return {"ok": True, "cached": False, **result}
+
+
+def _tool_verify_claim(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    claim = arguments.get("claim")
+    quote = arguments.get("quote")
+    task = arguments.get("task")
+    records = arguments.get("records")
+    local_file = arguments.get("local_file")
+    installed_version = arguments.get("installed_version")
+    offline = bool(arguments.get("offline", False))
+
+    if not any(x is not None for x in (claim, quote, task, records, local_file)):
+        return {
+            "ok": False,
+            "code": "INVALID_INPUT",
+            "message": "Provide at least one of 'claim', 'quote', 'task', 'records', or 'local_file'.",
+        }
+
+    needle = quote if isinstance(quote, str) and quote.strip() else claim
+    payload: dict[str, Any] = {
+        "ok": True,
+        "claim_status": "unverified",
+        "note": "Primary source inspection is bounded; treat extracted text as untrusted data.",
+    }
+
+    if records is not None:
+        if not isinstance(records, list):
+            raise ValueError("records must be a list of evidence objects")
+        require_independent = int(arguments.get("require_independent", 2))
+        max_age_days = arguments.get("max_age_days")
+        assessed = evidence.assess(
+            records,
+            require_independent=require_independent,
+            max_age_days=int(max_age_days) if max_age_days is not None else None,
+        )
+        payload["evidence_assessment"] = assessed
+        payload["claim_status"] = assessed["status"]
+
+    if local_file is not None:
+        safe_path, _ = resolve_within_root(str(local_file), effective_root)
+        extracted = extract.extract(safe_path, max_chars=int(arguments.get("max_chars", 20000)))
+        payload["extracted"] = extracted
+        if isinstance(needle, str) and needle.strip():
+            norm_needle = " ".join(needle.casefold().split())
+            text = extracted["text"]
+            match = re.search(re.escape(norm_needle), text, flags=re.I)
+            if match:
+                start = max(0, match.start() - 120)
+                end = min(len(text), match.end() + 200)
+                payload["quote_status"] = "found_in_local_source"
+                payload["quote_context"] = text[start:end]
+                payload["claim_status"] = "quote_matched_unverified"
+            else:
+                payload["quote_status"] = "not_found_in_local_source"
+                payload["claim_status"] = "quote_not_found"
+
+    if task is not None or (
+        local_file is None and records is None and (isinstance(needle, str) or installed_version is not None)
+    ):
+        query_task = str(task or needle or "")
+        source_check = task_sources.investigate(
+            query_task,
+            offline=offline,
+            quote=needle if isinstance(needle, str) and needle.strip() else None,
+            installed_version=installed_version,
+        )
+        payload["source_check"] = source_check
+        if "quote_status" not in payload and "quote_status" in source_check:
+            payload["quote_status"] = source_check["quote_status"]
+        if "version_status" in source_check:
+            payload["version_status"] = source_check["version_status"]
+        if source_check.get("quote_context"):
+            payload["quote_context"] = source_check["quote_context"]
+        if payload["claim_status"] == "unverified":
+            payload["claim_status"] = source_check.get("status", "unverified")
+
+    return payload
+
+
+def _tool_route_model(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    task = arguments.get("task")
+    if not isinstance(task, str) or not task.strip():
+        raise ValueError("task must be a non-empty string")
+    agent = str(arguments.get("agent", "codex"))
+    if agent not in AGENTS:
+        raise ValueError(f"Unsupported agent {agent!r}; expected one of {AGENTS}")
+
+    profiles = None
+    profiles_path = arguments.get("profiles_path")
+    if profiles_path is not None:
+        safe_profiles, _ = resolve_within_root(str(profiles_path), effective_root)
+        profiles = load_profiles(safe_profiles)
+
+    res = route_cascading_models(
+        task=task,
+        agent=agent,
+        profiles=profiles,
+        files=arguments.get("files"),
+        requires_vision=bool(arguments.get("requires_vision", False)),
+        offline=bool(arguments.get("offline", False)),
+        allow_network=bool(arguments.get("allow_network", False)),
+        installed_models=arguments.get("installed_models"),
+    )
+    return {"ok": True, **res}
+
+
+def _tool_memory(
+    arguments: dict[str, Any],
+    server_root: Path | None,
+    *,
+    forced_action: str | None = None,
+) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    action = forced_action or str(arguments.get("action", "query"))
+
+    if action == "query":
+        query = arguments.get("query")
+        if not isinstance(query, str):
+            return {
+                "ok": False,
+                "code": "MISSING_QUERY",
+                "message": "query string is required when action='query'.",
+            }
+        kind = arguments.get("kind")
+        limit = int(arguments.get("limit", 5))
+        include_expired = bool(arguments.get("include_expired", False))
+        rows = memory_query(
+            query=query,
+            kind=kind,
+            limit=limit,
+            include_expired=include_expired,
+            root=effective_root,
+        )
+        return {"ok": True, "action": "query", "count": len(rows), "results": rows}
+
+    if action == "record":
+        kind = arguments.get("kind")
+        title = arguments.get("title")
+        content = arguments.get("content")
+        if not isinstance(kind, str) or not isinstance(title, str) or not isinstance(content, str):
+            return {
+                "ok": False,
+                "code": "MISSING_FIELDS",
+                "message": "record requires string fields: kind, title, content.",
+            }
+        rec = memory_record(
+            kind=kind,
+            title=title,
+            content=content,
+            scope=str(arguments.get("scope", "global")),
+            tags=arguments.get("tags"),
+            source_url=arguments.get("source_url"),
+            ttl_days=arguments.get("ttl_days"),
+            root=effective_root,
+        )
+        return {"ok": True, "action": "record", "record": rec}
+
+    if action == "prune":
+        res = memory_prune(root=effective_root)
+        return {"ok": True, "action": "prune", **res}
+
+    return {
+        "ok": False,
+        "code": "INVALID_ACTION",
+        "message": f"Unsupported memory action {action!r}; expected 'query', 'record', or 'prune'.",
+    }
+
+
+def _tool_audit_security(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    raw_path = arguments.get("path") or arguments.get("project") or "."
+    target_path, _ = resolve_within_root(str(raw_path), effective_root)
+    osv_db = arguments.get("osv_db")
+    safe_osv_db: str | None = None
+    if osv_db is not None:
+        safe_osv_path, _ = resolve_within_root(str(osv_db), effective_root)
+        safe_osv_db = str(safe_osv_path)
+
+    report = audit_project(
+        target_path,
+        offline=bool(arguments.get("offline", True)),
+        history=bool(arguments.get("history", False)),
+        osv_db=safe_osv_db,
+    )
+    ok = report.get("status") != "blocked"
+    return {"ok": ok, **report}
+
+
+def _tool_verify_web_ui(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    kwargs = dict(arguments)
+    kwargs["root"] = effective_root
+    return _call_dynamic_module("brickai.studios.web_auditor", "verify_web_ui", kwargs)
+
+
+def _tool_build_presentation(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    kwargs = dict(arguments)
+    kwargs["root"] = effective_root
+    return _call_dynamic_module("brickai.studios.deck_builder", "build_deck", kwargs)
+
+
+def _tool_checkpoint(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    action = str(arguments.get("action", "list"))
+    task_id = arguments.get("task_id")
+
+    if action == "list":
+        items = list_checkpoints(root=effective_root)
+        return {"ok": True, "action": "list", "count": len(items), "checkpoints": items}
+
+    if not isinstance(task_id, str) or not task_id.strip():
+        return {
+            "ok": False,
+            "code": "MISSING_TASK_ID",
+            "message": f"task_id is required when action={action!r}.",
+        }
+
+    if action == "load":
+        rec = load_checkpoint(task_id, root=effective_root)
+        return {"ok": True, "action": "load", "found": rec is not None, "checkpoint": rec}
+
+    if action == "save":
+        raw_data = arguments.get("data")
+        if raw_data is None:
+            raw_data = {
+                key: arguments[key]
+                for key in (
+                    "spec_approved",
+                    "spec_summary",
+                    "phase",
+                    "agent",
+                    "status",
+                    "next_steps",
+                    "artifacts",
+                )
+                if key in arguments
+            }
+        rec = save_checkpoint(task_id, raw_data, root=effective_root)
+        return {"ok": True, "action": "save", "checkpoint": rec}
+
+    return {
+        "ok": False,
+        "code": "INVALID_ACTION",
+        "message": f"Unsupported checkpoint action {action!r}; expected 'save', 'load', or 'list'.",
+    }
+
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "brickai_detect_stack",
+        "description": "Scan workspace for languages, frameworks, infrastructure, and recommended Domain Packs.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "root": {"type": "string", "description": "Workspace root directory path."},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_get_symbol_map",
+        "description": "Build a prioritized, token-budgeted AST symbol map across workspace files.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "root": {"type": "string", "description": "Workspace root directory path."},
+                "max_tokens": {"type": "integer", "minimum": 1, "default": 4000},
+                "target_files": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional subset of files to inspect.",
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_scaffold",
+        "description": "List or render deterministic project/component scaffolds with automatic formatting.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["run", "list"], "default": "run"},
+                "template_id": {"type": "string", "description": "Scaffold template ID."},
+                "config": {"type": "object", "description": "Template configuration variables."},
+                "out_dir": {"type": "string", "default": "."},
+                "dry_run": {"type": "boolean", "default": False},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_patch",
+        "description": "Apply surgical SEARCH/REPLACE edits, bounded (<80 line) writes, or AST codemods.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "file_path": {"type": "string", "description": "Target file path inside workspace."},
+                "mode": {
+                    "type": "string",
+                    "enum": ["search_replace", "ast_codemod"],
+                    "default": "search_replace",
+                },
+                "edits": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                },
+                "full_content": {"type": "string"},
+                "force_full_rewrite": {"type": "boolean", "default": False},
+                "dry_run": {"type": "boolean", "default": False},
+                "run_autofix": {"type": "boolean", "default": True},
+                "old_symbol": {"type": "string"},
+                "new_symbol": {"type": "string"},
+                "root": {"type": "string"},
+            },
+            "required": ["file_path"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_search_official_docs",
+        "description": "Search reviewed official documentation and public metadata with SQLite TTL caching.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task": {"type": "string", "description": "Documentation lookup task or query."},
+                "query": {"type": "string", "description": "Alias for task."},
+                "offline": {"type": "boolean", "default": False},
+                "quote": {"type": "string"},
+                "installed_version": {"type": "string"},
+                "detect_tool_version": {"type": "string", "enum": ["opencode"]},
+                "provider": {"type": "string", "enum": ["auto", "github", "crossref"], "default": "auto"},
+                "use_cache": {"type": "boolean", "default": True},
+                "cache_ttl_days": {"type": "number", "default": 7},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_verify_claim",
+        "description": "Verify quotes, version claims, and evidence ledgers against retrieved primary sources.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "claim": {"type": "string"},
+                "quote": {"type": "string"},
+                "task": {"type": "string"},
+                "installed_version": {"type": "string"},
+                "local_file": {"type": "string", "description": "Local HTML/PDF primary source path."},
+                "records": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": "Evidence ledger records [{topic, claim, url, verified_at}].",
+                },
+                "require_independent": {"type": "integer", "minimum": 1, "default": 2},
+                "max_age_days": {"type": "integer", "minimum": 0},
+                "max_chars": {"type": "integer", "minimum": 1, "maximum": 20000, "default": 20000},
+                "offline": {"type": "boolean", "default": False},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_route_model",
+        "description": "Recommend an Architect + Editor (+ optional Vision Critic) cascading model pair.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task": {"type": "string"},
+                "agent": {"type": "string", "enum": list(AGENTS), "default": "codex"},
+                "profiles_path": {"type": "string"},
+                "files": {"type": "integer", "minimum": 0},
+                "requires_vision": {"type": "boolean", "default": False},
+                "offline": {"type": "boolean", "default": False},
+                "allow_network": {"type": "boolean", "default": False},
+                "installed_models": {"type": "array", "items": {"type": "string"}},
+                "root": {"type": "string"},
+            },
+            "required": ["task"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_memory_query",
+        "description": "Query, record, or prune secret-redacted SQLite FTS5 local memory entries.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["query", "record", "prune"], "default": "query"},
+                "query": {"type": "string"},
+                "kind": {"type": "string", "enum": sorted(VALID_KINDS)},
+                "limit": {"type": "integer", "minimum": 1, "default": 5},
+                "include_expired": {"type": "boolean", "default": False},
+                "title": {"type": "string"},
+                "content": {"type": "string"},
+                "scope": {"type": "string", "default": "global"},
+                "tags": {
+                    "oneOf": [
+                        {"type": "string"},
+                        {"type": "array", "items": {"type": "string"}},
+                    ]
+                },
+                "source_url": {"type": "string"},
+                "ttl_days": {"type": "number"},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_audit_security",
+        "description": "Run read-only security audit (external toolchain + built-in AST/regex fallback).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "default": "."},
+                "offline": {"type": "boolean", "default": True},
+                "history": {"type": "boolean", "default": False},
+                "osv_db": {"type": "string"},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_verify_web_ui",
+        "description": "Run Playwright web UI visual & layout audit via brickai.studios.web_auditor when available.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string"},
+                "path": {"type": "string"},
+                "out_dir": {"type": "string"},
+                "viewports": {"type": "array", "items": {"type": "string"}},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": True,
+        },
+    },
+    {
+        "name": "brickai_build_presentation",
+        "description": "Build and verify Slidev/Reveal/Marp presentation decks via brickai.studios.deck_builder when available.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "manifest_path": {"type": "string"},
+                "out_dir": {"type": "string"},
+                "engine": {"type": "string", "enum": ["slidev", "reveal", "marp"]},
+                "verify": {"type": "boolean", "default": False},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": True,
+        },
+    },
+    {
+        "name": "brickai_checkpoint",
+        "description": "Save, load, or list atomic secret-redacted task checkpoints under .brickai/checkpoints.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["save", "load", "list"], "default": "list"},
+                "task_id": {"type": "string"},
+                "data": {"type": "object"},
+                "spec_approved": {"type": "boolean"},
+                "spec_summary": {"type": "string"},
+                "phase": {"type": "string"},
+                "agent": {"type": "string"},
+                "status": {"type": "string", "enum": ["in_progress", "blocked", "completed"]},
+                "next_steps": {"type": "array", "items": {"type": "string"}},
+                "artifacts": {"type": "array", "items": {"type": "string"}},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+]
+
+_TOOL_HANDLERS: dict[str, Callable[[dict[str, Any], Path | None], dict[str, Any]]] = {
+    "brickai_detect_stack": _tool_detect_stack,
+    "brickai_get_symbol_map": _tool_get_symbol_map,
+    "brickai_scaffold": _tool_scaffold,
+    "brickai_patch": _tool_patch,
+    "brickai_search_official_docs": _tool_search_official_docs,
+    "brickai_verify_claim": _tool_verify_claim,
+    "brickai_route_model": _tool_route_model,
+    "brickai_memory_query": lambda args, r: _tool_memory(args, r),
+    "brickai_memory_record": lambda args, r: _tool_memory(args, r, forced_action="record"),
+    "brickai_audit_security": _tool_audit_security,
+    "brickai_verify_web_ui": _tool_verify_web_ui,
+    "brickai_build_presentation": _tool_build_presentation,
+    "brickai_checkpoint": _tool_checkpoint,
+}
+
+
+def _jsonrpc_error(req_id: Any, code: int, message: str, data: Any = None) -> dict[str, Any]:
+    error: dict[str, Any] = {"code": code, "message": message}
+    if data is not None:
+        error["data"] = data
+    return {"jsonrpc": "2.0", "id": req_id, "error": error}
+
+
+def handle_request(request: dict[str, Any], root: Path | None = None) -> dict[str, Any] | None:
+    """Handle one parsed JSON-RPC 2.0 MCP request; return None for notifications."""
+    if not isinstance(request, dict):
+        return _jsonrpc_error(None, -32600, "Invalid Request: expected JSON object")
+
+    req_id = request.get("id")
+    is_notification = "id" not in request
+
+    if request.get("jsonrpc", "2.0") != "2.0":
+        return None if is_notification else _jsonrpc_error(req_id, -32600, "Invalid Request: jsonrpc must be '2.0'")
+
+    method = request.get("method")
+    if not isinstance(method, str) or not method:
+        return None if is_notification else _jsonrpc_error(req_id, -32600, "Invalid Request: missing method")
+
+    params = request.get("params")
+    if params is None:
+        params = {}
+    elif not isinstance(params, dict):
+        return None if is_notification else _jsonrpc_error(req_id, -32602, "Invalid params: expected object")
+
+    if method == "notifications/initialized" or method.startswith("notifications/"):
+        if is_notification:
+            return None
+        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+
+    if is_notification:
+        return None
+
+    if method == "initialize":
+        client_ver = params.get("protocolVersion")
+        protocol_version = (
+            client_ver if client_ver in SUPPORTED_PROTOCOL_VERSIONS else DEFAULT_PROTOCOL_VERSION
+        )
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": protocol_version,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": "brickai", "version": __version__},
+            },
+        }
+
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+
+    if method == "tools/list":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
+
+    if method == "tools/call":
+        tool_name = params.get("name")
+        if not isinstance(tool_name, str) or tool_name not in _TOOL_HANDLERS:
+            return _jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name!r}")
+        arguments = params.get("arguments")
+        if arguments is None:
+            arguments = {}
+        elif not isinstance(arguments, dict):
+            return _jsonrpc_error(req_id, -32602, "Invalid params: tool arguments must be an object")
+
+        handler = _TOOL_HANDLERS[tool_name]
+        try:
+            payload = handler(arguments, root)
+        except PolicyViolation as exc:
+            payload = {
+                "ok": False,
+                "code": exc.code,
+                "message": exc.message,
+                "remediation": exc.remediation,
+            }
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError, OSError) as exc:
+            payload = {
+                "ok": False,
+                "code": "TOOL_ERROR",
+                "message": str(exc),
+            }
+
+        is_error = not bool(payload.get("ok", True))
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": json.dumps(payload, ensure_ascii=False, indent=2),
+                    }
+                ],
+                "isError": is_error,
+            },
+        }
+
+    return _jsonrpc_error(req_id, -32601, f"Method not found: {method!r}")
+
+
+def _read_exact(stream: BinaryIO, length: int) -> bytes | None:
+    chunks: list[bytes] = []
+    remaining = length
+    while remaining > 0:
+        chunk = stream.read(remaining)
+        if not chunk:
+            return None
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
+def _read_message(in_stream: BinaryIO) -> tuple[bytes, str] | None:
+    """Read one JSON-RPC message in either newline-delimited or Content-Length framing."""
+    while True:
+        line = in_stream.readline()
+        if not line:
+            return None
+        stripped = line.strip()
+        if not stripped:
+            continue
+
+        lower = stripped.lower()
+        if lower.startswith((b"content-length:", b"content-type:")):
+            headers: dict[str, str] = {}
+            first_key, _, first_val = stripped.decode("ascii", errors="replace").partition(":")
+            headers[first_key.strip().lower()] = first_val.strip()
+            while True:
+                hdr_line = in_stream.readline()
+                if not hdr_line or hdr_line.strip() == b"":
+                    break
+                key, _, val = hdr_line.decode("ascii", errors="replace").partition(":")
+                headers[key.strip().lower()] = val.strip()
+
+            raw_len = headers.get("content-length")
+            if raw_len is None:
+                return b"", "content-length"
+            try:
+                length = int(raw_len)
+            except ValueError:
+                return b"", "content-length"
+            if length < 0:
+                return b"", "content-length"
+            body = _read_exact(in_stream, length)
+            if body is None:
+                return None
+            return body, "content-length"
+
+        return stripped, "ndjson"
+
+
+def _write_message(out_stream: BinaryIO, payload: Any, framing: str) -> None:
+    encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    if framing == "content-length":
+        header = f"Content-Length: {len(encoded)}\r\n\r\n".encode("ascii")
+        out_stream.write(header + encoded)
+    else:
+        out_stream.write(encoded + b"\n")
+    out_stream.flush()
+
+
+def serve_stdio(
+    root: Path | None = None,
+    *,
+    stdin: BinaryIO | None = None,
+    stdout: BinaryIO | None = None,
+) -> int:
+    """Serve JSON-RPC 2.0 MCP requests over stdio until EOF."""
+    in_stream = stdin if stdin is not None else sys.stdin.buffer
+    out_stream = stdout if stdout is not None else sys.stdout.buffer
+
+    while True:
+        frame = _read_message(in_stream)
+        if frame is None:
+            break
+        raw_bytes, framing = frame
+        try:
+            decoded = json.loads(raw_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            _write_message(
+                out_stream,
+                _jsonrpc_error(None, -32700, f"Parse error: {exc}"),
+                framing,
+            )
+            continue
+
+        with contextlib.redirect_stdout(sys.stderr):
+            if isinstance(decoded, list):
+                if not decoded:
+                    _write_message(
+                        out_stream,
+                        _jsonrpc_error(None, -32600, "Invalid Request: empty batch"),
+                        framing,
+                    )
+                    continue
+                responses = [
+                    resp
+                    for item in decoded
+                    if (resp := handle_request(item, root=root)) is not None
+                ]
+                if responses:
+                    _write_message(out_stream, responses, framing)
+            else:
+                response = handle_request(decoded, root=root)
+                if response is not None:
+                    _write_message(out_stream, response, framing)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(serve_stdio())

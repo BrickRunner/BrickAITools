@@ -1,0 +1,17 @@
+"""Unit tests for {name_pascal} service."""
+
+from __future__ import annotations
+
+from .schemas import {name_pascal}Create
+from .service import {name_pascal}Service
+
+
+def test_{name_snake}_service_crud() -> None:
+    """Verify create, list, and get operations."""
+    service = {name_pascal}Service()
+    created = service.create_item({name_pascal}Create(title="Sample {name_pascal}"))
+    assert created.id
+    assert len(service.list_items()) == 1
+    fetched = service.get_item(created.id)
+    assert fetched is not None
+    assert fetched.title == "Sample {name_pascal}"

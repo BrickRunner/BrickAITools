@@ -1,0 +1,32 @@
+"""FastAPI router for {name_pascal} service."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException
+
+from .schemas import {name_pascal}Create, {name_pascal}Read
+from .service import {name_pascal}Service
+
+router = APIRouter(prefix="{route_prefix}", tags=["{name_snake}"])
+_service = {name_pascal}Service()
+
+
+@router.get("/", response_model=list[{name_pascal}Read])
+def list_{name_snake}() -> list[{name_pascal}Read]:
+    """List all {name_snake} items."""
+    return _service.list_items()
+
+
+@router.post("/", response_model={name_pascal}Read, status_code=201)
+def create_{name_snake}(payload: {name_pascal}Create) -> {name_pascal}Read:
+    """Create a new {name_snake} item."""
+    return _service.create_item(payload)
+
+
+@router.get("/{{item_id}}", response_model={name_pascal}Read)
+def get_{name_snake}(item_id: str) -> {name_pascal}Read:
+    """Fetch a single {name_snake} item by id."""
+    item = _service.get_item(item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="{name_pascal} not found")
+    return item

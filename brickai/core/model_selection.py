@@ -165,3 +165,87 @@ def launch_argv(task, selection):
     if agent == "claude":
         return ["claude", "-p", "--model", model, task]
     return ["gemini", "-m", model, "-p", task]
+
+
+DEFAULT_CASCADING_TIERS = {
+    "codex": {"architect": "o3 / gpt-5 (deep)", "editor": "gpt-4.1-mini / fast", "vision": "gpt-4o (vision)"},
+    "claude": {"architect": "claude-opus / sonnet (deep)", "editor": "claude-haiku (fast)", "vision": "claude-sonnet (vision)"},
+    "gemini": {"architect": "gemini-pro (deep)", "editor": "gemini-flash (fast)", "vision": "gemini-pro-vision"},
+    "opencode": {"architect": "local/reasoning (deep)", "editor": "local/fast (fast)", "vision": None},
+}
+
+
+def route_cascading_models(
+    task,
+    agent="codex",
+    profiles=None,
+    *,
+    files=None,
+    requires_vision=False,
+    offline=False,
+    allow_network=False,
+    installed_models=None,
+):
+    """Recommend an Architect + Editor (+ optional Vision Critic) cascading pair (ADR-0015)."""
+    if agent not in AGENTS:
+        raise ValueError("unsupported agent")
+    complexity = assess_complexity(task, files=files)
+    architect_tier = "deep" if complexity["tier"] == "deep" else "balanced"
+    editor_tier = "fast"
+
+    architect_choice = None
+    editor_choice = None
+    if profiles:
+        arch_sel = select_model(
+            f"architecture planning: {task}" if architect_tier == "deep" else task,
+            agent,
+            profiles,
+            offline=offline,
+            allow_network=allow_network,
+            files=files,
+            installed_models=installed_models,
+        )
+        edit_sel = select_model(
+            f"typo format {task}",
+            agent,
+            profiles,
+            offline=offline,
+            allow_network=allow_network,
+            files=1,
+            installed_models=installed_models,
+        )
+        architect_choice = arch_sel.get("model")
+        editor_choice = edit_sel.get("model")
+
+    defaults = DEFAULT_CASCADING_TIERS[agent]
+    return {
+        "agent": agent,
+        "complexity": complexity,
+        "cascading_mode": "architect+editor",
+        "architect_model": {
+            "role": "architect",
+            "tier": architect_tier,
+            "model": architect_choice or defaults["architect"],
+            "source": "profile" if architect_choice else "tier_default",
+            "responsibility": "AST map analysis, Spec-Gate contract, architectural decisions",
+        },
+        "editor_model": {
+            "role": "editor",
+            "tier": editor_tier,
+            "model": editor_choice or defaults["editor"],
+            "source": "profile" if editor_choice else "tier_default",
+            "responsibility": "Compact JSON manifest updates and brickai_patch SEARCH/REPLACE edits",
+        },
+        "vision_critic_model": (
+            {
+                "role": "vision_critic",
+                "tier": "multimodal",
+                "model": defaults["vision"],
+                "source": "tier_default",
+                "responsibility": "Playwright desktop/mobile/slide PNG visual polish audit",
+            }
+            if requires_vision
+            else None
+        ),
+    }
+

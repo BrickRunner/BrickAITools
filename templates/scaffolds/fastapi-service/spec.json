@@ -1,0 +1,27 @@
+{
+  "id": "fastapi-service",
+  "description": "FastAPI router, Pydantic schemas, service layer, and pytest suite.",
+  "required_keys": ["name"],
+  "optional_keys": {
+    "prefix": "",
+    "description": "Generated FastAPI service"
+  },
+  "files": [
+    {
+      "template": "router.py.tmpl",
+      "output": "router.py"
+    },
+    {
+      "template": "schemas.py.tmpl",
+      "output": "schemas.py"
+    },
+    {
+      "template": "service.py.tmpl",
+      "output": "service.py"
+    },
+    {
+      "template": "test_service.py.tmpl",
+      "output": "test_{name_snake}.py"
+    }
+  ]
+}

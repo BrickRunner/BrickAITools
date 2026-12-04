@@ -1,0 +1,14 @@
+{
+  "id": "github-ci",
+  "description": "GitHub Actions CI workflow running pytest, ruff, and brickai audit.",
+  "required_keys": ["name"],
+  "optional_keys": {
+    "python_version": "3.11"
+  },
+  "files": [
+    {
+      "template": "ci.yml.tmpl",
+      "output": ".github/workflows/ci.yml"
+    }
+  ]
+}

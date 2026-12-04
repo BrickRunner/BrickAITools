@@ -1,0 +1,15 @@
+{
+  "id": "react-motion-section",
+  "description": "React section component using Tailwind CSS, Motion, and useReducedMotion.",
+  "required_keys": ["name"],
+  "optional_keys": {
+    "title": "",
+    "subtitle": "Built for clarity and responsive motion."
+  },
+  "files": [
+    {
+      "template": "Section.tsx.tmpl",
+      "output": "{name_pascal}Section.tsx"
+    }
+  ]
+}

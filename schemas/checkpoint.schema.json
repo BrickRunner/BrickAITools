@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrickAITools task checkpoint",
+  "type": "object",
+  "required": [
+    "task_id",
+    "spec_approved",
+    "spec_summary",
+    "phase",
+    "agent",
+    "status",
+    "next_steps",
+    "artifacts",
+    "updated_at"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "spec_approved": {
+      "type": "boolean",
+      "default": false
+    },
+    "spec_summary": {
+      "type": "string"
+    },
+    "phase": {
+      "type": "string"
+    },
+    "agent": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["in_progress", "blocked", "completed"]
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}
