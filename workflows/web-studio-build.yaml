@@ -1,0 +1,31 @@
+name: web-studio-build
+version: "2.0"
+description: Config-driven motion and 3D web studio pipeline with site.manifest.json authoring, build, Playwright/static gate, and parallel design and performance review.
+stages:
+  - id: spec_gate
+    blocking: true
+    requires_approval: true
+    skill: requirements
+    role: architect
+    tool: brickai_checkpoint
+  - id: manifest_authoring
+    requires: [spec_gate]
+    skill: frontend-motion-3d
+    manifest: site.manifest.json
+    tool: brickai_scaffold
+  - id: web_build
+    requires: [manifest_authoring]
+    skill: frontend-motion-3d
+    tool: brickai_web_build
+  - id: web_verify
+    requires: [web_build]
+    skill: qa-automation
+    tool: brickai_verify_web_ui
+    gates: [playwright_static_gate]
+  - id: parallel_review
+    requires: [web_verify]
+    mode: parallel
+    reviewers:
+      - agents/design-critic.md
+      - agents/performance-reviewer.md
+    aggregation: dedupe_severity_desc

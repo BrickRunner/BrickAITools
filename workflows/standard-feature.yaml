@@ -1,0 +1,34 @@
+name: standard-feature
+version: "2.0"
+description: Standard feature delivery pipeline with mandatory Spec-Gate, deterministic scaffold, surgical implementation, autofix, verification, and parallel review.
+stages:
+  - id: spec_gate
+    blocking: true
+    requires_approval: true
+    skill: requirements
+    role: architect
+    tool: brickai_checkpoint
+  - id: scaffold
+    requires: [spec_gate]
+    skill: architecture-design
+    tool: brickai_scaffold
+  - id: implement
+    requires: [spec_gate]
+    skill: controlled-implementation
+    role: editor
+    tool: brickai_patch
+  - id: autofix
+    requires: [implement]
+    tool: brickai_autofix
+    gates: [autofix]
+  - id: verify
+    requires: [autofix]
+    skill: verification
+    gates: [pytest]
+  - id: parallel_review
+    requires: [verify]
+    mode: parallel
+    reviewers:
+      - agents/reviewer.md
+      - agents/architecture-reviewer.md
+    aggregation: dedupe_severity_desc

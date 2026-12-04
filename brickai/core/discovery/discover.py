@@ -82,6 +82,82 @@ def rank_intent(query, resources, domain=None, kind=None):
     return sorted(results, key=lambda pair: (-pair[0], pair[1]["id"]))
 
 
+def detect_project_stack(root):
+    """Detect languages, frameworks, infra, and recommended v2 domain packs for a workspace."""
+    workspace = Path(root).resolve()
+    languages = set()
+    frameworks = set()
+    infra = set()
+    packs = set()
+
+    if (workspace / "pyproject.toml").is_file() or (workspace / "requirements.txt").is_file() or any(workspace.glob("*.py")):
+        languages.add("python")
+    if (workspace / "package.json").is_file():
+        languages.add("javascript/typescript")
+        try:
+            pkg = json.loads((workspace / "package.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pkg = {}
+        deps = {}
+        for section in ("dependencies", "devDependencies", "peerDependencies"):
+            if isinstance(pkg.get(section), dict):
+                deps.update(pkg[section])
+        for fw in ("react", "next", "three", "@react-three/fiber", "gsap", "lenis", "framer-motion", "motion"):
+            if fw in deps:
+                frameworks.add(fw)
+        if any(fw in deps for fw in ("react", "next", "three", "@react-three/fiber", "gsap", "lenis", "framer-motion", "motion")):
+            packs.add("frontend-motion-3d")
+        if any(pres in deps for pres in ("@slidev/cli", "reveal.js", "@marp-team/marp-cli")):
+            frameworks.add("presentations")
+            packs.add("presentation-studio")
+        if "playwright" in deps or "@playwright/test" in deps:
+            frameworks.add("playwright")
+            packs.add("qa-automation")
+
+    if (workspace / "go.mod").is_file():
+        languages.add("go")
+        packs.add("backend-distributed")
+    if (workspace / "Cargo.toml").is_file():
+        languages.add("rust")
+        packs.add("backend-distributed")
+
+    for py_marker in ("pyproject.toml", "requirements.txt"):
+        p = workspace / py_marker
+        if p.is_file():
+            txt = p.read_text(encoding="utf-8", errors="ignore").lower()
+            for fw in ("fastapi", "django", "flask", "sqlalchemy", "pydantic"):
+                if fw in txt:
+                    frameworks.add(fw)
+                    packs.add("backend-distributed")
+            for data_fw in ("pandas", "numpy", "torch", "scikit-learn", "dbt", "duckdb"):
+                if data_fw in txt:
+                    frameworks.add(data_fw)
+                    packs.add("data-ai-engineering")
+            if "pytest" in txt:
+                frameworks.add("pytest")
+                packs.add("qa-automation")
+
+    if (workspace / "tests").is_dir():
+        packs.add("qa-automation")
+    if (workspace / "site.manifest.json").is_file():
+        packs.add("frontend-motion-3d")
+    if (workspace / "deck.manifest.json").is_file():
+        packs.add("presentation-studio")
+    if (workspace / "Dockerfile").is_file() or (workspace / ".github" / "workflows").is_dir() or any(workspace.glob("*.tf")):
+        infra.add("containers/ci")
+        packs.add("devops-cloud-sre")
+    if (workspace / "docs").is_dir() or (workspace / "README.md").is_file():
+        packs.add("product-docs")
+
+    return {
+        "root": str(workspace),
+        "languages": sorted(languages),
+        "frameworks": sorted(frameworks),
+        "infra": sorted(infra),
+        "recommended_packs": sorted(packs),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("query", help="task description or keywords")

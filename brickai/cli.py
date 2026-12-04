@@ -661,6 +661,7 @@ def _build_parser() -> argparse.ArgumentParser:
     wf_sub = p_wf.add_subparsers(dest="workflow_cmd", required=True)
     p_wf_run = wf_sub.add_parser("run", parents=[json_parent], help="Run a workflow YAML specification.")
     p_wf_run.add_argument("workflow_file", help="Path to workflow YAML file.")
+    p_wf_run.add_argument("--task-id", default=None, help="Optional checkpoint task_id for Spec-Gate verification.")
     p_wf_run.add_argument("--dry-run", action="store_true")
     p_wf_run.add_argument("--root", type=Path, default=None)
 
@@ -765,10 +766,20 @@ def main(argv: list[str] | None = None) -> int:
         if cmd == "workflow":
             workspace = _resolve_workspace(args.root)
             safe_wf, _ = resolve_within_root(args.workflow_file, workspace)
+            if not safe_wf.is_file() and not Path(args.workflow_file).is_absolute():
+                tk_wf, _ = resolve_within_root(args.workflow_file, repo_root())
+                if tk_wf.is_file():
+                    safe_wf = tk_wf
             return _delegate_optional_module(
                 "brickai.core.workflow_engine",
                 ("run_workflow", "execute_workflow", "main"),
-                {"workflow_path": safe_wf, "path": safe_wf, "dry_run": args.dry_run, "root": workspace},
+                {
+                    "workflow_path": safe_wf,
+                    "path": safe_wf,
+                    "task_id": args.task_id,
+                    "dry_run": args.dry_run,
+                    "root": workspace,
+                },
                 use_json,
             )
         if cmd == "checkpoint":

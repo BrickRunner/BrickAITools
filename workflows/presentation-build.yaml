@@ -1,0 +1,30 @@
+name: presentation-build
+version: "2.0"
+description: Config-driven presentation studio pipeline with deck.manifest.json authoring, multi-engine build, Anti-Word-Soup and DOM overflow gates, and design critic review.
+stages:
+  - id: spec_gate
+    blocking: true
+    requires_approval: true
+    skill: presentation-studio
+    role: architect
+    tool: brickai_checkpoint
+  - id: manifest_authoring
+    requires: [spec_gate]
+    skill: presentation-studio
+    manifest: deck.manifest.json
+    tool: brickai_build_presentation
+  - id: deck_build
+    requires: [manifest_authoring]
+    skill: presentation-studio
+    tool: brickai_build_presentation
+  - id: deck_verify
+    requires: [deck_build]
+    skill: presentation-studio
+    tool: brickai_build_presentation
+    gates: [anti_word_soup, dom_overflow]
+  - id: parallel_review
+    requires: [deck_verify]
+    mode: parallel
+    reviewers:
+      - agents/design-critic.md
+    aggregation: dedupe_severity_desc

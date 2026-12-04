@@ -1,0 +1,31 @@
+name: high-risk-change
+version: "2.0"
+description: High-risk change pipeline for auth, permissions, persistence, security boundaries, and critical infrastructure.
+stages:
+  - id: spec_gate
+    blocking: true
+    requires_approval: true
+    skill: requirements
+    role: architect
+    tool: brickai_checkpoint
+  - id: implement
+    requires: [spec_gate]
+    skill: controlled-implementation
+    role: editor
+    tool: brickai_patch
+  - id: autofix
+    requires: [implement]
+    tool: brickai_autofix
+    gates: [autofix]
+  - id: verify
+    requires: [autofix]
+    skill: security-review
+    gates: [pytest, brickai_audit_security]
+  - id: parallel_review
+    requires: [verify]
+    mode: parallel
+    reviewers:
+      - agents/architecture-reviewer.md
+      - agents/security-reviewer.md
+      - agents/performance-reviewer.md
+    aggregation: dedupe_severity_desc
