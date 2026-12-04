@@ -1,1 +1,0 @@
-BrickAITools_Documentation/specifications/13_TESTING_STRATEGY.md

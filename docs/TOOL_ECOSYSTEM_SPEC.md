@@ -1,1 +1,0 @@
-BrickAITools_Documentation/specifications/09_TOOL_ECOSYSTEM.md

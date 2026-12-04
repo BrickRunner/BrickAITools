@@ -1,1 +1,0 @@
-BrickAITools_Documentation/specifications/10_WORKFLOW_SPECIFICATION.md

@@ -2,6 +2,510 @@
   "schema_version": "1.0",
   "resources": [
     {
+      "id": "react-three-fiber",
+      "kind": "tool",
+      "title": "React Three Fiber 3D renderer",
+      "description": "Declarative Three.js WebGL scenes for React and Next.js web applications.",
+      "domain": "design-ux",
+      "tags": [
+        "react-three-fiber",
+        "threejs",
+        "webgl",
+        "3d",
+        "react"
+      ],
+      "path": "tools/3d/react-three-fiber.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/pmndrs/react-three-fiber",
+        "repository_url": "https://github.com/pmndrs/react-three-fiber",
+        "documentation_url": "https://github.com/pmndrs/react-three-fiber",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "declarative 3D scenes",
+          "interactive WebGL heroes"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/pmndrs/react-three-fiber"
+        ]
+      }
+    },
+    {
+      "id": "drei-postprocessing",
+      "kind": "tool",
+      "title": "Drei and Postprocessing helpers",
+      "description": "Cameras, lighting, environments, GLSL helpers, and bloom/DOF passes for R3F.",
+      "domain": "design-ux",
+      "tags": [
+        "drei",
+        "postprocessing",
+        "webgl",
+        "shaders",
+        "3d"
+      ],
+      "path": "tools/3d/drei-postprocessing.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/pmndrs/drei",
+        "repository_url": "https://github.com/pmndrs/drei",
+        "documentation_url": "https://github.com/pmndrs/drei",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "3D camera and lighting helpers",
+          "postprocessing passes"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/pmndrs/drei",
+          "https://github.com/pmndrs/postprocessing"
+        ]
+      }
+    },
+    {
+      "id": "mcp-protocol",
+      "kind": "tool",
+      "title": "Model Context Protocol",
+      "description": "Understand capabilities and permissions of optional MCP integrations.",
+      "domain": "automation",
+      "tags": [
+        "mcp",
+        "tools",
+        "integrations"
+      ],
+      "path": "tools/mcp/model-context-protocol.md",
+      "version": "1.0.0",
+      "source": "https://modelcontextprotocol.io/",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "MCP protocol; server behavior is implementation-specific",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "http-api",
+      "kind": "tool",
+      "title": "HTTP API integration",
+      "description": "Assess authentication permissions and security for a remote API.",
+      "domain": "automation",
+      "tags": [
+        "api",
+        "http",
+        "integration"
+      ],
+      "path": "tools/apis/http-api.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "filesystem-mcp-server",
+      "kind": "tool",
+      "title": "Filesystem MCP server",
+      "description": "Review an optional MCP server for scoped filesystem read and write access.",
+      "domain": "automation",
+      "tags": [
+        "mcp",
+        "filesystem",
+        "server",
+        "permissions"
+      ],
+      "path": "tools/mcp/filesystem-server.md",
+      "version": "1.0.0",
+      "source": "https://github.com/modelcontextprotocol/servers/blob/main/src/filesystem/README.md",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Documented upstream state as of 2026-11-28; verify current release before use",
+      "compatibility": "Optional integration; installation and agent support untested"
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "github-search-api",
+      "title": "GitHub public search",
+      "description": "Search public repositories without an API key, with strict rate limits.",
+      "domain": "software-engineering",
+      "tags": [
+        "github",
+        "repository",
+        "search",
+        "documentation"
+      ],
+      "path": "tools/apis/github-search.md",
+      "source": "https://docs.github.com/en/rest/search/search",
+      "license": "GitHub API terms",
+      "ecosystem": {
+        "category": "search",
+        "official_url": "https://docs.github.com/en/rest/search/search",
+        "documentation_url": "https://docs.github.com/en/rest/search/search",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "python_standard_library",
+        "required_secrets": [],
+        "required_permissions": [
+          "network_public_github"
+        ],
+        "cost_model": "free_public_api",
+        "free_limits": "10 unauthenticated search requests per minute",
+        "hidden_costs": [
+          "network traffic"
+        ],
+        "local_execution": false,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "CLI available; agent invocation unverified",
+        "health_status": "available",
+        "alternatives": [
+          "official documentation",
+          "local cache"
+        ],
+        "integration_status": "available",
+        "use_cases": [
+          "find public repositories",
+          "discover official source"
+        ],
+        "limitations": [
+          "public data only",
+          "rate limits",
+          "results require verification"
+        ],
+        "evidence_urls": [
+          "https://docs.github.com/en/rest/search/search",
+          "https://docs.github.com/en/billing/get-started/how-billing-works"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "No self-hosting required",
+        "storage_cost": "Optional local cache only",
+        "traffic_cost": "Internet traffic from public request",
+        "resource_type": "api"
+      }
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "crossref-rest-api",
+      "title": "Crossref public metadata",
+      "description": "Find scientific publication metadata without registration or a paid API.",
+      "domain": "research",
+      "tags": [
+        "scientific",
+        "research",
+        "papers",
+        "doi",
+        "sources"
+      ],
+      "path": "tools/apis/crossref-rest.md",
+      "source": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication",
+      "license": "Crossref metadata terms",
+      "ecosystem": {
+        "category": "research",
+        "official_url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication",
+        "documentation_url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "python_standard_library",
+        "required_secrets": [],
+        "required_permissions": [
+          "network_crossref"
+        ],
+        "cost_model": "free_public_api",
+        "free_limits": "Public rate limits returned in headers; no SLA",
+        "hidden_costs": [
+          "network traffic"
+        ],
+        "local_execution": false,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "CLI available; agent invocation unverified",
+        "health_status": "available",
+        "alternatives": [
+          "official publisher site",
+          "local bibliography"
+        ],
+        "integration_status": "available",
+        "use_cases": [
+          "find DOI",
+          "find publication metadata"
+        ],
+        "limitations": [
+          "metadata is not full text",
+          "publisher verification required"
+        ],
+        "evidence_urls": [
+          "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "No self-hosting required",
+        "storage_cost": "Optional local cache only",
+        "traffic_cost": "Internet traffic from public request",
+        "resource_type": "api"
+      }
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "playwright-mcp",
+      "title": "Playwright MCP pilot",
+      "description": "Optional browser automation server with pinned local stdio configuration.",
+      "domain": "software-engineering",
+      "tags": [
+        "mcp",
+        "browser",
+        "testing",
+        "ui"
+      ],
+      "path": "tools/mcp/playwright-mcp.md",
+      "source": "https://github.com/microsoft/playwright-mcp",
+      "license": "Apache-2.0",
+      "ecosystem": {
+        "category": "mcp",
+        "official_url": "https://github.com/microsoft/playwright-mcp",
+        "repository_url": "https://github.com/microsoft/playwright-mcp",
+        "documentation_url": "https://github.com/microsoft/playwright-mcp",
+        "supported_agents": [],
+        "installation_method": "manual_pinned_npm",
+        "required_secrets": [],
+        "required_permissions": [
+          "browser_navigation",
+          "network_to_test_site"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No software request limit; target sites set own limits",
+        "hidden_costs": [
+          "browser download",
+          "CPU",
+          "storage",
+          "network traffic"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "unmeasured",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "client protocol not yet verified",
+        "health_status": "unknown",
+        "alternatives": [
+          "plain Playwright"
+        ],
+        "integration_status": "pilot",
+        "use_cases": [
+          "browser scenario testing"
+        ],
+        "limitations": [
+          "requires Node >=20 and browser",
+          "must restrict navigation and permissions"
+        ],
+        "evidence_urls": [
+          "https://github.com/microsoft/playwright-mcp/blob/main/package.json",
+          "https://github.com/microsoft/playwright-mcp/blob/main/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Local documents/browser files",
+        "traffic_cost": "None for local files; browser target may use network",
+        "resource_type": "mcp"
+      }
+    },
+    {
+      "id": "rest-api-implementation",
+      "kind": "skill",
+      "title": "REST API implementation",
+      "description": "Design and implement a REST API endpoint with contract and request tests.",
+      "domain": "software-engineering",
+      "tags": [
+        "rest",
+        "api",
+        "endpoint",
+        "implementation",
+        "idempotency",
+        "validation",
+        "pagination"
+      ],
+      "path": ".agents/skills/rest-api-implementation/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [
+        "change-verification"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
       "id": "evidence-research",
       "kind": "skill",
       "title": "Evidence research",
@@ -253,34 +757,6 @@
       "compatibility": "Markdown resource; agent-specific discovery is documented separately"
     },
     {
-      "id": "security-review",
-      "kind": "skill",
-      "title": "Security review",
-      "description": "Inspect trust boundaries, permissions, secrets, and injection risks.",
-      "domain": "cybersecurity",
-      "tags": [
-        "security",
-        "audit",
-        "secrets",
-        "permissions",
-        "subprocess",
-        "third-party",
-        "configuration"
-      ],
-      "path": ".agents/skills/security-review/SKILL.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
       "id": "documentation-sync",
       "kind": "skill",
       "title": "Documentation sync",
@@ -328,80 +804,6 @@
       "compatibility": "Markdown resource; agent-specific discovery is documented separately"
     },
     {
-      "id": "sql-query-review",
-      "kind": "knowledge",
-      "title": "SQL query review",
-      "description": "Inspect query plans and measure SQL performance while preserving semantics.",
-      "domain": "data-engineering",
-      "tags": [
-        "sql",
-        "optimization",
-        "query",
-        "database"
-      ],
-      "path": "knowledge/sql-query-review.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "Relational databases; plan syntax and behavior depend on engine/version",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "local-rag-checklist",
-      "kind": "knowledge",
-      "title": "Local RAG checklist",
-      "description": "Design and evaluate an offline retrieval augmented generation pipeline.",
-      "domain": "ai-ml",
-      "tags": [
-        "rag",
-        "retrieval",
-        "local",
-        "ai"
-      ],
-      "path": "knowledge/local-rag-checklist.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "security-audit-checklist",
-      "kind": "knowledge",
-      "title": "Security audit checklist",
-      "description": "Trace data and permissions through a security review.",
-      "domain": "cybersecurity",
-      "tags": [
-        "security",
-        "audit",
-        "permissions"
-      ],
-      "path": "knowledge/security-audit-checklist.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
       "id": "research-evidence",
       "kind": "knowledge",
       "title": "Research evidence ledger",
@@ -413,86 +815,6 @@
         "literature"
       ],
       "path": "knowledge/research-evidence.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "trading-analysis",
-      "kind": "knowledge",
-      "title": "Trading strategy analysis",
-      "description": "Evaluate a trading strategy with bias and transaction costs in view.",
-      "domain": "quantitative-finance",
-      "tags": [
-        "trading",
-        "strategy",
-        "finance"
-      ],
-      "path": "domains/quantitative-finance/trading-analysis.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "cad-workflow",
-      "kind": "knowledge",
-      "title": "CAD workflow design",
-      "description": "Define units tolerances constraints and validation for a CAD design.",
-      "domain": "design-cad",
-      "tags": [
-        "cad",
-        "design",
-        "engineering",
-        "cnc",
-        "bracket",
-        "machining"
-      ],
-      "path": "domains/design-cad/cad-workflow.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "statistical-model",
-      "kind": "knowledge",
-      "title": "Statistical model development",
-      "description": "Develop and evaluate a statistical model with leakage controls.",
-      "domain": "data-science",
-      "tags": [
-        "statistics",
-        "model",
-        "research",
-        "prediction",
-        "churn",
-        "baseline",
-        "customer",
-        "temporal"
-      ],
-      "path": "domains/data-science/statistical-model.md",
       "version": "1.0.0",
       "source": "project-authored",
       "license": "MIT",
@@ -575,269 +897,6 @@
       "compatibility": "Markdown resource; agent-specific discovery is documented separately"
     },
     {
-      "id": "python-cli",
-      "kind": "tool",
-      "title": "Python CLI",
-      "description": "Run local validation and discovery scripts with Python.",
-      "domain": "software-engineering",
-      "tags": [
-        "python",
-        "cli",
-        "scripts"
-      ],
-      "path": "tools/cli/python.md",
-      "version": "1.0.0",
-      "source": "https://docs.python.org/3/",
-      "license": "MIT (catalog text; upstream terms separate)",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "Python 3.9+; verify command behavior for the installed version",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "mcp-protocol",
-      "kind": "tool",
-      "title": "Model Context Protocol",
-      "description": "Understand capabilities and permissions of optional MCP integrations.",
-      "domain": "automation",
-      "tags": [
-        "mcp",
-        "tools",
-        "integrations"
-      ],
-      "path": "tools/mcp/model-context-protocol.md",
-      "version": "1.0.0",
-      "source": "https://modelcontextprotocol.io/",
-      "license": "MIT (catalog text; upstream terms separate)",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "MCP protocol; server behavior is implementation-specific",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "http-api",
-      "kind": "tool",
-      "title": "HTTP API integration",
-      "description": "Assess authentication permissions and security for a remote API.",
-      "domain": "automation",
-      "tags": [
-        "api",
-        "http",
-        "integration"
-      ],
-      "path": "tools/apis/http-api.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT (catalog text; upstream terms separate)",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "rest-api-implementation",
-      "kind": "skill",
-      "title": "REST API implementation",
-      "description": "Design and implement a REST API endpoint with contract and request tests.",
-      "domain": "software-engineering",
-      "tags": [
-        "rest",
-        "api",
-        "endpoint",
-        "implementation",
-        "idempotency",
-        "validation",
-        "pagination"
-      ],
-      "path": ".agents/skills/rest-api-implementation/SKILL.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [
-        "change-verification"
-      ],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "sql-optimization",
-      "kind": "skill",
-      "title": "SQL optimization",
-      "description": "Diagnose a slow relational query using plans and measured results.",
-      "domain": "data-engineering",
-      "tags": [
-        "sql",
-        "query",
-        "optimization",
-        "database",
-        "explain",
-        "performance"
-      ],
-      "path": ".agents/skills/sql-optimization/SKILL.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [
-        "sql-query-review"
-      ],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "Relational databases; execution-plan details depend on engine/version",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "local-rag-pipeline",
-      "kind": "skill",
-      "title": "Local RAG pipeline",
-      "description": "Build and evaluate an offline document retrieval and answer pipeline.",
-      "domain": "ai-ml",
-      "tags": [
-        "rag",
-        "retrieval",
-        "local",
-        "pipeline",
-        "grounding"
-      ],
-      "path": ".agents/skills/local-rag-pipeline/SKILL.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [
-        "local-rag-checklist"
-      ],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "deployment-rollback",
-      "kind": "knowledge",
-      "title": "Deployment and rollback review",
-      "description": "Plan health gates and safe rollback for a service deployment.",
-      "domain": "devops-cloud",
-      "tags": [
-        "deployment",
-        "rollback",
-        "incident",
-        "devops",
-        "cloud"
-      ],
-      "path": "domains/devops-cloud/deployment-rollback.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "proof-review",
-      "kind": "knowledge",
-      "title": "Mathematical proof review",
-      "description": "Check proof assumptions transformations edge cases and gaps.",
-      "domain": "mathematics",
-      "tags": [
-        "mathematics",
-        "proof",
-        "reasoning",
-        "verification"
-      ],
-      "path": "domains/mathematics/proof-review.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "usability-review",
-      "kind": "knowledge",
-      "title": "Usability and accessibility review",
-      "description": "Review an interactive user flow with keyboard semantics and error recovery.",
-      "domain": "design-ux",
-      "tags": [
-        "design",
-        "ux",
-        "accessibility",
-        "usability",
-        "interface"
-      ],
-      "path": "domains/design-ux/usability-review.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "product-experiment",
-      "kind": "knowledge",
-      "title": "Product experiment design",
-      "description": "Design a product experiment with randomization metrics and uncertainty.",
-      "domain": "business-product",
-      "tags": [
-        "business",
-        "product",
-        "experiment",
-        "metrics",
-        "ab",
-        "test"
-      ],
-      "path": "domains/business-product/product-experiment.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
       "id": "architecture-reviewer",
       "kind": "role",
       "title": "Architecture reviewer",
@@ -862,241 +921,28 @@
       "compatibility": "Markdown resource; agent-specific discovery is documented separately"
     },
     {
-      "id": "security-reviewer",
-      "kind": "role",
-      "title": "Security reviewer",
-      "description": "Review trust boundaries permissions secrets and destructive effects.",
-      "domain": "cybersecurity",
-      "tags": [
-        "security",
-        "review",
-        "audit"
-      ],
-      "path": "agents/security-reviewer.md",
-      "version": "1.0.0",
-      "source": "project-authored",
-      "license": "MIT",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
-      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
-    },
-    {
-      "id": "filesystem-mcp-server",
+      "id": "python-cli",
       "kind": "tool",
-      "title": "Filesystem MCP server",
-      "description": "Review an optional MCP server for scoped filesystem read and write access.",
-      "domain": "automation",
-      "tags": [
-        "mcp",
-        "filesystem",
-        "server",
-        "permissions"
-      ],
-      "path": "tools/mcp/filesystem-server.md",
-      "version": "1.0.0",
-      "source": "https://github.com/modelcontextprotocol/servers/blob/main/src/filesystem/README.md",
-      "license": "MIT (catalog text; upstream terms separate)",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "Documented upstream state as of 2026-11-28; verify current release before use",
-      "compatibility": "Optional integration; installation and agent support untested"
-    },
-    {
-      "id": "openai-plugin-package",
-      "kind": "tool",
-      "title": "OpenAI plugin package",
-      "description": "Understand optional plugin packaging for Skills and MCP tools.",
-      "domain": "automation",
-      "tags": [
-        "plugin",
-        "skills",
-        "mcp",
-        "packaging"
-      ],
-      "path": "tools/plugins/openai-plugin-package.md",
-      "version": "1.0.0",
-      "source": "https://developers.openai.com/plugins/concepts/plugins",
-      "license": "MIT (catalog text; upstream terms separate)",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "applicable": "Documented upstream state as of 2026-11-28; verify current release before use",
-      "compatibility": "Optional integration; installation and agent support untested"
-    },
-    {
-      "kind": "tool",
-      "version": "1.0.0",
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
-      "reviewed": "2026-11-28",
-      "verification": "reviewed",
-      "dependencies": [],
-      "applicable": "Optional task-specific tool; not required for offline core",
-      "compatibility": "Adapter/client capability must be verified separately",
-      "id": "github-search-api",
-      "title": "GitHub public search",
-      "description": "Search public repositories without an API key, with strict rate limits.",
+      "title": "Python CLI",
+      "description": "Run local validation and discovery scripts with Python.",
       "domain": "software-engineering",
       "tags": [
-        "github",
-        "repository",
-        "search",
-        "documentation"
+        "python",
+        "cli",
+        "scripts"
       ],
-      "path": "tools/apis/github-search.md",
-      "source": "https://docs.github.com/en/rest/search/search",
-      "license": "GitHub API terms",
-      "ecosystem": {
-        "category": "search",
-        "official_url": "https://docs.github.com/en/rest/search/search",
-        "documentation_url": "https://docs.github.com/en/rest/search/search",
-        "supported_agents": [
-          "codex",
-          "claude",
-          "opencode",
-          "gemini"
-        ],
-        "installation_method": "python_standard_library",
-        "required_secrets": [],
-        "required_permissions": [
-          "network_public_github"
-        ],
-        "cost_model": "free_public_api",
-        "free_limits": "10 unauthenticated search requests per minute",
-        "hidden_costs": [
-          "network traffic"
-        ],
-        "local_execution": false,
-        "internet_required": true,
-        "token_cost": "load_on_demand",
-        "security_status": "reviewed",
-        "maintenance_status": "maintained",
-        "last_verified_at": "2026-11-28",
-        "compatibility_status": "CLI available; agent invocation unverified",
-        "health_status": "available",
-        "alternatives": [
-          "official documentation",
-          "local cache"
-        ],
-        "integration_status": "available",
-        "use_cases": [
-          "find public repositories",
-          "discover official source"
-        ],
-        "limitations": [
-          "public data only",
-          "rate limits",
-          "results require verification"
-        ],
-        "evidence_urls": [
-          "https://docs.github.com/en/rest/search/search",
-          "https://docs.github.com/en/billing/get-started/how-billing-works"
-        ],
-        "api_key_required": false,
-        "registration_required": false,
-        "card_required": false,
-        "mandatory_paid_dependency": false,
-        "software_cost": "No mandatory software or API fee",
-        "inference_cost": "No inference required",
-        "self_host_cost": "No self-hosting required",
-        "storage_cost": "Optional local cache only",
-        "traffic_cost": "Internet traffic from public request",
-        "resource_type": "api"
-      }
-    },
-    {
-      "kind": "tool",
+      "path": "tools/cli/python.md",
       "version": "1.0.0",
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
+      "source": "https://docs.python.org/3/",
+      "license": "MIT (catalog text; upstream terms separate)",
       "reviewed": "2026-11-28",
       "verification": "reviewed",
       "dependencies": [],
-      "applicable": "Optional task-specific tool; not required for offline core",
-      "compatibility": "Adapter/client capability must be verified separately",
-      "id": "crossref-rest-api",
-      "title": "Crossref public metadata",
-      "description": "Find scientific publication metadata without registration or a paid API.",
-      "domain": "research",
-      "tags": [
-        "scientific",
-        "research",
-        "papers",
-        "doi",
-        "sources"
-      ],
-      "path": "tools/apis/crossref-rest.md",
-      "source": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication",
-      "license": "Crossref metadata terms",
-      "ecosystem": {
-        "category": "research",
-        "official_url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication",
-        "documentation_url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api",
-        "supported_agents": [
-          "codex",
-          "claude",
-          "opencode",
-          "gemini"
-        ],
-        "installation_method": "python_standard_library",
-        "required_secrets": [],
-        "required_permissions": [
-          "network_crossref"
-        ],
-        "cost_model": "free_public_api",
-        "free_limits": "Public rate limits returned in headers; no SLA",
-        "hidden_costs": [
-          "network traffic"
-        ],
-        "local_execution": false,
-        "internet_required": true,
-        "token_cost": "load_on_demand",
-        "security_status": "reviewed",
-        "maintenance_status": "maintained",
-        "last_verified_at": "2026-11-28",
-        "compatibility_status": "CLI available; agent invocation unverified",
-        "health_status": "available",
-        "alternatives": [
-          "official publisher site",
-          "local bibliography"
-        ],
-        "integration_status": "available",
-        "use_cases": [
-          "find DOI",
-          "find publication metadata"
-        ],
-        "limitations": [
-          "metadata is not full text",
-          "publisher verification required"
-        ],
-        "evidence_urls": [
-          "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication"
-        ],
-        "api_key_required": false,
-        "registration_required": false,
-        "card_required": false,
-        "mandatory_paid_dependency": false,
-        "software_cost": "No mandatory software or API fee",
-        "inference_cost": "No inference required",
-        "self_host_cost": "No self-hosting required",
-        "storage_cost": "Optional local cache only",
-        "traffic_cost": "Internet traffic from public request",
-        "resource_type": "api"
-      }
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Python 3.9+; verify command behavior for the installed version",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
     },
     {
       "kind": "tool",
@@ -1180,83 +1026,1085 @@
       }
     },
     {
+      "id": "openai-plugin-package",
       "kind": "tool",
+      "title": "OpenAI plugin package",
+      "description": "Understand optional plugin packaging for Skills and MCP tools.",
+      "domain": "automation",
+      "tags": [
+        "plugin",
+        "skills",
+        "mcp",
+        "packaging"
+      ],
+      "path": "tools/plugins/openai-plugin-package.md",
       "version": "1.0.0",
-      "owner": "BrickAITools maintainers",
-      "created": "2026-11-28",
-      "updated": "2026-11-28",
+      "source": "https://developers.openai.com/plugins/concepts/plugins",
+      "license": "MIT (catalog text; upstream terms separate)",
       "reviewed": "2026-11-28",
       "verification": "reviewed",
       "dependencies": [],
-      "applicable": "Optional task-specific tool; not required for offline core",
-      "compatibility": "Adapter/client capability must be verified separately",
-      "id": "playwright-mcp",
-      "title": "Playwright MCP pilot",
-      "description": "Optional browser automation server with pinned local stdio configuration.",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Documented upstream state as of 2026-11-28; verify current release before use",
+      "compatibility": "Optional integration; installation and agent support untested"
+    },
+    {
+      "id": "ast-grep",
+      "kind": "tool",
+      "title": "ast-grep structural codemod",
+      "description": "Structural AST search and deterministic multi-file codemods across source trees.",
       "domain": "software-engineering",
       "tags": [
-        "mcp",
-        "browser",
-        "testing",
-        "ui"
+        "ast-grep",
+        "ast",
+        "codemod",
+        "refactor",
+        "search"
       ],
-      "path": "tools/mcp/playwright-mcp.md",
-      "source": "https://github.com/microsoft/playwright-mcp",
-      "license": "Apache-2.0",
+      "path": "tools/cli/ast-grep.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
       "ecosystem": {
-        "category": "mcp",
-        "official_url": "https://github.com/microsoft/playwright-mcp",
-        "repository_url": "https://github.com/microsoft/playwright-mcp",
-        "documentation_url": "https://github.com/microsoft/playwright-mcp",
-        "supported_agents": [],
-        "installation_method": "manual_pinned_npm",
+        "category": "software-engineering",
+        "resource_type": "cli",
+        "official_url": "https://github.com/ast-grep/ast-grep",
+        "repository_url": "https://github.com/ast-grep/ast-grep",
+        "documentation_url": "https://github.com/ast-grep/ast-grep",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_official_release",
         "required_secrets": [],
         "required_permissions": [
-          "browser_navigation",
-          "network_to_test_site"
+          "read_local"
         ],
         "cost_model": "free_local",
-        "free_limits": "No software request limit; target sites set own limits",
-        "hidden_costs": [
-          "browser download",
-          "CPU",
-          "storage",
-          "network traffic"
-        ],
-        "local_execution": true,
-        "internet_required": false,
-        "token_cost": "unmeasured",
-        "security_status": "reviewed",
-        "maintenance_status": "maintained",
-        "last_verified_at": "2026-11-28",
-        "compatibility_status": "client protocol not yet verified",
-        "health_status": "unknown",
-        "alternatives": [
-          "plain Playwright"
-        ],
-        "integration_status": "pilot",
-        "use_cases": [
-          "browser scenario testing"
-        ],
-        "limitations": [
-          "requires Node >=20 and browser",
-          "must restrict navigation and permissions"
-        ],
-        "evidence_urls": [
-          "https://github.com/microsoft/playwright-mcp/blob/main/package.json",
-          "https://github.com/microsoft/playwright-mcp/blob/main/LICENSE"
-        ],
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
         "api_key_required": false,
         "registration_required": false,
         "card_required": false,
         "mandatory_paid_dependency": false,
-        "software_cost": "No mandatory software or API fee",
-        "inference_cost": "No inference required",
-        "self_host_cost": "Local machine CPU and memory",
-        "storage_cost": "Local documents/browser files",
-        "traffic_cost": "None for local files; browser target may use network",
-        "resource_type": "mcp"
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "structural search",
+          "AST codemods",
+          "zero-token refactoring"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/ast-grep/ast-grep"
+        ]
       }
+    },
+    {
+      "id": "ruff",
+      "kind": "tool",
+      "title": "Ruff Python linter and formatter",
+      "description": "Ultra-fast local Python linter and formatter with deterministic autofix rules.",
+      "domain": "software-engineering",
+      "tags": [
+        "ruff",
+        "python",
+        "lint",
+        "format",
+        "autofix"
+      ],
+      "path": "tools/cli/ruff.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "cli",
+        "official_url": "https://github.com/astral-sh/ruff",
+        "repository_url": "https://github.com/astral-sh/ruff",
+        "documentation_url": "https://github.com/astral-sh/ruff",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_pip_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "python linting",
+          "python formatting",
+          "deterministic autofix"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/astral-sh/ruff"
+        ]
+      }
+    },
+    {
+      "id": "biome",
+      "kind": "tool",
+      "title": "Biome JS/TS/CSS linter and formatter",
+      "description": "Fast local formatter and linter for JavaScript, TypeScript, JSON, and CSS.",
+      "domain": "software-engineering",
+      "tags": [
+        "biome",
+        "javascript",
+        "typescript",
+        "css",
+        "lint",
+        "format"
+      ],
+      "path": "tools/cli/biome.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT OR Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "cli",
+        "official_url": "https://github.com/biomejs/biome",
+        "repository_url": "https://github.com/biomejs/biome",
+        "documentation_url": "https://github.com/biomejs/biome",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "js/ts formatting",
+          "js/ts linting",
+          "css formatting"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/biomejs/biome"
+        ]
+      }
+    },
+    {
+      "id": "copier",
+      "kind": "tool",
+      "title": "Copier project scaffolder",
+      "description": "Deterministic project and module scaffolding from audited Jinja templates.",
+      "domain": "software-engineering",
+      "tags": [
+        "copier",
+        "scaffold",
+        "template",
+        "boilerplate"
+      ],
+      "path": "tools/cli/copier.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "cli",
+        "official_url": "https://github.com/copier-org/copier",
+        "repository_url": "https://github.com/copier-org/copier",
+        "documentation_url": "https://github.com/copier-org/copier",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_pip_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "project scaffolding",
+          "deterministic templates"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/copier-org/copier"
+        ]
+      }
+    },
+    {
+      "id": "openapi-typescript",
+      "kind": "tool",
+      "title": "openapi-typescript contract generator",
+      "description": "Generate static TypeScript types directly from local OpenAPI specifications.",
+      "domain": "software-engineering",
+      "tags": [
+        "openapi",
+        "typescript",
+        "codegen",
+        "schema",
+        "contracts"
+      ],
+      "path": "tools/cli/openapi-typescript.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "cli",
+        "official_url": "https://github.com/openapi-ts/openapi-typescript",
+        "repository_url": "https://github.com/openapi-ts/openapi-typescript",
+        "documentation_url": "https://github.com/openapi-ts/openapi-typescript",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "openapi codegen",
+          "typescript API types"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/openapi-ts/openapi-typescript"
+        ]
+      }
+    },
+    {
+      "id": "sql-query-review",
+      "kind": "knowledge",
+      "title": "SQL query review",
+      "description": "Inspect query plans and measure SQL performance while preserving semantics.",
+      "domain": "data-engineering",
+      "tags": [
+        "sql",
+        "optimization",
+        "query",
+        "database"
+      ],
+      "path": "knowledge/sql-query-review.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Relational databases; plan syntax and behavior depend on engine/version",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "sql-optimization",
+      "kind": "skill",
+      "title": "SQL optimization",
+      "description": "Diagnose a slow relational query using plans and measured results.",
+      "domain": "data-engineering",
+      "tags": [
+        "sql",
+        "query",
+        "optimization",
+        "database",
+        "explain",
+        "performance"
+      ],
+      "path": ".agents/skills/sql-optimization/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [
+        "sql-query-review"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Relational databases; execution-plan details depend on engine/version",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "local-rag-checklist",
+      "kind": "knowledge",
+      "title": "Local RAG checklist",
+      "description": "Design and evaluate an offline retrieval augmented generation pipeline.",
+      "domain": "ai-ml",
+      "tags": [
+        "rag",
+        "retrieval",
+        "local",
+        "ai"
+      ],
+      "path": "knowledge/local-rag-checklist.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "local-rag-pipeline",
+      "kind": "skill",
+      "title": "Local RAG pipeline",
+      "description": "Build and evaluate an offline document retrieval and answer pipeline.",
+      "domain": "ai-ml",
+      "tags": [
+        "rag",
+        "retrieval",
+        "local",
+        "pipeline",
+        "grounding"
+      ],
+      "path": ".agents/skills/local-rag-pipeline/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [
+        "local-rag-checklist"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "statistical-model",
+      "kind": "knowledge",
+      "title": "Statistical model development",
+      "description": "Develop and evaluate a statistical model with leakage controls.",
+      "domain": "data-science",
+      "tags": [
+        "statistics",
+        "model",
+        "research",
+        "prediction",
+        "churn",
+        "baseline",
+        "customer",
+        "temporal"
+      ],
+      "path": "domains/data-science/statistical-model.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "trading-analysis",
+      "kind": "knowledge",
+      "title": "Trading strategy analysis",
+      "description": "Evaluate a trading strategy with bias and transaction costs in view.",
+      "domain": "quantitative-finance",
+      "tags": [
+        "trading",
+        "strategy",
+        "finance"
+      ],
+      "path": "domains/quantitative-finance/trading-analysis.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "proof-review",
+      "kind": "knowledge",
+      "title": "Mathematical proof review",
+      "description": "Check proof assumptions transformations edge cases and gaps.",
+      "domain": "mathematics",
+      "tags": [
+        "mathematics",
+        "proof",
+        "reasoning",
+        "verification"
+      ],
+      "path": "domains/mathematics/proof-review.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "cad-workflow",
+      "kind": "knowledge",
+      "title": "CAD workflow design",
+      "description": "Define units tolerances constraints and validation for a CAD design.",
+      "domain": "design-cad",
+      "tags": [
+        "cad",
+        "design",
+        "engineering",
+        "cnc",
+        "bracket",
+        "machining"
+      ],
+      "path": "domains/design-cad/cad-workflow.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "product-experiment",
+      "kind": "knowledge",
+      "title": "Product experiment design",
+      "description": "Design a product experiment with randomization metrics and uncertainty.",
+      "domain": "business-product",
+      "tags": [
+        "business",
+        "product",
+        "experiment",
+        "metrics",
+        "ab",
+        "test"
+      ],
+      "path": "domains/business-product/product-experiment.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "deployment-rollback",
+      "kind": "knowledge",
+      "title": "Deployment and rollback review",
+      "description": "Plan health gates and safe rollback for a service deployment.",
+      "domain": "devops-cloud",
+      "tags": [
+        "deployment",
+        "rollback",
+        "incident",
+        "devops",
+        "cloud"
+      ],
+      "path": "domains/devops-cloud/deployment-rollback.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "slidev",
+      "kind": "tool",
+      "title": "Slidev Markdown presentations",
+      "description": "Markdown slides-as-code with Shiki, Mermaid, KaTeX, and Vue export to SPA/PDF/PNG.",
+      "domain": "business-product",
+      "tags": [
+        "slidev",
+        "slides",
+        "presentation",
+        "markdown",
+        "mermaid"
+      ],
+      "path": "tools/presentations/slidev.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "cli",
+        "official_url": "https://github.com/slidevjs/slidev",
+        "repository_url": "https://github.com/slidevjs/slidev",
+        "documentation_url": "https://github.com/slidevjs/slidev",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "technical slide decks",
+          "SPA and PDF export"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/slidevjs/slidev"
+        ]
+      }
+    },
+    {
+      "id": "reveal-js",
+      "kind": "tool",
+      "title": "Reveal.js HTML decks",
+      "description": "Zero-framework HTML presentation decks with auto-animate transitions and PDF export.",
+      "domain": "business-product",
+      "tags": [
+        "reveal-js",
+        "slides",
+        "presentation",
+        "html",
+        "auto-animate"
+      ],
+      "path": "tools/presentations/reveal-js.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/hakimel/reveal.js",
+        "repository_url": "https://github.com/hakimel/reveal.js",
+        "documentation_url": "https://github.com/hakimel/reveal.js",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "HTML presentations",
+          "auto-animate slide transitions"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/hakimel/reveal.js"
+        ]
+      }
+    },
+    {
+      "id": "marp",
+      "kind": "tool",
+      "title": "Marp Markdown to PPTX/PDF",
+      "description": "Markdown presentation compiler with native PowerPoint (.pptx), PDF, and HTML export.",
+      "domain": "business-product",
+      "tags": [
+        "marp",
+        "slides",
+        "presentation",
+        "pptx",
+        "markdown"
+      ],
+      "path": "tools/presentations/marp.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "cli",
+        "official_url": "https://github.com/marp-team/marp",
+        "repository_url": "https://github.com/marp-team/marp",
+        "documentation_url": "https://github.com/marp-team/marp",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "business slide decks",
+          "native PPTX export"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/marp-team/marp"
+        ]
+      }
+    },
+    {
+      "id": "playwright-auditor",
+      "kind": "tool",
+      "title": "Playwright visual and DOM auditor",
+      "description": "Headless Chromium/WebKit browser auditor for responsive layout, WebGL, and slide overflow.",
+      "domain": "software-engineering",
+      "tags": [
+        "playwright",
+        "qa",
+        "visual-audit",
+        "accessibility",
+        "overflow"
+      ],
+      "path": "tools/qa/playwright-auditor.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "cli",
+        "official_url": "https://github.com/microsoft/playwright",
+        "repository_url": "https://github.com/microsoft/playwright",
+        "documentation_url": "https://github.com/microsoft/playwright",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "responsive DOM checks",
+          "slide overflow audit",
+          "a11y verification"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/microsoft/playwright"
+        ]
+      }
+    },
+    {
+      "id": "security-review",
+      "kind": "skill",
+      "title": "Security review",
+      "description": "Inspect trust boundaries, permissions, secrets, and injection risks.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "audit",
+        "secrets",
+        "permissions",
+        "subprocess",
+        "third-party",
+        "configuration"
+      ],
+      "path": ".agents/skills/security-review/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "security-audit-checklist",
+      "kind": "knowledge",
+      "title": "Security audit checklist",
+      "description": "Trace data and permissions through a security review.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "audit",
+        "permissions"
+      ],
+      "path": "knowledge/security-audit-checklist.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "security-reviewer",
+      "kind": "role",
+      "title": "Security reviewer",
+      "description": "Review trust boundaries permissions secrets and destructive effects.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "review",
+        "audit"
+      ],
+      "path": "agents/security-reviewer.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
     },
     {
       "id": "gitleaks",
@@ -1690,6 +2538,32 @@
       }
     },
     {
+      "id": "usability-review",
+      "kind": "knowledge",
+      "title": "Usability and accessibility review",
+      "description": "Review an interactive user flow with keyboard semantics and error recovery.",
+      "domain": "design-ux",
+      "tags": [
+        "design",
+        "ux",
+        "accessibility",
+        "usability",
+        "interface"
+      ],
+      "path": "domains/design-ux/usability-review.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
       "id": "ui-craft-detect",
       "kind": "tool",
       "title": "UI Craft detector",
@@ -2101,6 +2975,481 @@
         ],
         "evidence_urls": [
           "https://wow.sverh.ai/hero-guide/"
+        ]
+      }
+    },
+    {
+      "id": "magic-ui",
+      "kind": "tool",
+      "title": "Magic UI components",
+      "description": "Animated Tailwind CSS and Motion React components for distinctive web interfaces.",
+      "domain": "design-ux",
+      "tags": [
+        "magic-ui",
+        "tailwind",
+        "motion",
+        "react",
+        "components"
+      ],
+      "path": "tools/design/magic-ui.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/magicuidesign/magicui",
+        "repository_url": "https://github.com/magicuidesign/magicui",
+        "documentation_url": "https://github.com/magicuidesign/magicui",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_component_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "animated UI components",
+          "landing accents"
+        ],
+        "limitations": [
+          "React and Tailwind stack required",
+          "Paid Pro blocks excluded"
+        ],
+        "evidence_urls": [
+          "https://github.com/magicuidesign/magicui",
+          "https://github.com/magicuidesign/mcp"
+        ]
+      }
+    },
+    {
+      "id": "react-bits",
+      "kind": "tool",
+      "title": "React Bits effects catalog",
+      "description": "Copyable WebGL backgrounds, shaders, kinetic typography, and GSAP UI blocks.",
+      "domain": "design-ux",
+      "tags": [
+        "react-bits",
+        "shaders",
+        "webgl",
+        "kinetic-typography",
+        "react"
+      ],
+      "path": "tools/design/react-bits.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/DavidHDev/react-bits",
+        "repository_url": "https://github.com/DavidHDev/react-bits",
+        "documentation_url": "https://github.com/DavidHDev/react-bits",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_component_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "shader backgrounds",
+          "kinetic typography",
+          "interactive UI blocks"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/DavidHDev/react-bits"
+        ]
+      }
+    },
+    {
+      "id": "motion-primitives",
+      "kind": "tool",
+      "title": "Motion Primitives blocks",
+      "description": "Bespoke composable Motion and Tailwind React primitives for purposeful transitions.",
+      "domain": "design-ux",
+      "tags": [
+        "motion-primitives",
+        "framer-motion",
+        "react",
+        "transitions"
+      ],
+      "path": "tools/design/motion-primitives.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/ibelick/motion-primitives",
+        "repository_url": "https://github.com/ibelick/motion-primitives",
+        "documentation_url": "https://github.com/ibelick/motion-primitives",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_component_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "microtransitions",
+          "composable motion blocks"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/ibelick/motion-primitives"
+        ]
+      }
+    },
+    {
+      "id": "lenis",
+      "kind": "tool",
+      "title": "Lenis smooth scroll",
+      "description": "Lightweight inertial smooth scrolling synced with ScrollTrigger and Three.js.",
+      "domain": "design-ux",
+      "tags": [
+        "lenis",
+        "smooth-scroll",
+        "scroll",
+        "motion"
+      ],
+      "path": "tools/design/lenis.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/darkroomengineering/lenis",
+        "repository_url": "https://github.com/darkroomengineering/lenis",
+        "documentation_url": "https://github.com/darkroomengineering/lenis",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "inertial smooth scrolling",
+          "scroll-linked synchronization"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/darkroomengineering/lenis"
+        ]
+      }
+    },
+    {
+      "id": "gsap-scrolltrigger",
+      "kind": "tool",
+      "title": "GSAP ScrollTrigger timelines",
+      "description": "Scroll-driven timelines, section pinning, and kinetic motion choreography.",
+      "domain": "design-ux",
+      "tags": [
+        "gsap",
+        "scrolltrigger",
+        "timeline",
+        "animation",
+        "choreography"
+      ],
+      "path": "tools/design/gsap-scrolltrigger.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "GSAP Standard No Charge",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/greensock/GSAP",
+        "repository_url": "https://github.com/greensock/GSAP",
+        "documentation_url": "https://github.com/greensock/GSAP",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "scroll timelines",
+          "section pinning",
+          "kinetic motion"
+        ],
+        "limitations": [
+          "Verify GSAP standard no-charge terms; paid Club plugins excluded"
+        ],
+        "evidence_urls": [
+          "https://github.com/greensock/GSAP"
+        ]
+      }
+    },
+    {
+      "id": "echarts-plot",
+      "kind": "tool",
+      "title": "Apache ECharts and Observable Plot",
+      "description": "Local interactive canvas/SVG and publication-grade data visualizations.",
+      "domain": "design-ux",
+      "tags": [
+        "echarts",
+        "observable-plot",
+        "charts",
+        "dataviz",
+        "svg"
+      ],
+      "path": "tools/design/echarts-plot.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0 / ISC",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/apache/echarts",
+        "repository_url": "https://github.com/apache/echarts",
+        "documentation_url": "https://github.com/apache/echarts",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "interactive dashboards",
+          "publication SVG charts"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/apache/echarts",
+          "https://github.com/observablehq/plot"
         ]
       }
     }

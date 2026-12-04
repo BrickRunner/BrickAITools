@@ -1,1 +1,0 @@
-BrickAITools_Documentation/specifications/03_REPOSITORY_STRUCTURE.md

@@ -2,6 +2,10 @@ __pycache__/
 *.pyc
 .DS_Store
 /dist/
+*.egg-info/
+.pytest_cache/
+.coverage
+.brickai/
 
 # Local benchmark workspaces and agent session logs. Keep the release evidence.
 /evaluation/runs/*

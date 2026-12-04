@@ -1,1 +1,0 @@
-BrickAITools_Documentation/specifications/01_PROJECT_VISION.md

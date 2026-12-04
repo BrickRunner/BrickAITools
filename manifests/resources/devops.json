@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "deployment-rollback",
+      "kind": "knowledge",
+      "title": "Deployment and rollback review",
+      "description": "Plan health gates and safe rollback for a service deployment.",
+      "domain": "devops-cloud",
+      "tags": [
+        "deployment",
+        "rollback",
+        "incident",
+        "devops",
+        "cloud"
+      ],
+      "path": "domains/devops-cloud/deployment-rollback.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    }
+  ]
+}

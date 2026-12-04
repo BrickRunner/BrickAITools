@@ -1,1 +1,0 @@
-BrickAITools_Documentation/specifications/11_SECURITY_SPECIFICATION.md

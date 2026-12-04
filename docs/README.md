@@ -53,7 +53,7 @@ python3 BrickAITools/core/context.py --task "debug a failing Python test"
 
 ### Разработка
 
-Из корня BrickAITools выполните `python3 tests/validate.py` и `python3 -m unittest discover -s tests`. Дополнительно: [архитектура](ARCHITECTURE.md), [исходное техническое задание](BrickAITools_Documentation/) и [руководство для участников](CONTRIBUTING.md).
+Из корня BrickAITools выполните `python3 tests/validate.py` и `python3 -m unittest discover -s tests`. Дополнительно: [архитектура](ARCHITECTURE.md), [индекс документации](FINAL_DOCUMENTATION_INDEX.md) и [руководство для участников](CONTRIBUTING.md).
 
 ---
 
@@ -110,4 +110,4 @@ The local core needs no package installation, account, network, or background se
 
 ### Development
 
-From the BrickAITools root, run `python3 tests/validate.py` and `python3 -m unittest discover -s tests`. See the [architecture](ARCHITECTURE.md), [original specifications](BrickAITools_Documentation/), and [contributor guide](CONTRIBUTING.md) for more context.
+From the BrickAITools root, run `python3 tests/validate.py` and `python3 -m unittest discover -s tests`. See the [architecture](ARCHITECTURE.md), [documentation index](FINAL_DOCUMENTATION_INDEX.md), and [contributor guide](CONTRIBUTING.md) for more context.

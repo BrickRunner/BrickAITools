@@ -1,1 +1,0 @@
-BrickAITools_Documentation/specifications/06_KNOWLEDGE_BASE_SPECIFICATION.md

@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "react-three-fiber",
+      "kind": "tool",
+      "title": "React Three Fiber 3D renderer",
+      "description": "Declarative Three.js WebGL scenes for React and Next.js web applications.",
+      "domain": "design-ux",
+      "tags": [
+        "react-three-fiber",
+        "threejs",
+        "webgl",
+        "3d",
+        "react"
+      ],
+      "path": "tools/3d/react-three-fiber.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/pmndrs/react-three-fiber",
+        "repository_url": "https://github.com/pmndrs/react-three-fiber",
+        "documentation_url": "https://github.com/pmndrs/react-three-fiber",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "declarative 3D scenes",
+          "interactive WebGL heroes"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/pmndrs/react-three-fiber"
+        ]
+      }
+    },
+    {
+      "id": "drei-postprocessing",
+      "kind": "tool",
+      "title": "Drei and Postprocessing helpers",
+      "description": "Cameras, lighting, environments, GLSL helpers, and bloom/DOF passes for R3F.",
+      "domain": "design-ux",
+      "tags": [
+        "drei",
+        "postprocessing",
+        "webgl",
+        "shaders",
+        "3d"
+      ],
+      "path": "tools/3d/drei-postprocessing.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/pmndrs/drei",
+        "repository_url": "https://github.com/pmndrs/drei",
+        "documentation_url": "https://github.com/pmndrs/drei",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "3D camera and lighting helpers",
+          "postprocessing passes"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/pmndrs/drei",
+          "https://github.com/pmndrs/postprocessing"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,330 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "security-review",
+      "kind": "skill",
+      "title": "Security review",
+      "description": "Inspect trust boundaries, permissions, secrets, and injection risks.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "audit",
+        "secrets",
+        "permissions",
+        "subprocess",
+        "third-party",
+        "configuration"
+      ],
+      "path": ".agents/skills/security-review/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "security-audit-checklist",
+      "kind": "knowledge",
+      "title": "Security audit checklist",
+      "description": "Trace data and permissions through a security review.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "audit",
+        "permissions"
+      ],
+      "path": "knowledge/security-audit-checklist.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "security-reviewer",
+      "kind": "role",
+      "title": "Security reviewer",
+      "description": "Review trust boundaries permissions secrets and destructive effects.",
+      "domain": "cybersecurity",
+      "tags": [
+        "security",
+        "review",
+        "audit"
+      ],
+      "path": "agents/security-reviewer.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "gitleaks",
+      "kind": "tool",
+      "title": "Gitleaks secret scanner",
+      "description": "Find possible credentials in current files and optionally Git history.",
+      "domain": "cybersecurity",
+      "tags": [
+        "secrets",
+        "credentials",
+        "git"
+      ],
+      "path": "tools/security/gitleaks.md",
+      "version": "1.0.0",
+      "source": "https://github.com/gitleaks/gitleaks",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "applicable": "Optional security audit of a project",
+      "compatibility": "CLI availability and version must be checked on the host",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "security",
+        "resource_type": "cli",
+        "official_url": "https://github.com/gitleaks/gitleaks",
+        "repository_url": "https://github.com/gitleaks/gitleaks",
+        "documentation_url": "https://github.com/gitleaks/gitleaks",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_official_release",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local",
+          "read_git_history_optional"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No API limit for local scans",
+        "hidden_costs": [
+          "CPU",
+          "local storage"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "Pinned CLI exercised in temporary install; not bundled or in default PATH",
+        "health_status": "unknown",
+        "alternatives": [
+          "semgrep"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "secrets",
+          "credentials",
+          "git"
+        ],
+        "limitations": [
+          "optional binary not bundled",
+          "findings need manual verification"
+        ],
+        "evidence_urls": [
+          "https://github.com/gitleaks/gitleaks",
+          "https://github.com/gitleaks/gitleaks/blob/master/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Source files and optional Git history",
+        "traffic_cost": "None for local scans",
+        "inference_cost": "No inference required"
+      }
+    },
+    {
+      "id": "semgrep-local",
+      "kind": "tool",
+      "title": "Semgrep local security rules",
+      "description": "Flag selected dangerous Python and JavaScript constructs with local static rules.",
+      "domain": "cybersecurity",
+      "tags": [
+        "sast",
+        "python",
+        "javascript"
+      ],
+      "path": "tools/security/semgrep.md",
+      "version": "1.0.0",
+      "source": "https://github.com/semgrep/semgrep",
+      "license": "LGPL-2.1",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "applicable": "Optional security audit of a project",
+      "compatibility": "CLI availability and version must be checked on the host",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "security",
+        "resource_type": "cli",
+        "official_url": "https://github.com/semgrep/semgrep",
+        "repository_url": "https://github.com/semgrep/semgrep",
+        "documentation_url": "https://github.com/semgrep/semgrep",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_official_release",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No API limit for local rules",
+        "hidden_costs": [
+          "CPU",
+          "local storage"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "Pinned CLI exercised in temporary install; not bundled or in default PATH",
+        "health_status": "unknown",
+        "alternatives": [
+          "Bandit for Python-only projects"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "sast",
+          "python",
+          "javascript"
+        ],
+        "limitations": [
+          "optional binary not bundled",
+          "findings need manual verification"
+        ],
+        "evidence_urls": [
+          "https://github.com/semgrep/semgrep",
+          "https://github.com/semgrep/semgrep/blob/develop/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Source files",
+        "traffic_cost": "None for local rules",
+        "inference_cost": "No inference required"
+      }
+    },
+    {
+      "id": "osv-scanner",
+      "kind": "tool",
+      "title": "OSV-Scanner dependency audit",
+      "description": "Check recognized dependency manifests against a local or opt-in public vulnerability database.",
+      "domain": "cybersecurity",
+      "tags": [
+        "dependencies",
+        "vulnerabilities",
+        "lockfiles"
+      ],
+      "path": "tools/security/osv-scanner.md",
+      "version": "1.0.0",
+      "source": "https://github.com/google/osv-scanner",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "applicable": "Optional security audit of a project",
+      "compatibility": "CLI availability and version must be checked on the host",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "security",
+        "resource_type": "cli",
+        "official_url": "https://github.com/google/osv-scanner",
+        "repository_url": "https://github.com/google/osv-scanner",
+        "documentation_url": "https://github.com/google/osv-scanner",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_official_release",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local",
+          "network_optional"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No API key or mandatory fee; public service limits may apply online",
+        "hidden_costs": [
+          "CPU",
+          "local storage",
+          "optional network traffic"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "Pinned CLI exercised in temporary install; not bundled or in default PATH",
+        "health_status": "unknown",
+        "alternatives": [
+          "pip-audit for Python-only projects"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "dependencies",
+          "vulnerabilities",
+          "lockfiles"
+        ],
+        "limitations": [
+          "optional binary not bundled",
+          "findings need manual verification"
+        ],
+        "evidence_urls": [
+          "https://github.com/google/osv-scanner",
+          "https://github.com/google/osv-scanner/blob/main/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Local vulnerability database and temporary files",
+        "traffic_cost": "None offline; OSV/deps.dev traffic online",
+        "inference_cost": "No inference required"
+      }
+    }
+  ]
+}

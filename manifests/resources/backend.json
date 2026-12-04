@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "rest-api-implementation",
+      "kind": "skill",
+      "title": "REST API implementation",
+      "description": "Design and implement a REST API endpoint with contract and request tests.",
+      "domain": "software-engineering",
+      "tags": [
+        "rest",
+        "api",
+        "endpoint",
+        "implementation",
+        "idempotency",
+        "validation",
+        "pagination"
+      ],
+      "path": ".agents/skills/rest-api-implementation/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [
+        "change-verification"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    }
+  ]
+}

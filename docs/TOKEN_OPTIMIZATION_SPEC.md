@@ -1,1 +1,0 @@
-BrickAITools_Documentation/specifications/08_TOKEN_OPTIMIZATION.md

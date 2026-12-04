@@ -1,0 +1,320 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "mcp-protocol",
+      "kind": "tool",
+      "title": "Model Context Protocol",
+      "description": "Understand capabilities and permissions of optional MCP integrations.",
+      "domain": "automation",
+      "tags": [
+        "mcp",
+        "tools",
+        "integrations"
+      ],
+      "path": "tools/mcp/model-context-protocol.md",
+      "version": "1.0.0",
+      "source": "https://modelcontextprotocol.io/",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "MCP protocol; server behavior is implementation-specific",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "http-api",
+      "kind": "tool",
+      "title": "HTTP API integration",
+      "description": "Assess authentication permissions and security for a remote API.",
+      "domain": "automation",
+      "tags": [
+        "api",
+        "http",
+        "integration"
+      ],
+      "path": "tools/apis/http-api.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "filesystem-mcp-server",
+      "kind": "tool",
+      "title": "Filesystem MCP server",
+      "description": "Review an optional MCP server for scoped filesystem read and write access.",
+      "domain": "automation",
+      "tags": [
+        "mcp",
+        "filesystem",
+        "server",
+        "permissions"
+      ],
+      "path": "tools/mcp/filesystem-server.md",
+      "version": "1.0.0",
+      "source": "https://github.com/modelcontextprotocol/servers/blob/main/src/filesystem/README.md",
+      "license": "MIT (catalog text; upstream terms separate)",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "Documented upstream state as of 2026-11-28; verify current release before use",
+      "compatibility": "Optional integration; installation and agent support untested"
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "github-search-api",
+      "title": "GitHub public search",
+      "description": "Search public repositories without an API key, with strict rate limits.",
+      "domain": "software-engineering",
+      "tags": [
+        "github",
+        "repository",
+        "search",
+        "documentation"
+      ],
+      "path": "tools/apis/github-search.md",
+      "source": "https://docs.github.com/en/rest/search/search",
+      "license": "GitHub API terms",
+      "ecosystem": {
+        "category": "search",
+        "official_url": "https://docs.github.com/en/rest/search/search",
+        "documentation_url": "https://docs.github.com/en/rest/search/search",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "python_standard_library",
+        "required_secrets": [],
+        "required_permissions": [
+          "network_public_github"
+        ],
+        "cost_model": "free_public_api",
+        "free_limits": "10 unauthenticated search requests per minute",
+        "hidden_costs": [
+          "network traffic"
+        ],
+        "local_execution": false,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "CLI available; agent invocation unverified",
+        "health_status": "available",
+        "alternatives": [
+          "official documentation",
+          "local cache"
+        ],
+        "integration_status": "available",
+        "use_cases": [
+          "find public repositories",
+          "discover official source"
+        ],
+        "limitations": [
+          "public data only",
+          "rate limits",
+          "results require verification"
+        ],
+        "evidence_urls": [
+          "https://docs.github.com/en/rest/search/search",
+          "https://docs.github.com/en/billing/get-started/how-billing-works"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "No self-hosting required",
+        "storage_cost": "Optional local cache only",
+        "traffic_cost": "Internet traffic from public request",
+        "resource_type": "api"
+      }
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "crossref-rest-api",
+      "title": "Crossref public metadata",
+      "description": "Find scientific publication metadata without registration or a paid API.",
+      "domain": "research",
+      "tags": [
+        "scientific",
+        "research",
+        "papers",
+        "doi",
+        "sources"
+      ],
+      "path": "tools/apis/crossref-rest.md",
+      "source": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication",
+      "license": "Crossref metadata terms",
+      "ecosystem": {
+        "category": "research",
+        "official_url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication",
+        "documentation_url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "python_standard_library",
+        "required_secrets": [],
+        "required_permissions": [
+          "network_crossref"
+        ],
+        "cost_model": "free_public_api",
+        "free_limits": "Public rate limits returned in headers; no SLA",
+        "hidden_costs": [
+          "network traffic"
+        ],
+        "local_execution": false,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "CLI available; agent invocation unverified",
+        "health_status": "available",
+        "alternatives": [
+          "official publisher site",
+          "local bibliography"
+        ],
+        "integration_status": "available",
+        "use_cases": [
+          "find DOI",
+          "find publication metadata"
+        ],
+        "limitations": [
+          "metadata is not full text",
+          "publisher verification required"
+        ],
+        "evidence_urls": [
+          "https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "No self-hosting required",
+        "storage_cost": "Optional local cache only",
+        "traffic_cost": "Internet traffic from public request",
+        "resource_type": "api"
+      }
+    },
+    {
+      "kind": "tool",
+      "version": "1.0.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "applicable": "Optional task-specific tool; not required for offline core",
+      "compatibility": "Adapter/client capability must be verified separately",
+      "id": "playwright-mcp",
+      "title": "Playwright MCP pilot",
+      "description": "Optional browser automation server with pinned local stdio configuration.",
+      "domain": "software-engineering",
+      "tags": [
+        "mcp",
+        "browser",
+        "testing",
+        "ui"
+      ],
+      "path": "tools/mcp/playwright-mcp.md",
+      "source": "https://github.com/microsoft/playwright-mcp",
+      "license": "Apache-2.0",
+      "ecosystem": {
+        "category": "mcp",
+        "official_url": "https://github.com/microsoft/playwright-mcp",
+        "repository_url": "https://github.com/microsoft/playwright-mcp",
+        "documentation_url": "https://github.com/microsoft/playwright-mcp",
+        "supported_agents": [],
+        "installation_method": "manual_pinned_npm",
+        "required_secrets": [],
+        "required_permissions": [
+          "browser_navigation",
+          "network_to_test_site"
+        ],
+        "cost_model": "free_local",
+        "free_limits": "No software request limit; target sites set own limits",
+        "hidden_costs": [
+          "browser download",
+          "CPU",
+          "storage",
+          "network traffic"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "unmeasured",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-28",
+        "compatibility_status": "client protocol not yet verified",
+        "health_status": "unknown",
+        "alternatives": [
+          "plain Playwright"
+        ],
+        "integration_status": "pilot",
+        "use_cases": [
+          "browser scenario testing"
+        ],
+        "limitations": [
+          "requires Node >=20 and browser",
+          "must restrict navigation and permissions"
+        ],
+        "evidence_urls": [
+          "https://github.com/microsoft/playwright-mcp/blob/main/package.json",
+          "https://github.com/microsoft/playwright-mcp/blob/main/LICENSE"
+        ],
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "software_cost": "No mandatory software or API fee",
+        "inference_cost": "No inference required",
+        "self_host_cost": "Local machine CPU and memory",
+        "storage_cost": "Local documents/browser files",
+        "traffic_cost": "None for local files; browser target may use network",
+        "resource_type": "mcp"
+      }
+    }
+  ]
+}

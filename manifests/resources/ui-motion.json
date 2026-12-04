@@ -1,0 +1,1103 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "interface-design",
+      "kind": "skill",
+      "title": "Interface design",
+      "description": "Design and review web or mobile interfaces with a brief, visual direction, coherent system and observed checks.",
+      "domain": "design-ux",
+      "tags": [
+        "interface",
+        "design",
+        "ui",
+        "ux",
+        "frontend",
+        "website",
+        "landing",
+        "mobile",
+        "visual",
+        "дизайн",
+        "интерфейс",
+        "сайт",
+        "лендинг",
+        "dashboard",
+        "component",
+        "react",
+        "hero",
+        "responsive",
+        "animation",
+        "redesign",
+        "app",
+        "экран",
+        "компонент"
+      ],
+      "path": ".agents/skills/interface-design/SKILL.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [
+        "interface-design-standards",
+        "usability-review"
+      ],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "skill",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "bundled_project_skill",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "available",
+        "alternatives": [],
+        "integration_status": "available",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Original BrickAITools skill; external source skills are not bundled",
+          "Agent adherence and quality impact require task evaluation"
+        ],
+        "evidence_urls": [
+          "https://github.com/educlopez/ui-craft",
+          "https://github.com/Nutlope/hallmark"
+        ]
+      }
+    },
+    {
+      "id": "interface-design-standards",
+      "kind": "knowledge",
+      "title": "Interface design standards",
+      "description": "Use official accessibility, interaction, design-token and service-pattern references for product UI.",
+      "domain": "design-ux",
+      "tags": [
+        "accessibility",
+        "wcag",
+        "aria",
+        "tokens",
+        "design-system",
+        "ux",
+        "interface"
+      ],
+      "path": "knowledge/interface-design-standards.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "knowledge",
+        "official_url": "https://www.w3.org/TR/WCAG22/",
+        "repository_url": "https://www.w3.org/TR/WCAG22/",
+        "documentation_url": "https://www.w3.org/TR/WCAG22/",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "bundled_project_summary",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "available",
+        "alternatives": [],
+        "integration_status": "available",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Current standards require checking official versions",
+          "No automatic conformance certificate"
+        ],
+        "evidence_urls": [
+          "https://www.w3.org/TR/WCAG22/",
+          "https://www.w3.org/WAI/ARIA/apg/",
+          "https://www.designtokens.org/tr/2025.10/",
+          "https://design-system.service.gov.uk/"
+        ]
+      }
+    },
+    {
+      "id": "usability-review",
+      "kind": "knowledge",
+      "title": "Usability and accessibility review",
+      "description": "Review an interactive user flow with keyboard semantics and error recovery.",
+      "domain": "design-ux",
+      "tags": [
+        "design",
+        "ux",
+        "accessibility",
+        "usability",
+        "interface"
+      ],
+      "path": "domains/design-ux/usability-review.md",
+      "version": "1.0.0",
+      "source": "project-authored",
+      "license": "MIT",
+      "reviewed": "2026-11-28",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-28",
+      "updated": "2026-11-28",
+      "applicable": "General guidance; verify version-sensitive behavior in the target environment",
+      "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "ui-craft-detect",
+      "kind": "tool",
+      "title": "UI Craft detector",
+      "description": "Optional local anti-slop scanner for UI source files with bounded, reviewable findings.",
+      "domain": "design-ux",
+      "tags": [
+        "ui",
+        "design",
+        "anti-slop",
+        "scanner",
+        "quality",
+        "css",
+        "frontend"
+      ],
+      "path": "tools/design/ui-craft.md",
+      "version": "1.0.0",
+      "source": "https://github.com/educlopez/ui-craft",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "cli",
+        "official_url": "https://github.com/educlopez/ui-craft",
+        "repository_url": "https://github.com/educlopez/ui-craft",
+        "documentation_url": "https://github.com/educlopez/ui-craft",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package_after_review",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "available",
+        "alternatives": [
+          "manual visual review"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Not installed by BrickAITools",
+          "Static findings are heuristics, not visual proof",
+          "Mutating subcommands and hooks excluded"
+        ],
+        "evidence_urls": [
+          "https://github.com/educlopez/ui-craft/blob/main/LICENSE",
+          "https://ui-craft.smoothui.dev/pricing.md",
+          "https://www.npmjs.com/package/ui-craft-detect"
+        ]
+      }
+    },
+    {
+      "id": "hallmark-design",
+      "kind": "tool",
+      "title": "Hallmark design reference",
+      "description": "Task-led art direction and first-screen review ideas for new web pages.",
+      "domain": "design-ux",
+      "tags": [
+        "hallmark",
+        "design",
+        "landing",
+        "website",
+        "visual",
+        "anti-slop"
+      ],
+      "path": "tools/design/hallmark.md",
+      "version": "1.0.0",
+      "source": "https://github.com/Nutlope/hallmark",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "skill",
+        "official_url": "https://github.com/Nutlope/hallmark",
+        "repository_url": "https://github.com/Nutlope/hallmark",
+        "documentation_url": "https://github.com/Nutlope/hallmark",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode"
+        ],
+        "installation_method": "read_selected_reference_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "unknown",
+        "alternatives": [
+          "interface-design"
+        ],
+        "integration_status": "catalog_only",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Full Skill not installed",
+          "Browser checks need optional Chrome and Node packages",
+          "Photo licenses vary",
+          "Optional Together AI cloud path excluded"
+        ],
+        "evidence_urls": [
+          "https://github.com/Nutlope/hallmark",
+          "https://github.com/Nutlope/hallmark/blob/main/LICENSE"
+        ]
+      }
+    },
+    {
+      "id": "smoothui",
+      "kind": "tool",
+      "title": "SmoothUI components",
+      "description": "Optional MIT React component source for a specific interface need.",
+      "domain": "design-ux",
+      "tags": [
+        "smoothui",
+        "react",
+        "components",
+        "motion",
+        "frontend",
+        "design"
+      ],
+      "path": "tools/design/smoothui.md",
+      "version": "1.0.0",
+      "source": "https://github.com/educlopez/smoothui",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/educlopez/smoothui",
+        "repository_url": "https://github.com/educlopez/smoothui",
+        "documentation_url": "https://github.com/educlopez/smoothui",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_component_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No software usage cap",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "unknown",
+        "alternatives": [
+          "bencho-free"
+        ],
+        "integration_status": "catalog_only",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "React stack only",
+          "Component-specific dependencies and accessibility need review"
+        ],
+        "evidence_urls": [
+          "https://github.com/educlopez/smoothui/blob/main/LICENSE",
+          "https://smoothui.dev/"
+        ]
+      }
+    },
+    {
+      "id": "bencho-free",
+      "kind": "tool",
+      "title": "Bencho free blocks",
+      "description": "Optional free MIT React microinteraction blocks; Pro content and MCP excluded.",
+      "domain": "design-ux",
+      "tags": [
+        "bencho",
+        "react",
+        "microinteraction",
+        "motion",
+        "frontend",
+        "design"
+      ],
+      "path": "tools/design/bencho-free.md",
+      "version": "1.0.0",
+      "source": "https://github.com/cabralorenzo/bencho",
+      "license": "MIT",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/cabralorenzo/bencho",
+        "repository_url": "https://github.com/cabralorenzo/bencho",
+        "documentation_url": "https://github.com/cabralorenzo/bencho",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_free_block_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "No mandatory software fee",
+        "self_host_cost": "Local CPU and disk",
+        "storage_cost": "Local files only",
+        "traffic_cost": "None for local use",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "Free repository blocks only; paid Pro catalog and MCP excluded",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "unknown",
+        "alternatives": [
+          "smoothui"
+        ],
+        "integration_status": "catalog_only",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "Pro blocks and MCP are paid",
+          "Photos and branding excluded from MIT grant",
+          "Block dependencies and accessibility require review"
+        ],
+        "evidence_urls": [
+          "https://github.com/cabralorenzo/bencho/blob/main/LICENSE",
+          "https://bencho.dev/pricing"
+        ]
+      }
+    },
+    {
+      "id": "hero-guide",
+      "kind": "knowledge",
+      "title": "Hero Guide inspiration",
+      "description": "Browsable first-screen effect examples; code and asset reuse rights remain unverified.",
+      "domain": "design-ux",
+      "tags": [
+        "hero",
+        "landing",
+        "design",
+        "inspiration",
+        "visual"
+      ],
+      "path": "tools/design/hero-guide.md",
+      "version": "1.0.0",
+      "source": "https://wow.sverh.ai/hero-guide/",
+      "license": "Unverified for reuse",
+      "reviewed": "2026-11-29",
+      "verification": "reviewed",
+      "dependencies": [],
+      "owner": "BrickAITools maintainers",
+      "created": "2026-11-29",
+      "updated": "2026-11-29",
+      "applicable": "Design and interface tasks",
+      "compatibility": "Local Markdown reference; external execution is optional and separate",
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "knowledge",
+        "official_url": "https://wow.sverh.ai/hero-guide/",
+        "repository_url": "https://wow.sverh.ai/hero-guide/",
+        "documentation_url": "https://wow.sverh.ai/hero-guide/",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "link_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "requires_verification",
+        "software_cost": "Browsing free; reuse terms unverified",
+        "self_host_cost": "Network traffic",
+        "storage_cost": "None for browsing",
+        "traffic_cost": "Network traffic for official site",
+        "inference_cost": "Agent model cost is separate; no mandatory cloud inference",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "Public browsing observed; reuse terms unverified",
+        "hidden_costs": [
+          "Network traffic"
+        ],
+        "local_execution": false,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "unverified",
+        "last_verified_at": "2026-11-29",
+        "compatibility_status": "Markdown access verified; external tool execution only where explicitly stated",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "catalog_only",
+        "use_cases": [
+          "interface design",
+          "design review"
+        ],
+        "limitations": [
+          "No verified license to copy code, text or assets"
+        ],
+        "evidence_urls": [
+          "https://wow.sverh.ai/hero-guide/"
+        ]
+      }
+    },
+    {
+      "id": "magic-ui",
+      "kind": "tool",
+      "title": "Magic UI components",
+      "description": "Animated Tailwind CSS and Motion React components for distinctive web interfaces.",
+      "domain": "design-ux",
+      "tags": [
+        "magic-ui",
+        "tailwind",
+        "motion",
+        "react",
+        "components"
+      ],
+      "path": "tools/design/magic-ui.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/magicuidesign/magicui",
+        "repository_url": "https://github.com/magicuidesign/magicui",
+        "documentation_url": "https://github.com/magicuidesign/magicui",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_component_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "animated UI components",
+          "landing accents"
+        ],
+        "limitations": [
+          "React and Tailwind stack required",
+          "Paid Pro blocks excluded"
+        ],
+        "evidence_urls": [
+          "https://github.com/magicuidesign/magicui",
+          "https://github.com/magicuidesign/mcp"
+        ]
+      }
+    },
+    {
+      "id": "react-bits",
+      "kind": "tool",
+      "title": "React Bits effects catalog",
+      "description": "Copyable WebGL backgrounds, shaders, kinetic typography, and GSAP UI blocks.",
+      "domain": "design-ux",
+      "tags": [
+        "react-bits",
+        "shaders",
+        "webgl",
+        "kinetic-typography",
+        "react"
+      ],
+      "path": "tools/design/react-bits.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/DavidHDev/react-bits",
+        "repository_url": "https://github.com/DavidHDev/react-bits",
+        "documentation_url": "https://github.com/DavidHDev/react-bits",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_component_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "shader backgrounds",
+          "kinetic typography",
+          "interactive UI blocks"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/DavidHDev/react-bits"
+        ]
+      }
+    },
+    {
+      "id": "motion-primitives",
+      "kind": "tool",
+      "title": "Motion Primitives blocks",
+      "description": "Bespoke composable Motion and Tailwind React primitives for purposeful transitions.",
+      "domain": "design-ux",
+      "tags": [
+        "motion-primitives",
+        "framer-motion",
+        "react",
+        "transitions"
+      ],
+      "path": "tools/design/motion-primitives.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/ibelick/motion-primitives",
+        "repository_url": "https://github.com/ibelick/motion-primitives",
+        "documentation_url": "https://github.com/ibelick/motion-primitives",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_reviewed_component_only",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "microtransitions",
+          "composable motion blocks"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/ibelick/motion-primitives"
+        ]
+      }
+    },
+    {
+      "id": "lenis",
+      "kind": "tool",
+      "title": "Lenis smooth scroll",
+      "description": "Lightweight inertial smooth scrolling synced with ScrollTrigger and Three.js.",
+      "domain": "design-ux",
+      "tags": [
+        "lenis",
+        "smooth-scroll",
+        "scroll",
+        "motion"
+      ],
+      "path": "tools/design/lenis.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/darkroomengineering/lenis",
+        "repository_url": "https://github.com/darkroomengineering/lenis",
+        "documentation_url": "https://github.com/darkroomengineering/lenis",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "inertial smooth scrolling",
+          "scroll-linked synchronization"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/darkroomengineering/lenis"
+        ]
+      }
+    },
+    {
+      "id": "gsap-scrolltrigger",
+      "kind": "tool",
+      "title": "GSAP ScrollTrigger timelines",
+      "description": "Scroll-driven timelines, section pinning, and kinetic motion choreography.",
+      "domain": "design-ux",
+      "tags": [
+        "gsap",
+        "scrolltrigger",
+        "timeline",
+        "animation",
+        "choreography"
+      ],
+      "path": "tools/design/gsap-scrolltrigger.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "GSAP Standard No Charge",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/greensock/GSAP",
+        "repository_url": "https://github.com/greensock/GSAP",
+        "documentation_url": "https://github.com/greensock/GSAP",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "scroll timelines",
+          "section pinning",
+          "kinetic motion"
+        ],
+        "limitations": [
+          "Verify GSAP standard no-charge terms; paid Club plugins excluded"
+        ],
+        "evidence_urls": [
+          "https://github.com/greensock/GSAP"
+        ]
+      }
+    },
+    {
+      "id": "echarts-plot",
+      "kind": "tool",
+      "title": "Apache ECharts and Observable Plot",
+      "description": "Local interactive canvas/SVG and publication-grade data visualizations.",
+      "domain": "design-ux",
+      "tags": [
+        "echarts",
+        "observable-plot",
+        "charts",
+        "dataviz",
+        "svg"
+      ],
+      "path": "tools/design/echarts-plot.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0 / ISC",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/apache/echarts",
+        "repository_url": "https://github.com/apache/echarts",
+        "documentation_url": "https://github.com/apache/echarts",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "interactive dashboards",
+          "publication SVG charts"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/apache/echarts",
+          "https://github.com/observablehq/plot"
+        ]
+      }
+    }
+  ]
+}

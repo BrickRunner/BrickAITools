@@ -1,40 +1,31 @@
-#!/usr/bin/env python3
-"""Preview a pinned local Playwright MCP stdio entry; never install or start it."""
-import argparse
-import json
-import shutil
+"""Backward-compatibility shim for brickai.core.integrations.playwright_mcp."""
+
+import importlib
+import sys
+import types
 from pathlib import Path
 
-PINNED_VERSION = "0.0.86"
+_ROOT = str(Path(__file__).resolve().parents[2])
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 
-
-def config(package_root, *, version=PINNED_VERSION):
-    root = Path(package_root).resolve()
-    manifest = root / "package.json"
-    script = root / "cli.js"
-    if not manifest.is_file() or manifest.is_symlink() or not script.is_file() or script.is_symlink():
-        raise ValueError("Playwright MCP package files missing or symlinked")
-    package = json.loads(manifest.read_text(encoding="utf-8"))
-    if package.get("name") != "@playwright/mcp" or package.get("version") != version or package.get("license") != "Apache-2.0":
-        raise ValueError("package identity, version or license mismatch")
-    node = shutil.which("node")
-    if not node:
-        raise ValueError("Node is unavailable")
-    return {"mcpServers": {"playwright": {
-        "command": node, "args": [str(script), "--headless", "--isolated"],
-        "env": {}}}}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--package-root", type=Path, required=True)
-    parser.add_argument("--version", default=PINNED_VERSION)
-    args = parser.parse_args()
-    try:
-        print(json.dumps(config(args.package_root, version=args.version), indent=2))
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        parser.error(str(exc))
-
-
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    import runpy
+    runpy.run_module('brickai.core.integrations.playwright_mcp', run_name='__main__')
+else:
+    _target = importlib.import_module("brickai.core.integrations.playwright_mcp")
+    class _ShimModule(types.ModuleType):
+        def __getattr__(self, name):
+            return getattr(_target, name)
+        def __setattr__(self, name, value):
+            if name == '__class__':
+                object.__setattr__(self, name, value)
+            else:
+                setattr(_target, name, value)
+        def __delattr__(self, name):
+            delattr(_target, name)
+    _mod = sys.modules.get(__name__)
+    if _mod is not None and _mod is not _target:
+        _mod.__class__ = _ShimModule
+    else:
+        globals().update(_target.__dict__)

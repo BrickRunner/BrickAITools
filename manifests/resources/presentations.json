@@ -1,0 +1,242 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "slidev",
+      "kind": "tool",
+      "title": "Slidev Markdown presentations",
+      "description": "Markdown slides-as-code with Shiki, Mermaid, KaTeX, and Vue export to SPA/PDF/PNG.",
+      "domain": "business-product",
+      "tags": [
+        "slidev",
+        "slides",
+        "presentation",
+        "markdown",
+        "mermaid"
+      ],
+      "path": "tools/presentations/slidev.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "cli",
+        "official_url": "https://github.com/slidevjs/slidev",
+        "repository_url": "https://github.com/slidevjs/slidev",
+        "documentation_url": "https://github.com/slidevjs/slidev",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "technical slide decks",
+          "SPA and PDF export"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/slidevjs/slidev"
+        ]
+      }
+    },
+    {
+      "id": "reveal-js",
+      "kind": "tool",
+      "title": "Reveal.js HTML decks",
+      "description": "Zero-framework HTML presentation decks with auto-animate transitions and PDF export.",
+      "domain": "business-product",
+      "tags": [
+        "reveal-js",
+        "slides",
+        "presentation",
+        "html",
+        "auto-animate"
+      ],
+      "path": "tools/presentations/reveal-js.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/hakimel/reveal.js",
+        "repository_url": "https://github.com/hakimel/reveal.js",
+        "documentation_url": "https://github.com/hakimel/reveal.js",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "HTML presentations",
+          "auto-animate slide transitions"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/hakimel/reveal.js"
+        ]
+      }
+    },
+    {
+      "id": "marp",
+      "kind": "tool",
+      "title": "Marp Markdown to PPTX/PDF",
+      "description": "Markdown presentation compiler with native PowerPoint (.pptx), PDF, and HTML export.",
+      "domain": "business-product",
+      "tags": [
+        "marp",
+        "slides",
+        "presentation",
+        "pptx",
+        "markdown"
+      ],
+      "path": "tools/presentations/marp.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-04",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "cli",
+        "official_url": "https://github.com/marp-team/marp",
+        "repository_url": "https://github.com/marp-team/marp",
+        "documentation_url": "https://github.com/marp-team/marp",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT/Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-04",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "business slide decks",
+          "native PPTX export"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/marp-team/marp"
+        ]
+      }
+    }
+  ]
+}
