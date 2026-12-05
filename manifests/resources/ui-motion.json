@@ -1335,6 +1335,330 @@
           "https://github.com/assistant-ui/assistant-ui"
         ]
       }
+    },
+    {
+      "id": "theatre-js",
+      "kind": "tool",
+      "title": "Theatre.js keyframe choreography",
+      "description": "Keyframe sequence and curve choreography library for DOM, Three.js, and WebGL motion scenes.",
+      "domain": "design-ux",
+      "tags": [
+        "theatre-js",
+        "keyframes",
+        "timeline",
+        "motion",
+        "3d"
+      ],
+      "path": "tools/design/theatre-js.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/theatre-js/theatre",
+        "repository_url": "https://github.com/theatre-js/theatre",
+        "documentation_url": "https://github.com/theatre-js/theatre",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "gsap-scrolltrigger"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "camera choreography",
+          "keyframe timeline authoring"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Exclude @theatre/studio from production builds"
+        ],
+        "evidence_urls": [
+          "https://github.com/theatre-js/theatre"
+        ]
+      }
+    },
+    {
+      "id": "lucide-icons",
+      "kind": "tool",
+      "title": "Lucide Icons SVG library",
+      "description": "Tree-shakeable open-source SVG icon set with consistent 24x24 stroke geometry for web UIs.",
+      "domain": "design-ux",
+      "tags": [
+        "lucide",
+        "icons",
+        "svg",
+        "ui",
+        "react"
+      ],
+      "path": "tools/design/lucide-icons.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "ISC",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/lucide-icons/lucide",
+        "repository_url": "https://github.com/lucide-icons/lucide",
+        "documentation_url": "https://github.com/lucide-icons/lucide",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (ISC)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "phosphor-icons"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "product UI iconography",
+          "tree-shakeable React SVG icons"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/lucide-icons/lucide"
+        ]
+      }
+    },
+    {
+      "id": "phosphor-icons",
+      "kind": "tool",
+      "title": "Phosphor Icons multi-weight set",
+      "description": "Flexible multi-weight SVG icon family supporting thin, light, regular, bold, fill, and duotone.",
+      "domain": "design-ux",
+      "tags": [
+        "phosphor",
+        "icons",
+        "svg",
+        "duotone",
+        "ui"
+      ],
+      "path": "tools/design/phosphor-icons.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/phosphor-icons/core",
+        "repository_url": "https://github.com/phosphor-icons/core",
+        "documentation_url": "https://github.com/phosphor-icons/core",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "lucide-icons"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "multi-weight icon systems",
+          "editorial and dashboard UI"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/phosphor-icons/core"
+        ]
+      }
+    },
+    {
+      "id": "splittype",
+      "kind": "tool",
+      "title": "SplitType kinetic text splitter",
+      "description": "Zero-dependency utility for splitting HTML text into lines, words, and chars for kinetic typography.",
+      "domain": "design-ux",
+      "tags": [
+        "splittype",
+        "kinetic-typography",
+        "text-reveal",
+        "motion",
+        "frontend"
+      ],
+      "path": "tools/design/splittype.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/lukePeavey/SplitType",
+        "repository_url": "https://github.com/lukePeavey/SplitType",
+        "documentation_url": "https://github.com/lukePeavey/SplitType",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "react-bits"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "staggered headline reveals",
+          "line-by-line typography motion"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Preserve accessible text labels and revert splits on unmount"
+        ],
+        "evidence_urls": [
+          "https://github.com/lukePeavey/SplitType"
+        ]
+      }
     }
   ]
 }

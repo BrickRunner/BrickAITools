@@ -202,3 +202,126 @@ export function mountLenis() {
   };
 }
 ```
+
+## 7. Theatre.js Keyframe Choreography (`theatre-js/theatre`, Apache-2.0)
+
+Author keyframe sequences in `@theatre/core` projects, keep `@theatre/studio` dev-only, and pause or jump to the resting frame when `(prefers-reduced-motion: reduce)` matches.
+
+```ts
+import { getProject } from "@theatre/core";
+
+export function bindHeroSheet(onValues: (v: { y: number; opacity: number }) => void) {
+  const sheet = getProject("Hero").sheet("Entrance");
+  const obj = sheet.object("Card", { y: 24, opacity: 0 });
+  const unsub = obj.onValuesChange(onValues);
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    sheet.sequence.position = 1;
+    return () => unsub();
+  }
+  sheet.sequence.play({ range: [0, 1] });
+  return () => unsub();
+}
+```
+
+## 8. OGL Minimal WebGL Backdrop (`oframe/ogl`, MIT)
+
+Use `ogl` when a custom GLSL shader backdrop is needed without full Three.js bundle weight. Clamp `dpr`, clean up listeners on unmount, and fall back to CSS gradients under reduced motion.
+
+```ts
+import { Mesh, Program, Renderer, Triangle } from "ogl";
+
+export function mountShaderBackdrop(container: HTMLElement, fragment: string) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  const renderer = new Renderer({ dpr: Math.min(window.devicePixelRatio, 2), alpha: true });
+  const gl = renderer.gl;
+  container.appendChild(gl.canvas);
+
+  const program = new Program(gl, {
+    vertex: "attribute vec2 position; void main(){ gl_Position = vec4(position, 0., 1.); }",
+    fragment,
+    uniforms: { uTime: { value: 0 } },
+  });
+  const mesh = new Mesh(gl, { geometry: new Triangle(gl), program });
+  const resize = () => renderer.setSize(container.clientWidth, container.clientHeight);
+  window.addEventListener("resize", resize);
+  resize();
+
+  let raf = 0;
+  const tick = (t: number) => {
+    program.uniforms.uTime.value = t * 0.001;
+    renderer.render({ scene: mesh });
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(raf);
+    window.removeEventListener("resize", resize);
+    gl.canvas.remove();
+  };
+}
+```
+
+## 9. Lucide & Phosphor Iconography (`lucide-icons/lucide`, ISC; `phosphor-icons/core`, MIT)
+
+Import icons individually for tree-shaking, lock stroke/weight per hierarchy tier, and mark decorative icons `aria-hidden="true"`.
+
+```tsx
+import { ArrowUpRight } from "lucide-react";
+import { Sparkle } from "@phosphor-icons/react";
+
+export function ActionBadge({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5" style={{ color: "var(--fg)" }}>
+      <Sparkle size={16} weight="duotone" aria-hidden="true" />
+      <span>{label}</span>
+      <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+    </span>
+  );
+}
+```
+
+## 10. SplitType Kinetic Text (`lukePeavey/SplitType`, MIT)
+
+Preserve screen-reader text via `aria-label` on the heading, skip splitting when reduced motion is enabled, and call `split.revert()` on unmount.
+
+```ts
+import SplitType from "split-type";
+import gsap from "gsap";
+
+export function animateHeadline(el: HTMLElement) {
+  el.setAttribute("aria-label", el.textContent?.trim() ?? "");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  const split = new SplitType(el, { types: "lines,words" });
+  const tween = gsap.from(split.words ?? [], {
+    yPercent: 100,
+    opacity: 0,
+    stagger: 0.035,
+    duration: 0.5,
+    ease: "power3.out",
+  });
+  return () => {
+    tween.kill();
+    split.revert();
+  };
+}
+```
+
+## 11. Geist & Inter Typography Tokens
+
+Bind `--font-display`, `--font-sans`, and `--font-mono` cleanly with `tabular-nums` for metrics and Next.js font optimization or local `@font-face` preloads.
+
+```css
+:root {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+```
+
+```

@@ -1,0 +1,385 @@
+"""Tests for Config-Driven Video Studio (v2.1) and CLI/MCP/Discovery/Workflow wiring."""
+
+from __future__ import annotations
+
+import ast
+import json
+import re
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+import yaml
+
+from brickai.cli import main as cli_main
+from brickai.core.checkpoint import save_checkpoint
+from brickai.core.discovery.discover import detect_project_stack
+from brickai.core.workflow_engine import load_workflow, run_workflow, validate_workflow
+from brickai.mcp_server import TOOLS, handle_request
+from brickai.studios.video_builder import (
+    build_video,
+    init_video,
+    validate_video_manifest,
+    verify_video,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA_PATH = ROOT / "schemas" / "video-manifest.schema.json"
+SKILL_PATH = ROOT / "skills" / "domain-packs" / "video-studio" / "SKILL.md"
+AGENT_PATH = ROOT / "agents" / "video-director.md"
+WORKFLOW_PATH = ROOT / "workflows" / "video-studio-build.yaml"
+CLEAN_FIXTURE = ROOT / "evaluation" / "fixtures" / "video-studio-demo" / "video.manifest.json"
+BROKEN_FIXTURE = ROOT / "evaluation" / "fixtures" / "video-studio-demo" / "broken.manifest.json"
+
+FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n(.*)$", re.DOTALL)
+
+
+def _estimate_tokens(text: str) -> int:
+    words = len(text.split())
+    return max(int(words * 1.4), len(text) // 4)
+
+
+def test_schema_and_domain_pack_and_agent_assets() -> None:
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+
+    skill_text = SKILL_PATH.read_text(encoding="utf-8")
+    match = FRONTMATTER_RE.match(skill_text)
+    assert match is not None
+    frontmatter = yaml.safe_load(match.group(1))
+    assert isinstance(frontmatter, dict)
+    assert frontmatter.get("name") == "video-studio"
+    assert isinstance(frontmatter.get("description"), str) and frontmatter["description"].strip()
+    assert frontmatter.get("tier") == "domain-pack"
+    assert frontmatter.get("pack") == "video-studio"
+    assert frontmatter.get("max_tokens") == 900
+
+    body = match.group(2)
+    for heading in ("## When to use", "## Procedure", "## Completion"):
+        assert heading in body
+    assert _estimate_tokens(skill_text) <= 900
+
+    agent_text = AGENT_PATH.read_text(encoding="utf-8")
+    for keyword in ("pacing", "audio", "caption", "16:9", "9:16"):
+        assert keyword in agent_text.lower()
+
+
+def test_init_video_and_validation_rules(tmp_path: Path) -> None:
+    res = init_video(tmp_path / "starter", title="Launch Trailer", engine="hyperframes", root=tmp_path)
+    assert res["ok"] is True
+    assert res["engine"] == "hyperframes"
+    manifest_path = Path(res["manifest_path"])
+    assert manifest_path.is_file()
+
+    clean_val = validate_video_manifest(res["manifest"])
+    assert clean_val["ok"] is True
+    assert clean_val["errors"] == []
+    assert clean_val["warnings"] == []
+
+    with pytest.raises(ValueError):
+        init_video("../escape", root=tmp_path)
+
+    # Clean fixture passes with 0 errors and 0 warnings
+    clean_manifest = json.loads(CLEAN_FIXTURE.read_text(encoding="utf-8"))
+    fixture_val = validate_video_manifest(clean_manifest)
+    assert fixture_val["ok"] is True
+    assert fixture_val["errors"] == []
+    assert fixture_val["warnings"] == []
+    assert fixture_val["total_duration_sec"] == 27.0
+
+    # Broken fixture triggers duration and caption >30 word failures
+    broken_manifest = json.loads(BROKEN_FIXTURE.read_text(encoding="utf-8"))
+    broken_val = validate_video_manifest(broken_manifest)
+    assert broken_val["ok"] is False
+    joined_errors = "\n".join(broken_val["errors"])
+    assert "duration_sec" in joined_errors
+    assert "Caption density failure" in joined_errors
+
+    # Caption warning (>20, <=30 words) and duplicate scene IDs
+    words_23 = " ".join(["signal"] * 23)
+    warn_manifest = {
+        "schema_version": "2.1",
+        "title": "Warning & Dup Test",
+        "engine": "hyperframes",
+        "resolution": "1280x720",
+        "fps": 24,
+        "theme": {"bg": "#000000", "fg": "#ffffff", "accent": "#38bdf8", "font": "Inter"},
+        "scenes": [
+            {"id": "s1", "archetype": "title-card", "duration_sec": 2.0, "headline": "Intro", "caption": words_23},
+            {"id": "s2", "archetype": "outro-cta", "duration_sec": 2.0, "headline": "Outro", "caption": "Short."},
+        ],
+    }
+    warn_val = validate_video_manifest(warn_manifest)
+    assert warn_val["ok"] is True
+    assert len(warn_val["warnings"]) == 1
+    assert "Caption density warning" in warn_val["warnings"][0]
+
+    dup_manifest = json.loads(json.dumps(warn_manifest))
+    dup_manifest["scenes"][1]["id"] = "s1"
+    dup_val = validate_video_manifest(dup_manifest)
+    assert dup_val["ok"] is False
+    assert any("Duplicate scene id" in err for err in dup_val["errors"])
+
+
+def test_build_video_all_three_engines(tmp_path: Path) -> None:
+    # 1. Hyperframes
+    hf_out = tmp_path / "out-hyperframes"
+    hf_res = build_video(CLEAN_FIXTURE, hf_out, engine_override="hyperframes")
+    assert hf_res["ok"] is True
+    assert hf_res["engine"] == "hyperframes"
+    assert hf_res["total_duration_sec"] == 27.0
+    assert (hf_out / "index.html").is_file()
+    assert (hf_out / "styles.css").is_file()
+    assert (hf_out / "render.sh").is_file()
+    hf_html = (hf_out / "index.html").read_text(encoding="utf-8")
+    hf_css = (hf_out / "styles.css").read_text(encoding="utf-8")
+    hf_sh = (hf_out / "render.sh").read_text(encoding="utf-8")
+    assert 'data-engine="hyperframes"' in hf_html
+    assert "prefers-reduced-motion" in hf_css
+    assert "hyperframes" in hf_sh
+    assert "ffmpeg" in hf_sh
+
+    # 2. Motion Canvas
+    mc_out = tmp_path / "out-motion-canvas"
+    mc_res = build_video(CLEAN_FIXTURE, mc_out, engine_override="motion-canvas")
+    assert mc_res["ok"] is True
+    assert mc_res["engine"] == "motion-canvas"
+    assert (mc_out / "src" / "scenes" / "main.tsx").is_file()
+    assert (mc_out / "src" / "project.ts").is_file()
+    assert (mc_out / "package.json").is_file()
+    mc_tsx = (mc_out / "src" / "scenes" / "main.tsx").read_text(encoding="utf-8")
+    mc_proj = (mc_out / "src" / "project.ts").read_text(encoding="utf-8")
+    mc_pkg = json.loads((mc_out / "package.json").read_text(encoding="utf-8"))
+    assert "makeScene2D" in mc_tsx
+    assert "makeProject" in mc_proj
+    assert "@motion-canvas/core" in mc_pkg["dependencies"]
+
+    # 3. Manim
+    manim_out = tmp_path / "out-manim"
+    manim_res = build_video(CLEAN_FIXTURE, manim_out, engine_override="manim")
+    assert manim_res["ok"] is True
+    assert manim_res["engine"] == "manim"
+    scene_py = manim_out / "scene.py"
+    assert scene_py.is_file()
+    assert (manim_out / "render.sh").is_file()
+    tree = ast.parse(scene_py.read_text(encoding="utf-8"))
+    class_names = [node.name for node in tree.body if isinstance(node, ast.ClassDef)]
+    assert "VideoStudioScene" in class_names
+    assert "manim" in (manim_out / "render.sh").read_text(encoding="utf-8")
+
+    # Broken manifest rejected before emitting files
+    broken_res = build_video(BROKEN_FIXTURE, tmp_path / "out-broken")
+    assert broken_res["ok"] is False
+    assert broken_res["files"] == []
+    assert len(broken_res["errors"]) >= 2
+
+
+def test_verify_video_checks_syntax_ffmpeg_and_iterations(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="max_iterations"):
+        verify_video(CLEAN_FIXTURE, max_iterations=4)
+    with pytest.raises(ValueError, match="max_iterations"):
+        verify_video(CLEAN_FIXTURE, max_iterations=0)
+
+    # Clean built outputs pass across engines, independent of ffmpeg installation
+    hf_out = tmp_path / "hf"
+    build_video(CLEAN_FIXTURE, hf_out, engine_override="hyperframes")
+    with patch("brickai.studios.video_builder.shutil.which", return_value=None):
+        res_no_ffmpeg = verify_video(hf_out, max_iterations=3, root=tmp_path)
+        assert res_no_ffmpeg["ok"] is True
+        assert res_no_ffmpeg["ffmpeg_available"] is False
+        assert res_no_ffmpeg["defects"] == []
+
+    manim_out = tmp_path / "manim"
+    build_video(CLEAN_FIXTURE, manim_out, engine_override="manim")
+    with patch("brickai.studios.video_builder.shutil.which", return_value="/usr/bin/ffmpeg"):
+        res_with_ffmpeg = verify_video(manim_out, max_iterations=2, root=tmp_path)
+        assert res_with_ffmpeg["ok"] is True
+        assert res_with_ffmpeg["ffmpeg_available"] is True
+
+    # Broken Manim Python syntax caught by ast.parse
+    bad_py_dir = tmp_path / "bad-manim"
+    bad_py_dir.mkdir()
+    (bad_py_dir / "scene.py").write_text("from manim import *\nclass Broken(Scene):\n    def construct(self:\n", encoding="utf-8")
+    bad_py_res = verify_video(bad_py_dir, root=tmp_path)
+    assert bad_py_res["ok"] is False
+    assert any(d["code"] == "PYTHON_SYNTAX" for d in bad_py_res["defects"])
+    assert bad_py_res["remediation"]
+
+    # Broken HTML syntax caught by HTML checker
+    bad_html_dir = tmp_path / "bad-html"
+    bad_html_dir.mkdir()
+    (bad_html_dir / "index.html").write_text("<html><body><main><section></div></main></body></html>", encoding="utf-8")
+    bad_html_res = verify_video(bad_html_dir, root=tmp_path)
+    assert bad_html_res["ok"] is False
+    assert any(d["code"] in {"HTML_SYNTAX", "HTML_STRUCTURE"} for d in bad_html_res["defects"])
+
+    # Broken fixture fails verification with structured defects + remediation
+    broken_res = verify_video(BROKEN_FIXTURE, max_iterations=1)
+    assert broken_res["ok"] is False
+    assert broken_res["defects"]
+    assert broken_res["remediation"]
+
+
+def test_workflow_video_studio_build(tmp_path: Path) -> None:
+    loaded = load_workflow(WORKFLOW_PATH)
+    validation = validate_workflow(loaded, root=ROOT)
+    assert validation["ok"] is True, validation["errors"]
+    assert "agents/video-director.md" in validation["resolved_reviewers"]
+    assert "agents/design-critic.md" in validation["resolved_reviewers"]
+
+    blocked = run_workflow(WORKFLOW_PATH, task_id="missing-video-task", dry_run=False, root=tmp_path)
+    assert blocked["ok"] is False
+    assert blocked["code"] == "SPEC_GATE_BLOCKED"
+
+    save_checkpoint(
+        "approved-video-task",
+        {"spec_approved": True, "spec_summary": "Approved video storyboard"},
+        root=tmp_path,
+    )
+    dry_res = run_workflow(WORKFLOW_PATH, task_id="approved-video-task", dry_run=True, root=tmp_path)
+    assert dry_res["ok"] is True
+    assert [s["id"] for s in dry_res["stages"]] == [
+        "spec_gate",
+        "manifest_authoring",
+        "video_build",
+        "video_verify",
+        "parallel_review",
+    ]
+
+    (tmp_path / "video.manifest.json").write_text(CLEAN_FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+    live_res = run_workflow(WORKFLOW_PATH, task_id="approved-video-task", dry_run=False, root=tmp_path)
+    assert live_res["ok"] is True
+
+
+def test_discovery_detects_video_studio(tmp_path: Path) -> None:
+    d_manifest = tmp_path / "ws_manifest"
+    d_manifest.mkdir()
+    (d_manifest / "video.manifest.json").write_text("{}", encoding="utf-8")
+    assert "video-studio" in detect_project_stack(d_manifest)["recommended_packs"]
+
+    d_mc = tmp_path / "ws_mc"
+    d_mc.mkdir()
+    (d_mc / "package.json").write_text(json.dumps({"dependencies": {"@motion-canvas/core": "^3.16.0"}}), encoding="utf-8")
+    stack_mc = detect_project_stack(d_mc)
+    assert "motion-canvas" in stack_mc["frameworks"]
+    assert "video-studio" in stack_mc["recommended_packs"]
+
+    d_hf = tmp_path / "ws_hf"
+    d_hf.mkdir()
+    (d_hf / "package.json").write_text(json.dumps({"dependencies": {"hyperframes": "^1.0.0"}}), encoding="utf-8")
+    stack_hf = detect_project_stack(d_hf)
+    assert "hyperframes" in stack_hf["frameworks"]
+    assert "video-studio" in stack_hf["recommended_packs"]
+
+    d_manim = tmp_path / "ws_manim"
+    d_manim.mkdir()
+    (d_manim / "pyproject.toml").write_text('[project]\ndependencies = ["manim>=0.18"]\n', encoding="utf-8")
+    stack_manim = detect_project_stack(d_manim)
+    assert "manim" in stack_manim["frameworks"]
+    assert "video-studio" in stack_manim["recommended_packs"]
+
+
+def test_cli_and_mcp_video_integration(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    rc_init = cli_main(
+        [
+            "video",
+            "init",
+            "--out-dir",
+            "proj",
+            "--title",
+            "CLI Video Demo",
+            "--engine",
+            "manim",
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_init == 0
+    init_payload = json.loads(capsys.readouterr().out)
+    assert init_payload["ok"] is True
+    assert init_payload["engine"] == "manim"
+    assert (tmp_path / "proj" / "video.manifest.json").is_file()
+
+    rc_build = cli_main(
+        [
+            "video",
+            "build",
+            "--manifest",
+            "proj/video.manifest.json",
+            "--out-dir",
+            "dist-manim",
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_build == 0
+    build_payload = json.loads(capsys.readouterr().out)
+    assert build_payload["ok"] is True
+    assert (tmp_path / "dist-manim" / "scene.py").is_file()
+
+    rc_verify = cli_main(
+        ["video", "verify", "--out-dir", "dist-manim", "--root", str(tmp_path), "--json"]
+    )
+    assert rc_verify == 0
+    verify_payload = json.loads(capsys.readouterr().out)
+    assert verify_payload["ok"] is True
+
+    (tmp_path / "broken.manifest.json").write_text(BROKEN_FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+    rc_verify_bad = cli_main(
+        ["video", "verify", "--manifest", "broken.manifest.json", "--root", str(tmp_path), "--json"]
+    )
+    assert rc_verify_bad == 1
+    bad_payload = json.loads(capsys.readouterr().out)
+    assert bad_payload["ok"] is False
+    assert bad_payload["defects"]
+
+    # Keep tools/list at 12 tools
+    list_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    assert list_resp is not None
+    assert len(list_resp["result"]["tools"]) == 12
+    assert len(TOOLS) == 12
+
+    # Dispatch brickai_build_video via tools/call
+    mcp_resp = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "brickai_build_video",
+                "arguments": {
+                    "manifest_path": "proj/video.manifest.json",
+                    "out_dir": "mcp-hf",
+                    "engine": "hyperframes",
+                    "verify": True,
+                },
+            },
+        },
+        root=tmp_path,
+    )
+    assert mcp_resp is not None
+    assert mcp_resp["result"]["isError"] is False
+    mcp_payload = json.loads(mcp_resp["result"]["content"][0]["text"])
+    assert mcp_payload["ok"] is True
+    assert mcp_payload["engine"] == "hyperframes"
+    assert mcp_payload["verification"]["ok"] is True
+    assert (tmp_path / "mcp-hf" / "index.html").is_file()
+
+    with patch.dict(sys.modules, {"brickai.studios.video_builder": None}):
+        missing_resp = handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "brickai_build_video", "arguments": {"manifest_path": "proj/video.manifest.json"}},
+            },
+            root=tmp_path,
+        )
+        assert missing_resp is not None
+        assert missing_resp["result"]["isError"] is True
+        missing_payload = json.loads(missing_resp["result"]["content"][0]["text"])
+        assert missing_payload["code"] == "NOT_AVAILABLE"

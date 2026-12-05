@@ -1,0 +1,33 @@
+{
+  "schema_version": "2.1",
+  "title": "Broken Video Studio Demo",
+  "engine": "hyperframes",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "theme": {
+    "bg": "#090d16",
+    "fg": "#f8fafc",
+    "accent": "#38bdf8",
+    "font": "Inter"
+  },
+  "scenes": [
+    {
+      "id": "too-short",
+      "archetype": "title-card",
+      "duration_sec": 0.2,
+      "headline": "Sub-Half-Second Flash",
+      "caption": "Duration below half a second breaks visual pacing.",
+      "visual": "flash",
+      "transition": "cut"
+    },
+    {
+      "id": "wall-of-captions",
+      "archetype": "kinetic-type",
+      "duration_sec": 75.0,
+      "headline": "Overlong Scene With Dense Caption",
+      "caption": "This intentionally broken caption packs far more than thirty words into a single video frame so that viewers cannot possibly scan the subtitle before the scene transitions, violating readability budgets and exceeding the strict thirty-word caption density limit alongside an overlong seventy-five-second duration.",
+      "visual": "dense-paragraph",
+      "transition": "fade"
+    }
+  ]
+}

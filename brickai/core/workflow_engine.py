@@ -776,6 +776,18 @@ def _run_builtin_stage(
         else:
             details["deck_verify"] = {"ok": True, "skipped": True, "reason": "no deck.manifest.json found"}
 
+    if any(g in gates for g in ("video_pacing", "caption_density", "media_syntax")) or stage_id == "video_verify":
+        manifest = workspace_root / "video.manifest.json"
+        if manifest.is_file() or (workspace_root / "scene.py").is_file():
+            from brickai.studios.video_builder import verify_video
+
+            video_res = verify_video(workspace_root, root=workspace_root)
+            details["video_verify"] = video_res
+            if not video_res.get("ok", False):
+                stage_ok = False
+        else:
+            details["video_verify"] = {"ok": True, "skipped": True, "reason": "no video.manifest.json found"}
+
     return stage_ok, details, findings
 
 
@@ -914,6 +926,7 @@ def run_workflow(
             "verify",
             "web_verify",
             "deck_verify",
+            "video_verify",
             "parallel_review",
         }
         if gate_runner is not None and (has_gates or stage.get("mode") == "parallel"):

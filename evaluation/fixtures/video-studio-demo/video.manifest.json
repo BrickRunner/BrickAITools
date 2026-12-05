@@ -1,0 +1,100 @@
+{
+  "schema_version": "2.1",
+  "title": "BrickAITools v2.1 Video Studio Demo",
+  "engine": "hyperframes",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "theme": {
+    "bg": "#090d16",
+    "fg": "#f8fafc",
+    "accent": "#38bdf8",
+    "font": "Inter"
+  },
+  "audio": {
+    "voiceover": "audio/narration.wav",
+    "music": "audio/ambient-bed.mp3",
+    "volume": 0.28
+  },
+  "scenes": [
+    {
+      "id": "intro-title",
+      "archetype": "title-card",
+      "duration_sec": 3.0,
+      "headline": "BrickAITools Video Studio v2.1",
+      "caption": "Compile one validated video manifest into three production engines.",
+      "visual": {
+        "badge": "Config-Driven",
+        "subtitle": "Hyperframes · Motion Canvas · Manim"
+      },
+      "transition": "fade"
+    },
+    {
+      "id": "kinetic-hook",
+      "archetype": "kinetic-type",
+      "duration_sec": 3.5,
+      "headline": "Deterministic Pacing by Design",
+      "caption": "Every scene enforces bounded duration and crisp caption density.",
+      "visual": {
+        "emphasis": "0.5s – 60s per scene"
+      },
+      "transition": "slide-up"
+    },
+    {
+      "id": "ui-preview",
+      "archetype": "ui-showcase",
+      "duration_sec": 4.5,
+      "headline": "Multi-Aspect Framing",
+      "caption": "Preview landscape 16:9 and portrait 9:16 targets from one source.",
+      "visual": {
+        "resolutions": ["1920x1080", "1080x1920", "1280x720"]
+      },
+      "transition": "slide-left"
+    },
+    {
+      "id": "pipeline-flow",
+      "archetype": "diagram-flow",
+      "duration_sec": 4.5,
+      "headline": "Spec-Gate to Parallel Review",
+      "caption": "Workflow stages gate authoring, build, verification, and critic sign-off.",
+      "visual": {
+        "nodes": ["spec_gate", "manifest_authoring", "video_build", "video_verify", "parallel_review"]
+      },
+      "transition": "fade"
+    },
+    {
+      "id": "cli-code",
+      "archetype": "code-walkthrough",
+      "duration_sec": 5.0,
+      "headline": "Compile Any Engine in One Command",
+      "caption": "Switch between Hyperframes, Motion Canvas, and Manim with --engine.",
+      "visual": {
+        "language": "bash",
+        "code": "brickai video build --manifest video.manifest.json --engine manim --out-dir dist"
+      },
+      "transition": "slide-left"
+    },
+    {
+      "id": "quality-metrics",
+      "archetype": "metric-reveal",
+      "duration_sec": 3.5,
+      "headline": "Zero Syntax or Density Regressions",
+      "caption": "Automated checks validate HTML, Python AST, and caption limits.",
+      "visual": {
+        "label": "Caption Word Limit",
+        "value": "<= 25"
+      },
+      "transition": "zoom"
+    },
+    {
+      "id": "outro-cta",
+      "archetype": "outro-cta",
+      "duration_sec": 3.0,
+      "headline": "Verify and Ship Clean Video",
+      "caption": "Run brickai video verify before exporting final frames.",
+      "visual": {
+        "cta": "brickai video verify --json"
+      },
+      "transition": "fade"
+    }
+  ]
+}

@@ -237,6 +237,410 @@
           "https://github.com/marp-team/marp"
         ]
       }
+    },
+    {
+      "id": "pptxgenjs",
+      "kind": "tool",
+      "title": "PptxGenJS PowerPoint builder",
+      "description": "Programmatic JavaScript/TypeScript library for generating native PowerPoint (.pptx) decks and charts.",
+      "domain": "business-product",
+      "tags": [
+        "pptxgenjs",
+        "pptx",
+        "powerpoint",
+        "slides",
+        "presentation"
+      ],
+      "path": "tools/presentations/pptxgenjs.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/gitbrent/PptxGenJS",
+        "repository_url": "https://github.com/gitbrent/PptxGenJS",
+        "documentation_url": "https://github.com/gitbrent/PptxGenJS",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "marp"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "editable executive PPTX decks",
+          "programmatic PowerPoint charts"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/gitbrent/PptxGenJS"
+        ]
+      }
+    },
+    {
+      "id": "typst",
+      "kind": "tool",
+      "title": "Typst typesetting and PDF slides",
+      "description": "Fast markup-based typesetting CLI for publication-grade PDF reports, whitepapers, and slide decks.",
+      "domain": "business-product",
+      "tags": [
+        "typst",
+        "pdf",
+        "typesetting",
+        "slides",
+        "reports"
+      ],
+      "path": "tools/presentations/typst.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "cli",
+        "official_url": "https://github.com/typst/typst",
+        "repository_url": "https://github.com/typst/typst",
+        "documentation_url": "https://github.com/typst/typst",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_host_binary",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "slidev",
+          "marp"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "deterministic PDF decks",
+          "technical whitepapers and reports"
+        ],
+        "limitations": [
+          "Optional binary not bundled by default",
+          "Verify host binary version and local fonts before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/typst/typst"
+        ]
+      }
+    },
+    {
+      "id": "mermaid",
+      "kind": "tool",
+      "title": "Mermaid text-to-diagram renderer",
+      "description": "Plain-text diagramming library and CLI rendering flowcharts, sequence diagrams, and ERDs to SVG.",
+      "domain": "business-product",
+      "tags": [
+        "mermaid",
+        "diagrams",
+        "svg",
+        "flowchart",
+        "architecture"
+      ],
+      "path": "tools/presentations/mermaid.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/mermaid-js/mermaid",
+        "repository_url": "https://github.com/mermaid-js/mermaid",
+        "documentation_url": "https://github.com/mermaid-js/mermaid",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "excalidraw"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "architecture flowcharts",
+          "sequence and ERD slide visuals"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/mermaid-js/mermaid"
+        ]
+      }
+    },
+    {
+      "id": "excalidraw",
+      "kind": "tool",
+      "title": "Excalidraw diagramming scenes",
+      "description": "Hand-drawn virtual whiteboard and JSON scene format for architecture diagrams and wireframes.",
+      "domain": "business-product",
+      "tags": [
+        "excalidraw",
+        "diagrams",
+        "whiteboard",
+        "architecture",
+        "svg"
+      ],
+      "path": "tools/presentations/excalidraw.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/excalidraw/excalidraw",
+        "repository_url": "https://github.com/excalidraw/excalidraw",
+        "documentation_url": "https://github.com/excalidraw/excalidraw",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "mermaid"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "hand-drawn system diagrams",
+          "wireframe slide exports"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/excalidraw/excalidraw"
+        ]
+      }
+    },
+    {
+      "id": "satori",
+      "kind": "tool",
+      "title": "Satori HTML/JSX to SVG engine",
+      "description": "Library converting React/JSX flexbox templates and local fonts into deterministic SVG cards and slides.",
+      "domain": "business-product",
+      "tags": [
+        "satori",
+        "svg",
+        "jsx",
+        "cards",
+        "slides"
+      ],
+      "path": "tools/presentations/satori.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MPL-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/vercel/satori",
+        "repository_url": "https://github.com/vercel/satori",
+        "documentation_url": "https://github.com/vercel/satori",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MPL-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "deterministic SVG slide cards",
+          "Open Graph and summary graphics"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Supports CSS Flexbox subset and requires explicit local font buffers"
+        ],
+        "evidence_urls": [
+          "https://github.com/vercel/satori"
+        ]
+      }
     }
   ]
 }

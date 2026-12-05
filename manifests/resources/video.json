@@ -1,0 +1,329 @@
+{
+  "schema_version": "1.0",
+  "resources": [
+    {
+      "id": "hyperframes",
+      "kind": "tool",
+      "title": "Hyperframes HTML-to-MP4 renderer",
+      "description": "Programmatic HTML, CSS, GSAP, and Lottie video composition renderer for deterministic MP4 exports.",
+      "domain": "design-ux",
+      "tags": [
+        "hyperframes",
+        "video",
+        "html-to-mp4",
+        "gsap",
+        "lottie"
+      ],
+      "path": "tools/video/hyperframes.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "cli",
+        "official_url": "https://github.com/heygen-com/hyperframes",
+        "repository_url": "https://github.com/heygen-com/hyperframes",
+        "documentation_url": "https://github.com/heygen-com/hyperframes",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "motion-canvas",
+          "ffmpeg"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "HTML-to-MP4 video rendering",
+          "programmatic product demos"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host Chromium and FFmpeg versions before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/heygen-com/hyperframes"
+        ]
+      }
+    },
+    {
+      "id": "motion-canvas",
+      "kind": "tool",
+      "title": "Motion Canvas TypeScript animation",
+      "description": "TypeScript generator-based 2D and code animation studio for programmatic technical explainers.",
+      "domain": "design-ux",
+      "tags": [
+        "motion-canvas",
+        "video",
+        "typescript",
+        "2d-animation",
+        "explainer"
+      ],
+      "path": "tools/video/motion-canvas.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/motion-canvas/motion-canvas",
+        "repository_url": "https://github.com/motion-canvas/motion-canvas",
+        "documentation_url": "https://github.com/motion-canvas/motion-canvas",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "hyperframes",
+          "manim"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "code walkthrough videos",
+          "synchronized 2D explainer scenes"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host Node and package versions before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/motion-canvas/motion-canvas"
+        ]
+      }
+    },
+    {
+      "id": "manim",
+      "kind": "tool",
+      "title": "Manim Community math animation",
+      "description": "Python mathematical and geometric animation engine for precision equations, graphs, and explainers.",
+      "domain": "design-ux",
+      "tags": [
+        "manim",
+        "video",
+        "python",
+        "mathematics",
+        "animation"
+      ],
+      "path": "tools/video/manim.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "cli",
+        "official_url": "https://github.com/ManimCommunity/manim",
+        "repository_url": "https://github.com/ManimCommunity/manim",
+        "documentation_url": "https://github.com/ManimCommunity/manim",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "motion-canvas"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "mathematical derivations",
+          "geometric and graph animations"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Requires host Cairo, FFmpeg, and optional LaTeX installation"
+        ],
+        "evidence_urls": [
+          "https://github.com/ManimCommunity/manim"
+        ]
+      }
+    },
+    {
+      "id": "ffmpeg",
+      "kind": "tool",
+      "title": "FFmpeg multimedia CLI",
+      "description": "Local audio/video transcoding, frame assembly, muxing, and media inspection command-line toolkit.",
+      "domain": "design-ux",
+      "tags": [
+        "ffmpeg",
+        "video",
+        "audio",
+        "transcoding",
+        "cli"
+      ],
+      "path": "tools/video/ffmpeg.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "LGPL-2.1-or-later",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "cli",
+        "official_url": "https://github.com/FFmpeg/FFmpeg",
+        "repository_url": "https://github.com/FFmpeg/FFmpeg",
+        "documentation_url": "https://github.com/FFmpeg/FFmpeg",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_host_binary",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (LGPL-2.1-or-later)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "frame-to-MP4 encoding",
+          "audio muxing and media trimming"
+        ],
+        "limitations": [
+          "Optional binary not bundled by default",
+          "Verify host binary build configuration and codec licensing"
+        ],
+        "evidence_urls": [
+          "https://github.com/FFmpeg/FFmpeg"
+        ]
+      }
+    }
+  ]
+}

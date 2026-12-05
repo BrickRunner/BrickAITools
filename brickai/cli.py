@@ -656,6 +656,23 @@ def _build_parser() -> argparse.ArgumentParser:
         p_d.add_argument("--title", default=None)
         p_d.add_argument("--root", type=Path, default=None)
 
+    # video
+    p_video = subparsers.add_parser(
+        "video",
+        parents=[json_parent],
+        help="Config-driven video studio commands (Hyperframes, Motion Canvas, Manim).",
+    )
+    video_sub = p_video.add_subparsers(dest="video_cmd", required=True)
+    for action in ("init", "build", "verify"):
+        p_v = video_sub.add_parser(action, parents=[json_parent])
+        p_v.add_argument("target", nargs="?", default=None)
+        p_v.add_argument("--manifest", default=None)
+        p_v.add_argument("--out-dir", default=".")
+        p_v.add_argument("--engine", choices=("hyperframes", "motion-canvas", "manim"), default=None)
+        p_v.add_argument("--title", default=None)
+        p_v.add_argument("--max-iterations", type=int, default=3)
+        p_v.add_argument("--root", type=Path, default=None)
+
     # workflow
     p_wf = subparsers.add_parser("workflow", parents=[json_parent], help="Workflow execution commands.")
     wf_sub = p_wf.add_subparsers(dest="workflow_cmd", required=True)
@@ -761,6 +778,38 @@ def main(argv: list[str] | None = None) -> int:
                     "title": args.title,
                     "root": workspace,
                 },
+                use_json,
+            )
+        if cmd == "video":
+            workspace = _resolve_workspace(args.root)
+            action_map = {
+                "init": ("init_video", "main"),
+                "build": ("build_video", "main"),
+                "verify": ("verify_video", "main"),
+            }
+            manifest_arg = args.target or args.manifest
+            effective_out_dir = (
+                args.target
+                if args.video_cmd == "init" and args.target is not None and args.out_dir == "."
+                else args.out_dir
+            )
+            video_kwargs: dict[str, Any] = {
+                "action": args.video_cmd,
+                "out_dir": effective_out_dir,
+                "engine": args.engine,
+                "title": args.title,
+                "root": workspace,
+            }
+            if args.video_cmd == "build":
+                video_kwargs["manifest"] = manifest_arg
+                video_kwargs["manifest_path"] = manifest_arg
+            elif args.video_cmd == "verify":
+                video_kwargs["target_dir_or_manifest"] = manifest_arg
+                video_kwargs["max_iterations"] = args.max_iterations
+            return _delegate_optional_module(
+                "brickai.studios.video_builder",
+                action_map[args.video_cmd],
+                video_kwargs,
                 use_json,
             )
         if cmd == "workflow":

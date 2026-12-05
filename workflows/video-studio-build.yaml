@@ -1,0 +1,31 @@
+name: video-studio-build
+version: "2.1"
+description: Config-driven Video Studio pipeline with video.manifest.json authoring, multi-engine compilation (Hyperframes, Motion Canvas, Manim), pacing/caption/syntax verification, and parallel director and design review.
+stages:
+  - id: spec_gate
+    blocking: true
+    requires_approval: true
+    skill: video-studio
+    role: architect
+    tool: brickai_checkpoint
+  - id: manifest_authoring
+    requires: [spec_gate]
+    skill: video-studio
+    manifest: video.manifest.json
+    tool: brickai_build_video
+  - id: video_build
+    requires: [manifest_authoring]
+    skill: video-studio
+    tool: brickai_build_video
+  - id: video_verify
+    requires: [video_build]
+    skill: video-studio
+    tool: brickai_build_video
+    gates: [video_pacing, caption_density, media_syntax]
+  - id: parallel_review
+    requires: [video_verify]
+    mode: parallel
+    reviewers:
+      - agents/video-director.md
+      - agents/design-critic.md
+    aggregation: dedupe_severity_desc

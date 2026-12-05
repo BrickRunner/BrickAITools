@@ -161,6 +161,87 @@
       }
     },
     {
+      "id": "ogl",
+      "kind": "tool",
+      "title": "OGL minimal WebGL library",
+      "description": "Lightweight zero-dependency WebGL2 library for custom GLSL shaders, postpasses, and hero backdrops.",
+      "domain": "design-ux",
+      "tags": [
+        "ogl",
+        "webgl",
+        "glsl",
+        "shaders",
+        "3d"
+      ],
+      "path": "tools/3d/ogl.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/oframe/ogl",
+        "repository_url": "https://github.com/oframe/ogl",
+        "documentation_url": "https://github.com/oframe/ogl",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "react-three-fiber"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "custom GLSL shader backdrops",
+          "low-bundle WebGL canvases"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/oframe/ogl"
+        ]
+      }
+    },
+    {
       "id": "mcp-protocol",
       "kind": "tool",
       "title": "Model Context Protocol",
@@ -553,6 +634,166 @@
         ],
         "evidence_urls": [
           "https://github.com/upstash/context7-mcp"
+        ]
+      }
+    },
+    {
+      "id": "blender-mcp",
+      "kind": "tool",
+      "title": "Blender MCP 3D scene bridge",
+      "description": "Optional MCP server and Blender addon enabling local 3D scene inspection, modeling, and rendering.",
+      "domain": "automation",
+      "tags": [
+        "blender-mcp",
+        "blender",
+        "mcp",
+        "3d",
+        "rendering"
+      ],
+      "path": "tools/mcp/blender-mcp.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "automation",
+        "resource_type": "mcp",
+        "official_url": "https://github.com/ahujasid/blender-mcp",
+        "repository_url": "https://github.com/ahujasid/blender-mcp",
+        "documentation_url": "https://github.com/ahujasid/blender-mcp",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local",
+          "local_socket_blender"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/GPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU/GPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "3D scene authoring in Blender",
+          "local asset export for WebGL"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Requires local Blender installation and addon bound strictly to localhost"
+        ],
+        "evidence_urls": [
+          "https://github.com/ahujasid/blender-mcp"
+        ]
+      }
+    },
+    {
+      "id": "talk-to-figma-mcp",
+      "kind": "tool",
+      "title": "Talk to Figma MCP bridge",
+      "description": "Optional MCP server and Figma plugin relay for reading design nodes and applying layout edits.",
+      "domain": "automation",
+      "tags": [
+        "figma",
+        "mcp",
+        "design-tokens",
+        "layout",
+        "automation"
+      ],
+      "path": "tools/mcp/talk-to-figma-mcp.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "automation",
+        "resource_type": "mcp",
+        "official_url": "https://github.com/sonnylazuardi/cursor-talk-to-figma-mcp",
+        "repository_url": "https://github.com/sonnylazuardi/cursor-talk-to-figma-mcp",
+        "documentation_url": "https://github.com/sonnylazuardi/cursor-talk-to-figma-mcp",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local",
+          "local_websocket_figma"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "Figma node inspection",
+          "automated design token and layout updates"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Requires local WebSocket relay and Figma plugin; confirm before mutating documents"
+        ],
+        "evidence_urls": [
+          "https://github.com/sonnylazuardi/cursor-talk-to-figma-mcp"
         ]
       }
     },
@@ -2186,6 +2427,410 @@
         ],
         "evidence_urls": [
           "https://github.com/marp-team/marp"
+        ]
+      }
+    },
+    {
+      "id": "pptxgenjs",
+      "kind": "tool",
+      "title": "PptxGenJS PowerPoint builder",
+      "description": "Programmatic JavaScript/TypeScript library for generating native PowerPoint (.pptx) decks and charts.",
+      "domain": "business-product",
+      "tags": [
+        "pptxgenjs",
+        "pptx",
+        "powerpoint",
+        "slides",
+        "presentation"
+      ],
+      "path": "tools/presentations/pptxgenjs.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/gitbrent/PptxGenJS",
+        "repository_url": "https://github.com/gitbrent/PptxGenJS",
+        "documentation_url": "https://github.com/gitbrent/PptxGenJS",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "marp"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "editable executive PPTX decks",
+          "programmatic PowerPoint charts"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/gitbrent/PptxGenJS"
+        ]
+      }
+    },
+    {
+      "id": "typst",
+      "kind": "tool",
+      "title": "Typst typesetting and PDF slides",
+      "description": "Fast markup-based typesetting CLI for publication-grade PDF reports, whitepapers, and slide decks.",
+      "domain": "business-product",
+      "tags": [
+        "typst",
+        "pdf",
+        "typesetting",
+        "slides",
+        "reports"
+      ],
+      "path": "tools/presentations/typst.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "cli",
+        "official_url": "https://github.com/typst/typst",
+        "repository_url": "https://github.com/typst/typst",
+        "documentation_url": "https://github.com/typst/typst",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_host_binary",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "slidev",
+          "marp"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "deterministic PDF decks",
+          "technical whitepapers and reports"
+        ],
+        "limitations": [
+          "Optional binary not bundled by default",
+          "Verify host binary version and local fonts before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/typst/typst"
+        ]
+      }
+    },
+    {
+      "id": "mermaid",
+      "kind": "tool",
+      "title": "Mermaid text-to-diagram renderer",
+      "description": "Plain-text diagramming library and CLI rendering flowcharts, sequence diagrams, and ERDs to SVG.",
+      "domain": "business-product",
+      "tags": [
+        "mermaid",
+        "diagrams",
+        "svg",
+        "flowchart",
+        "architecture"
+      ],
+      "path": "tools/presentations/mermaid.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/mermaid-js/mermaid",
+        "repository_url": "https://github.com/mermaid-js/mermaid",
+        "documentation_url": "https://github.com/mermaid-js/mermaid",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "excalidraw"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "architecture flowcharts",
+          "sequence and ERD slide visuals"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/mermaid-js/mermaid"
+        ]
+      }
+    },
+    {
+      "id": "excalidraw",
+      "kind": "tool",
+      "title": "Excalidraw diagramming scenes",
+      "description": "Hand-drawn virtual whiteboard and JSON scene format for architecture diagrams and wireframes.",
+      "domain": "business-product",
+      "tags": [
+        "excalidraw",
+        "diagrams",
+        "whiteboard",
+        "architecture",
+        "svg"
+      ],
+      "path": "tools/presentations/excalidraw.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/excalidraw/excalidraw",
+        "repository_url": "https://github.com/excalidraw/excalidraw",
+        "documentation_url": "https://github.com/excalidraw/excalidraw",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "mermaid"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "hand-drawn system diagrams",
+          "wireframe slide exports"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/excalidraw/excalidraw"
+        ]
+      }
+    },
+    {
+      "id": "satori",
+      "kind": "tool",
+      "title": "Satori HTML/JSX to SVG engine",
+      "description": "Library converting React/JSX flexbox templates and local fonts into deterministic SVG cards and slides.",
+      "domain": "business-product",
+      "tags": [
+        "satori",
+        "svg",
+        "jsx",
+        "cards",
+        "slides"
+      ],
+      "path": "tools/presentations/satori.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MPL-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "business-product",
+        "resource_type": "library",
+        "official_url": "https://github.com/vercel/satori",
+        "repository_url": "https://github.com/vercel/satori",
+        "documentation_url": "https://github.com/vercel/satori",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MPL-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "deterministic SVG slide cards",
+          "Open Graph and summary graphics"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Supports CSS Flexbox subset and requires explicit local font buffers"
+        ],
+        "evidence_urls": [
+          "https://github.com/vercel/satori"
         ]
       }
     },
@@ -4005,6 +4650,654 @@
         ],
         "evidence_urls": [
           "https://github.com/assistant-ui/assistant-ui"
+        ]
+      }
+    },
+    {
+      "id": "theatre-js",
+      "kind": "tool",
+      "title": "Theatre.js keyframe choreography",
+      "description": "Keyframe sequence and curve choreography library for DOM, Three.js, and WebGL motion scenes.",
+      "domain": "design-ux",
+      "tags": [
+        "theatre-js",
+        "keyframes",
+        "timeline",
+        "motion",
+        "3d"
+      ],
+      "path": "tools/design/theatre-js.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/theatre-js/theatre",
+        "repository_url": "https://github.com/theatre-js/theatre",
+        "documentation_url": "https://github.com/theatre-js/theatre",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "gsap-scrolltrigger"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "camera choreography",
+          "keyframe timeline authoring"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Exclude @theatre/studio from production builds"
+        ],
+        "evidence_urls": [
+          "https://github.com/theatre-js/theatre"
+        ]
+      }
+    },
+    {
+      "id": "lucide-icons",
+      "kind": "tool",
+      "title": "Lucide Icons SVG library",
+      "description": "Tree-shakeable open-source SVG icon set with consistent 24x24 stroke geometry for web UIs.",
+      "domain": "design-ux",
+      "tags": [
+        "lucide",
+        "icons",
+        "svg",
+        "ui",
+        "react"
+      ],
+      "path": "tools/design/lucide-icons.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "ISC",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/lucide-icons/lucide",
+        "repository_url": "https://github.com/lucide-icons/lucide",
+        "documentation_url": "https://github.com/lucide-icons/lucide",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (ISC)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "phosphor-icons"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "product UI iconography",
+          "tree-shakeable React SVG icons"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/lucide-icons/lucide"
+        ]
+      }
+    },
+    {
+      "id": "phosphor-icons",
+      "kind": "tool",
+      "title": "Phosphor Icons multi-weight set",
+      "description": "Flexible multi-weight SVG icon family supporting thin, light, regular, bold, fill, and duotone.",
+      "domain": "design-ux",
+      "tags": [
+        "phosphor",
+        "icons",
+        "svg",
+        "duotone",
+        "ui"
+      ],
+      "path": "tools/design/phosphor-icons.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/phosphor-icons/core",
+        "repository_url": "https://github.com/phosphor-icons/core",
+        "documentation_url": "https://github.com/phosphor-icons/core",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "lucide-icons"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "multi-weight icon systems",
+          "editorial and dashboard UI"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/phosphor-icons/core"
+        ]
+      }
+    },
+    {
+      "id": "splittype",
+      "kind": "tool",
+      "title": "SplitType kinetic text splitter",
+      "description": "Zero-dependency utility for splitting HTML text into lines, words, and chars for kinetic typography.",
+      "domain": "design-ux",
+      "tags": [
+        "splittype",
+        "kinetic-typography",
+        "text-reveal",
+        "motion",
+        "frontend"
+      ],
+      "path": "tools/design/splittype.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/lukePeavey/SplitType",
+        "repository_url": "https://github.com/lukePeavey/SplitType",
+        "documentation_url": "https://github.com/lukePeavey/SplitType",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "react-bits"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "staggered headline reveals",
+          "line-by-line typography motion"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Preserve accessible text labels and revert splits on unmount"
+        ],
+        "evidence_urls": [
+          "https://github.com/lukePeavey/SplitType"
+        ]
+      }
+    },
+    {
+      "id": "hyperframes",
+      "kind": "tool",
+      "title": "Hyperframes HTML-to-MP4 renderer",
+      "description": "Programmatic HTML, CSS, GSAP, and Lottie video composition renderer for deterministic MP4 exports.",
+      "domain": "design-ux",
+      "tags": [
+        "hyperframes",
+        "video",
+        "html-to-mp4",
+        "gsap",
+        "lottie"
+      ],
+      "path": "tools/video/hyperframes.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "cli",
+        "official_url": "https://github.com/heygen-com/hyperframes",
+        "repository_url": "https://github.com/heygen-com/hyperframes",
+        "documentation_url": "https://github.com/heygen-com/hyperframes",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "motion-canvas",
+          "ffmpeg"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "HTML-to-MP4 video rendering",
+          "programmatic product demos"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host Chromium and FFmpeg versions before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/heygen-com/hyperframes"
+        ]
+      }
+    },
+    {
+      "id": "motion-canvas",
+      "kind": "tool",
+      "title": "Motion Canvas TypeScript animation",
+      "description": "TypeScript generator-based 2D and code animation studio for programmatic technical explainers.",
+      "domain": "design-ux",
+      "tags": [
+        "motion-canvas",
+        "video",
+        "typescript",
+        "2d-animation",
+        "explainer"
+      ],
+      "path": "tools/video/motion-canvas.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/motion-canvas/motion-canvas",
+        "repository_url": "https://github.com/motion-canvas/motion-canvas",
+        "documentation_url": "https://github.com/motion-canvas/motion-canvas",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "hyperframes",
+          "manim"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "code walkthrough videos",
+          "synchronized 2D explainer scenes"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host Node and package versions before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/motion-canvas/motion-canvas"
+        ]
+      }
+    },
+    {
+      "id": "manim",
+      "kind": "tool",
+      "title": "Manim Community math animation",
+      "description": "Python mathematical and geometric animation engine for precision equations, graphs, and explainers.",
+      "domain": "design-ux",
+      "tags": [
+        "manim",
+        "video",
+        "python",
+        "mathematics",
+        "animation"
+      ],
+      "path": "tools/video/manim.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "cli",
+        "official_url": "https://github.com/ManimCommunity/manim",
+        "repository_url": "https://github.com/ManimCommunity/manim",
+        "documentation_url": "https://github.com/ManimCommunity/manim",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "motion-canvas"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "mathematical derivations",
+          "geometric and graph animations"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Requires host Cairo, FFmpeg, and optional LaTeX installation"
+        ],
+        "evidence_urls": [
+          "https://github.com/ManimCommunity/manim"
+        ]
+      }
+    },
+    {
+      "id": "ffmpeg",
+      "kind": "tool",
+      "title": "FFmpeg multimedia CLI",
+      "description": "Local audio/video transcoding, frame assembly, muxing, and media inspection command-line toolkit.",
+      "domain": "design-ux",
+      "tags": [
+        "ffmpeg",
+        "video",
+        "audio",
+        "transcoding",
+        "cli"
+      ],
+      "path": "tools/video/ffmpeg.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "LGPL-2.1-or-later",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "cli",
+        "official_url": "https://github.com/FFmpeg/FFmpeg",
+        "repository_url": "https://github.com/FFmpeg/FFmpeg",
+        "documentation_url": "https://github.com/FFmpeg/FFmpeg",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_host_binary",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (LGPL-2.1-or-later)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "frame-to-MP4 encoding",
+          "audio muxing and media trimming"
+        ],
+        "limitations": [
+          "Optional binary not bundled by default",
+          "Verify host binary build configuration and codec licensing"
+        ],
+        "evidence_urls": [
+          "https://github.com/FFmpeg/FFmpeg"
         ]
       }
     }

@@ -110,6 +110,12 @@ def detect_project_stack(root):
         if any(pres in deps for pres in ("@slidev/cli", "reveal.js", "@marp-team/marp-cli")):
             frameworks.add("presentations")
             packs.add("presentation-studio")
+        if "hyperframes" in deps:
+            frameworks.add("hyperframes")
+            packs.add("video-studio")
+        if "motion-canvas" in deps or any(dep.startswith("@motion-canvas/") for dep in deps):
+            frameworks.add("motion-canvas")
+            packs.add("video-studio")
         if "playwright" in deps or "@playwright/test" in deps:
             frameworks.add("playwright")
             packs.add("qa-automation")
@@ -133,6 +139,12 @@ def detect_project_stack(root):
                 if data_fw in txt:
                     frameworks.add(data_fw)
                     packs.add("data-ai-engineering")
+            if re.search(r"(?<![a-z0-9_-])manim(?:ce)?(?![a-z0-9_-])", txt):
+                frameworks.add("manim")
+                packs.add("video-studio")
+            if re.search(r"(?<![a-z0-9_-])hyperframes(?![a-z0-9_-])", txt):
+                frameworks.add("hyperframes")
+                packs.add("video-studio")
             if "pytest" in txt:
                 frameworks.add("pytest")
                 packs.add("qa-automation")
@@ -143,6 +155,8 @@ def detect_project_stack(root):
         packs.add("frontend-motion-3d")
     if (workspace / "deck.manifest.json").is_file():
         packs.add("presentation-studio")
+    if (workspace / "video.manifest.json").is_file():
+        packs.add("video-studio")
     if (workspace / "Dockerfile").is_file() or (workspace / ".github" / "workflows").is_dir() or any(workspace.glob("*.tf")):
         infra.add("containers/ci")
         packs.add("devops-cloud-sre")

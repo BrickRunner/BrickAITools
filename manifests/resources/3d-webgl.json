@@ -159,6 +159,87 @@
           "https://github.com/pmndrs/postprocessing"
         ]
       }
+    },
+    {
+      "id": "ogl",
+      "kind": "tool",
+      "title": "OGL minimal WebGL library",
+      "description": "Lightweight zero-dependency WebGL2 library for custom GLSL shaders, postpasses, and hero backdrops.",
+      "domain": "design-ux",
+      "tags": [
+        "ogl",
+        "webgl",
+        "glsl",
+        "shaders",
+        "3d"
+      ],
+      "path": "tools/3d/ogl.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/oframe/ogl",
+        "repository_url": "https://github.com/oframe/ogl",
+        "documentation_url": "https://github.com/oframe/ogl",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "react-three-fiber"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "custom GLSL shader backdrops",
+          "low-bundle WebGL canvases"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/oframe/ogl"
+        ]
+      }
     }
   ]
 }

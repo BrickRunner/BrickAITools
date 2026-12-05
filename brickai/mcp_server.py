@@ -714,6 +714,42 @@ def _tool_build_presentation(arguments: dict[str, Any], server_root: Path | None
     return _call_dynamic_module("brickai.studios.deck_builder", "build_deck", kwargs)
 
 
+def _tool_build_video(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    kwargs = dict(arguments)
+    kwargs["root"] = effective_root
+    action = str(kwargs.pop("action", "build")).strip().lower()
+    if action == "init":
+        return _call_dynamic_module("brickai.studios.video_builder", "init_video", kwargs)
+    if action == "verify":
+        return _call_dynamic_module("brickai.studios.video_builder", "verify_video", kwargs)
+    if action != "build":
+        return {
+            "ok": False,
+            "code": "INVALID_ACTION",
+            "message": f"Unsupported video action {action!r}; expected 'init', 'build', or 'verify'.",
+        }
+    verify_after = bool(kwargs.pop("verify", False))
+    result = _call_dynamic_module("brickai.studios.video_builder", "build_video", kwargs)
+    if verify_after and result.get("ok"):
+        verify_target = kwargs.get("out_dir")
+        if verify_target is None:
+            manifest_path = kwargs.get("manifest_path")
+            verify_target = str(Path(str(manifest_path)).parent / "dist") if manifest_path else "dist"
+        verify_res = _call_dynamic_module(
+            "brickai.studios.video_builder",
+            "verify_video",
+            {"target_dir_or_manifest": verify_target, "root": effective_root},
+        )
+        result["verification"] = verify_res
+        if not verify_res.get("ok", True):
+            result["ok"] = False
+            result["errors"] = list(
+                dict.fromkeys([*result.get("errors", []), *verify_res.get("errors", [])])
+            )
+    return result
+
+
 def _tool_checkpoint(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
     effective_root = _resolve_tool_root(arguments, server_root)
     action = str(arguments.get("action", "list"))
@@ -1007,6 +1043,7 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any], Path | None], dict[str, Any]
     "brickai_audit_security": _tool_audit_security,
     "brickai_verify_web_ui": _tool_verify_web_ui,
     "brickai_build_presentation": _tool_build_presentation,
+    "brickai_build_video": _tool_build_video,
     "brickai_checkpoint": _tool_checkpoint,
 }
 
