@@ -647,8 +647,9 @@ def _render_slide_html_inner(slide: dict[str, Any]) -> str:
         for c in cards_data:
             if isinstance(c, dict):
                 ct = html.escape(str(c.get("title") or c.get("label") or ""))
-                cd = html.escape(str(c.get("description") or c.get("detail") or ""))
-                card_divs.append(f'<div class="bento-card"><h3>{ct}</h3><p>{cd}</p></div>')
+                cd = html.escape(str(c.get("description") or c.get("detail") or c.get("body") or ""))
+                desc_html = f"<p>{cd}</p>" if cd else ""
+                card_divs.append(f'<div class="bento-card"><h3>{ct}</h3>{desc_html}</div>')
             else:
                 card_divs.append(f'<div class="bento-card"><p>{html.escape(str(c))}</p></div>')
         parts.append(f'<div class="bento-grid">{"".join(card_divs)}</div>')
@@ -660,7 +661,9 @@ def _render_slide_html_inner(slide: dict[str, Any]) -> str:
             if isinstance(ms, dict):
                 dt = html.escape(str(ms.get("date") or ms.get("phase") or ""))
                 lbl = html.escape(str(ms.get("title") or ms.get("label") or ""))
-                ms_divs.append(f'<div class="milestone"><strong>{dt}</strong><span>{lbl}</span></div>')
+                detail = html.escape(str(ms.get("detail") or ms.get("description") or ""))
+                detail_html = f'<p class="milestone-detail">{detail}</p>' if detail else ""
+                ms_divs.append(f'<div class="milestone"><strong>{dt}</strong><span>{lbl}</span>{detail_html}</div>')
             else:
                 ms_divs.append(f'<div class="milestone"><span>{html.escape(str(ms))}</span></div>')
         parts.append(f'<div class="timeline">{"".join(ms_divs)}</div>')
@@ -670,14 +673,15 @@ def _render_slide_html_inner(slide: dict[str, Any]) -> str:
         col_divs = []
         for col in columns:
             if isinstance(col, dict):
-                ct = html.escape(str(col.get("title", "")))
+                ct = html.escape(str(col.get("title") or col.get("name") or col.get("label") or ""))
                 items = col.get("items")
                 body_c = (
                     "<ul>" + "".join(f"<li>{html.escape(str(x))}</li>" for x in items) + "</ul>"
                     if isinstance(items, list)
                     else f"<p>{html.escape(str(col.get('body', '')))}</p>"
                 )
-                col_divs.append(f'<div class="matrix-col"><h3>{ct}</h3>{body_c}</div>')
+                heading_html = f"<h3>{ct}</h3>" if ct else ""
+                col_divs.append(f'<div class="matrix-col">{heading_html}{body_c}</div>')
             else:
                 col_divs.append(f'<div class="matrix-col"><p>{html.escape(str(col))}</p></div>')
         parts.append(f'<div class="comparison-matrix">{"".join(col_divs)}</div>')
@@ -699,14 +703,57 @@ def _render_slide_html_inner(slide: dict[str, Any]) -> str:
     return "\n      ".join(parts)
 
 
+_DARK_THEMES: frozenset[str] = frozenset({"dark", "obsidian", "spatial-3d-dark", "midnight"})
+_LIGHT_THEMES: frozenset[str] = frozenset(
+    {"executive-light", "light", "swiss-paper", "default", "minimal"}
+)
+
+
+def _resolve_theme_mode(theme_name: Any) -> str:
+    """Resolve a manifest theme string to 'light' or 'dark'."""
+    norm = str(theme_name or "default").strip().lower()
+    if norm in _DARK_THEMES:
+        return "dark"
+    if norm in _LIGHT_THEMES:
+        return "light"
+    if any(tok in norm for tok in ("dark", "obsidian", "midnight", "night", "noir")):
+        return "dark"
+    return "light"
+
+
 _SHARED_DECK_CSS = """
 * { box-sizing: border-box; }
+:root, [data-deck-theme="light"] {
+  --deck-bg: #fafaf9;
+  --deck-surface: #ffffff;
+  --deck-fg: #18181b;
+  --deck-muted: #71717a;
+  --deck-border: rgba(24, 24, 27, 0.12);
+  --deck-accent: #ea580c;
+  --deck-code-bg: #f4f4f5;
+  --deck-code-fg: #18181b;
+  --deck-track: rgba(24, 24, 27, 0.08);
+}
+[data-deck-theme="dark"] {
+  --deck-bg: #09090b;
+  --deck-surface: #111114;
+  --deck-fg: #fafafa;
+  --deck-muted: #8b8b96;
+  --deck-border: rgba(255, 255, 255, 0.1);
+  --deck-accent: #ea580c;
+  --deck-code-bg: #18181b;
+  --deck-code-fg: #fafafa;
+  --deck-track: rgba(255, 255, 255, 0.12);
+}
 html, body {
   margin: 0;
   padding: 0;
-  background: #0f172a;
-  color: #f8fafc;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--deck-bg);
+  color: var(--deck-fg);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 .deck-slide, .reveal .slides section {
   width: 1280px;
@@ -717,90 +764,799 @@ html, body {
   justify-content: center;
   gap: 20px;
   overflow: hidden;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  border-radius: 8px;
+  background: var(--deck-bg);
+  color: var(--deck-fg);
+  box-shadow: inset 0 0 0 1px var(--deck-border);
+  border-radius: 6px;
 }
-h1 { font-size: 46px; line-height: 1.15; margin: 0; color: #f8fafc; }
-.subtitle { font-size: 24px; color: #94a3b8; margin: 0; }
-.body-copy { font-size: 22px; line-height: 1.5; color: #e2e8f0; max-width: 82%; margin: 0; }
-.bullet-list { font-size: 22px; line-height: 1.55; margin: 0; padding-left: 28px; color: #e2e8f0; }
-.metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
+h1, h2, h3, h4 {
+  margin: 0;
+  color: var(--deck-fg);
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+h1 { font-size: 46px; line-height: 1.12; }
+h2 { font-size: 32px; line-height: 1.18; }
+h3 { font-size: 20px; line-height: 1.25; }
+.layout-cover-hero h1 { font-size: 54px; line-height: 1.08; max-width: 90%; }
+.subtitle { font-size: 22px; line-height: 1.4; color: var(--deck-muted); margin: 0; font-weight: 400; }
+.body-copy { font-size: 21px; line-height: 1.55; color: var(--deck-fg); max-width: 82%; margin: 0; }
+.bullet-list { font-size: 21px; line-height: 1.55; margin: 0; padding-left: 24px; color: var(--deck-fg); }
+.bullet-list li + li { margin-top: 8px; }
+.bullet-list li::marker { color: var(--deck-accent); }
+.metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
 .metric-card, .bento-card, .matrix-col, .milestone {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 12px;
+  background: var(--deck-surface);
+  border: 1px solid var(--deck-border);
+  border-radius: 6px;
   padding: 24px;
 }
-.metric-value { font-size: 52px; font-weight: 700; color: #38bdf8; }
-.metric-label { font-size: 18px; color: #cbd5e1; margin-top: 6px; }
+.metric-value {
+  font-size: 48px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--deck-accent);
+}
+.metric-label { font-size: 17px; font-weight: 500; color: var(--deck-fg); margin-top: 8px; }
+.metric-delta { display: inline-block; font-size: 14px; color: var(--deck-muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .bento-grid, .comparison-matrix, .timeline {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 20px;
 }
+.bento-card h3, .matrix-col h3 { margin-bottom: 8px; }
+.bento-card p, .matrix-col p, .matrix-col ul { font-size: 17px; line-height: 1.5; color: var(--deck-muted); margin: 0; }
+.matrix-col ul { padding-left: 20px; }
+.milestone { display: flex; flex-direction: column; gap: 6px; }
+.milestone strong { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--deck-accent); }
+.milestone span { font-size: 17px; line-height: 1.4; color: var(--deck-fg); }
+.milestone-detail { margin: 2px 0 0; font-size: 14px; line-height: 1.4; color: var(--deck-muted); }
 pre {
-  background: #020617;
-  padding: 18px 22px;
-  border-radius: 10px;
-  font-size: 16px;
+  margin: 0;
+  background: var(--deck-code-bg);
+  color: var(--deck-code-fg);
+  border: 1px solid var(--deck-border);
+  padding: 16px 20px;
+  border-radius: 6px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  font-size: 15px;
   line-height: 1.45;
   overflow: hidden;
 }
 .cta-button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   width: fit-content;
-  padding: 14px 28px;
-  background: #38bdf8;
-  color: #0f172a;
-  font-weight: 700;
-  border-radius: 8px;
+  padding: 13px 26px;
+  background: var(--deck-accent);
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border-radius: 6px;
   text-decoration: none;
-  font-size: 20px;
+  font-size: 18px;
 }
 aside.notes { display: none; }
+""".strip()
+
+_REVEAL_PLAYER_CSS = """
+html, body { height: 100%; overflow: hidden; }
+.deck-player {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--deck-bg);
+  color: var(--deck-fg);
+  overflow: hidden;
+}
+.deck-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 28px;
+  overflow: hidden;
+}
+.reveal .deck-stage-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.reveal .deck-stage-canvas {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  flex: 0 0 auto;
+  transform-origin: center center;
+  transition: transform 0.16s ease-out;
+}
+.reveal .slides section.deck-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.2s ease;
+}
+.reveal .slides section.deck-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1;
+}
+.deck-notes-drawer {
+  flex: 0 0 auto;
+  max-height: 28vh;
+  background: var(--deck-surface);
+  border-top: 1px solid var(--deck-border);
+  padding: 12px 24px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+.deck-notes-drawer[hidden] { display: none; }
+.deck-notes-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--deck-muted);
+}
+.deck-notes-title {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--deck-accent);
+}
+.deck-notes-slide-ref { margin-right: auto; font-variant-numeric: tabular-nums; }
+.deck-notes-body {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--deck-fg);
+  white-space: pre-wrap;
+}
+.deck-notes-empty { color: var(--deck-muted); font-style: italic; }
+.deck-hud {
+  flex: 0 0 auto;
+  background: var(--deck-surface);
+  border-top: 1px solid var(--deck-border);
+  display: flex;
+  flex-direction: column;
+}
+.deck-hud-progress {
+  width: 100%;
+  height: 2px;
+  background: var(--deck-track);
+  overflow: hidden;
+}
+.deck-hud-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--deck-accent);
+  transition: width 0.2s ease;
+}
+.deck-hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 20px;
+  min-height: 44px;
+}
+.deck-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.deck-hud-counter {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--deck-fg);
+  white-space: nowrap;
+}
+.deck-hud-title {
+  font-size: 13px;
+  color: var(--deck-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deck-hud-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.deck-hud-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--deck-border);
+  margin: 0 4px;
+}
+.deck-hud-btn {
+  appearance: none;
+  background: transparent;
+  color: var(--deck-fg);
+  border: 1px solid var(--deck-border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.deck-hud-btn:hover:not(:disabled) {
+  border-color: var(--deck-accent);
+  color: var(--deck-accent);
+}
+.deck-hud-btn:focus-visible {
+  outline: 2px solid var(--deck-accent);
+  outline-offset: 2px;
+}
+.deck-hud-btn:disabled { opacity: 0.35; cursor: default; }
+.deck-hud-btn[aria-pressed="true"] {
+  background: var(--deck-accent);
+  border-color: var(--deck-accent);
+  color: #ffffff;
+}
+.deck-overview {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--deck-bg);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 28px;
+  gap: 16px;
+  overflow-y: auto;
+}
+.deck-overview[hidden] { display: none; }
+.deck-overview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--deck-border);
+}
+.deck-overview-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.deck-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px;
+}
+.deck-thumb {
+  appearance: none;
+  background: var(--deck-surface);
+  border: 1px solid var(--deck-border);
+  border-radius: 6px;
+  padding: 8px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--deck-fg);
+  font-family: inherit;
+  transition: border-color 0.14s ease;
+}
+.deck-thumb:hover, .deck-thumb.is-current { border-color: var(--deck-accent); }
+.deck-thumb.is-current { box-shadow: 0 0 0 1px var(--deck-accent); }
+.deck-thumb-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--deck-bg);
+  border: 1px solid var(--deck-border);
+}
+.deck-thumb-clone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: top left;
+  pointer-events: none;
+  box-shadow: none !important;
+}
+.deck-thumb-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+.deck-thumb-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--deck-accent);
+  flex-shrink: 0;
+}
+.deck-thumb-label {
+  color: var(--deck-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal .deck-stage-canvas,
+  .reveal .slides section.deck-slide,
+  .deck-hud-progress-fill,
+  .deck-hud-btn,
+  .deck-thumb {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media print {
+  html, body, .deck-player { height: auto !important; overflow: visible !important; }
+  .deck-hud, .deck-notes-drawer, .deck-overview { display: none !important; }
+  .deck-stage { padding: 0 !important; display: block !important; overflow: visible !important; }
+  .reveal .deck-stage-viewport { display: block !important; height: auto !important; overflow: visible !important; }
+  .reveal .deck-stage-canvas { width: auto !important; height: auto !important; transform: none !important; }
+  .reveal .slides section.deck-slide {
+    position: relative !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    page-break-after: always;
+    break-after: page;
+  }
+}
+""".strip()
+
+_REVEAL_PLAYER_JS = """
+(function () {
+  var root = document.querySelector(".deck-player");
+  if (!root) return;
+  var stageViewport = document.getElementById("deck-stage-viewport");
+  var stageCanvas = document.getElementById("deck-stage-canvas");
+  var slides = Array.prototype.slice.call(
+    document.querySelectorAll(".reveal .slides section.deck-slide")
+  );
+  var counterEl = document.getElementById("deck-counter");
+  var progressFill = document.getElementById("deck-progress-fill");
+  var prevBtn = document.getElementById("deck-prev-btn");
+  var nextBtn = document.getElementById("deck-next-btn");
+  var notesBtn = document.getElementById("deck-notes-btn");
+  var notesDrawer = document.getElementById("deck-notes-drawer");
+  var notesBody = document.getElementById("deck-notes-body");
+  var notesSlideRef = document.getElementById("deck-notes-slide-ref");
+  var notesClose = document.getElementById("deck-notes-close");
+  var overviewBtn = document.getElementById("deck-overview-btn");
+  var overviewModal = document.getElementById("deck-overview");
+  var overviewGrid = document.getElementById("deck-overview-grid");
+  var overviewClose = document.getElementById("deck-overview-close");
+  var fullscreenBtn = document.getElementById("deck-fullscreen-btn");
+
+  var total = slides.length;
+  if (!total) return;
+
+  var currentIndex = 0;
+  var notesOpen = false;
+  var overviewOpen = false;
+  var overviewBuilt = false;
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function formatCounter(idx) {
+    return pad2(idx + 1) + " / " + pad2(total);
+  }
+
+  function getSlideTitle(slide, idx) {
+    var heading = slide.querySelector("h1, h2, h3");
+    if (heading && heading.textContent && heading.textContent.trim()) {
+      return heading.textContent.trim();
+    }
+    return "Slide " + (idx + 1);
+  }
+
+  function updateNotesContent() {
+    if (!notesBody || !notesSlideRef) return;
+    var slide = slides[currentIndex];
+    notesSlideRef.textContent = formatCounter(currentIndex) + " — " + getSlideTitle(slide, currentIndex);
+    var aside = slide.querySelector("aside.notes");
+    var raw = aside ? (aside.textContent || "").trim() : "";
+    notesBody.textContent = "";
+    if (raw) {
+      notesBody.classList.remove("deck-notes-empty");
+      notesBody.textContent = raw;
+    } else {
+      notesBody.classList.add("deck-notes-empty");
+      notesBody.textContent = "No presenter notes for this slide.";
+    }
+  }
+
+  function fitStage() {
+    if (!stageViewport || !stageCanvas) return;
+    var rect = stageViewport.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var scale = Math.max(0.1, Math.min(rect.width / 1280, rect.height / 720));
+    stageCanvas.style.transform = "scale(" + scale.toFixed(4) + ")";
+  }
+
+  function resizeOverviewThumbs() {
+    if (!overviewOpen || !overviewGrid) return;
+    var frames = overviewGrid.querySelectorAll(".deck-thumb-frame");
+    for (var i = 0; i < frames.length; i++) {
+      var frame = frames[i];
+      var clone = frame.firstElementChild;
+      if (clone && frame.clientWidth > 0) {
+        clone.style.transform = "scale(" + (frame.clientWidth / 1280).toFixed(4) + ")";
+      }
+    }
+  }
+
+  function buildOverviewGrid() {
+    if (overviewBuilt || !overviewGrid) return;
+    overviewBuilt = true;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < slides.length; i++) {
+      (function (idx) {
+        var slide = slides[idx];
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "deck-thumb";
+        btn.setAttribute("data-slide-target", String(idx));
+
+        var frame = document.createElement("div");
+        frame.className = "deck-thumb-frame";
+
+        var clone = document.createElement("div");
+        clone.className = slide.className.replace(/\\bis-active\\b/g, "").trim() + " deck-thumb-clone";
+        for (var j = 0; j < slide.children.length; j++) {
+          var child = slide.children[j];
+          if (child.tagName === "SCRIPT") continue;
+          if (child.tagName === "ASIDE" && child.classList.contains("notes")) continue;
+          clone.appendChild(child.cloneNode(true));
+        }
+        frame.appendChild(clone);
+
+        var meta = document.createElement("div");
+        meta.className = "deck-thumb-meta";
+        var num = document.createElement("span");
+        num.className = "deck-thumb-num";
+        num.textContent = pad2(idx + 1);
+        var label = document.createElement("span");
+        label.className = "deck-thumb-label";
+        label.textContent = getSlideTitle(slide, idx);
+        meta.appendChild(num);
+        meta.appendChild(label);
+
+        btn.appendChild(frame);
+        btn.appendChild(meta);
+        btn.addEventListener("click", function () {
+          goTo(idx);
+          setOverview(false);
+        });
+        frag.appendChild(btn);
+      })(i);
+    }
+    overviewGrid.appendChild(frag);
+  }
+
+  function syncOverviewActive() {
+    if (!overviewBuilt || !overviewGrid) return;
+    var thumbs = overviewGrid.querySelectorAll(".deck-thumb");
+    for (var i = 0; i < thumbs.length; i++) {
+      thumbs[i].classList.toggle("is-current", i === currentIndex);
+    }
+  }
+
+  function goTo(index) {
+    var clamped = Math.max(0, Math.min(total - 1, index));
+    currentIndex = clamped;
+    for (var i = 0; i < slides.length; i++) {
+      var active = i === currentIndex;
+      slides[i].classList.toggle("is-active", active);
+      slides[i].setAttribute("aria-hidden", active ? "false" : "true");
+    }
+    if (counterEl) {
+      counterEl.textContent = formatCounter(currentIndex);
+    }
+    if (progressFill) {
+      progressFill.style.width = (((currentIndex + 1) / total) * 100).toFixed(2) + "%";
+    }
+    if (prevBtn) prevBtn.disabled = currentIndex === 0;
+    if (nextBtn) nextBtn.disabled = currentIndex === total - 1;
+    updateNotesContent();
+    syncOverviewActive();
+    try {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", "#slide-" + (currentIndex + 1));
+      }
+    } catch (e) {}
+  }
+
+  function setNotes(open) {
+    notesOpen = Boolean(open);
+    if (notesDrawer) notesDrawer.hidden = !notesOpen;
+    if (notesBtn) notesBtn.setAttribute("aria-pressed", String(notesOpen));
+    updateNotesContent();
+    fitStage();
+  }
+
+  function setOverview(open) {
+    overviewOpen = Boolean(open);
+    if (overviewOpen) buildOverviewGrid();
+    if (overviewModal) overviewModal.hidden = !overviewOpen;
+    if (overviewBtn) overviewBtn.setAttribute("aria-pressed", String(overviewOpen));
+    if (overviewOpen) {
+      syncOverviewActive();
+      requestAnimationFrame(resizeOverviewThumbs);
+    }
+  }
+
+  function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) {
+        if (document.exitFullscreen) {
+          Promise.resolve(document.exitFullscreen()).catch(function () {});
+        }
+      } else if (document.documentElement.requestFullscreen) {
+        Promise.resolve(document.documentElement.requestFullscreen()).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", function () {
+      goTo(currentIndex - 1);
+      prevBtn.blur();
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener("click", function () {
+      goTo(currentIndex + 1);
+      nextBtn.blur();
+    });
+  }
+  if (notesBtn) {
+    notesBtn.addEventListener("click", function () {
+      setNotes(!notesOpen);
+      notesBtn.blur();
+    });
+  }
+  if (notesClose) {
+    notesClose.addEventListener("click", function () {
+      setNotes(false);
+    });
+  }
+  if (overviewBtn) {
+    overviewBtn.addEventListener("click", function () {
+      setOverview(!overviewOpen);
+      overviewBtn.blur();
+    });
+  }
+  if (overviewClose) {
+    overviewClose.addEventListener("click", function () {
+      setOverview(false);
+    });
+  }
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener("click", function () {
+      toggleFullscreen();
+      fullscreenBtn.blur();
+    });
+  }
+
+  document.addEventListener("fullscreenchange", function () {
+    if (fullscreenBtn) {
+      fullscreenBtn.setAttribute("aria-pressed", String(Boolean(document.fullscreenElement)));
+    }
+    fitStage();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    var target = event.target;
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    var code = event.code || "";
+    var key = event.key || "";
+
+    if (code === "Escape" || key === "Escape") {
+      if (overviewOpen) {
+        event.preventDefault();
+        setOverview(false);
+      } else if (notesOpen) {
+        event.preventDefault();
+        setNotes(false);
+      }
+      return;
+    }
+
+    if (code === "KeyS" || key === "s" || key === "S") {
+      event.preventDefault();
+      setNotes(!notesOpen);
+      return;
+    }
+    if (code === "KeyO" || key === "o" || key === "O") {
+      event.preventDefault();
+      setOverview(!overviewOpen);
+      return;
+    }
+    if (code === "KeyF" || key === "f" || key === "F") {
+      event.preventDefault();
+      toggleFullscreen();
+      return;
+    }
+
+    if (overviewOpen) return;
+
+    if (
+      code === "ArrowRight" ||
+      code === "Space" ||
+      code === "PageDown" ||
+      key === "ArrowRight" ||
+      key === " " ||
+      key === "PageDown"
+    ) {
+      event.preventDefault();
+      goTo(currentIndex + 1);
+    } else if (
+      code === "ArrowLeft" ||
+      code === "PageUp" ||
+      key === "ArrowLeft" ||
+      key === "PageUp"
+    ) {
+      event.preventDefault();
+      goTo(currentIndex - 1);
+    } else if (code === "Home" || key === "Home") {
+      event.preventDefault();
+      goTo(0);
+    } else if (code === "End" || key === "End") {
+      event.preventDefault();
+      goTo(total - 1);
+    }
+  });
+
+  window.addEventListener("resize", function () {
+    fitStage();
+    resizeOverviewThumbs();
+  });
+  if (typeof ResizeObserver !== "undefined" && stageViewport) {
+    new ResizeObserver(fitStage).observe(stageViewport);
+  }
+
+  var initialHash = window.location.hash || "";
+  var hashMatch = initialHash.match(/^#(?:slide-)?(\\d+)$/);
+  var startIdx = 0;
+  if (hashMatch) {
+    var parsed = parseInt(hashMatch[1], 10);
+    if (!isNaN(parsed) && parsed >= 1 && parsed <= total) {
+      startIdx = parsed - 1;
+    }
+  }
+  goTo(startIdx);
+  fitStage();
+})();
 """.strip()
 
 
 def _compile_reveal(manifest: dict[str, Any], out_path: Path) -> list[Path]:
     title = html.escape(str(manifest.get("title", "Untitled Deck")))
+    theme_mode = _resolve_theme_mode(manifest.get("theme", "default"))
     custom_css = str(manifest.get("custom_css") or "").strip()
     custom_css_block = f"\n/* Custom CSS */\n{custom_css}" if custom_css else ""
+    slides = manifest["slides"]
+    total = len(slides)
+    initial_counter = f"01 / {total:02d}"
+    initial_pct = f"{(100.0 / max(1, total)):.2f}%"
+
     sections: list[str] = []
-    for slide in manifest["slides"]:
+    for idx, slide in enumerate(slides):
         layout = html.escape(str(slide["layout"]))
         inner = _render_slide_html_inner(slide)
         notes = slide.get("notes")
         notes_html = (
-            f'\n      <aside class="notes">{html.escape(notes.strip())}</aside>'
+            f'\n          <aside class="notes">{html.escape(notes.strip())}</aside>'
             if isinstance(notes, str) and notes.strip()
             else ""
         )
+        active_cls = " is-active" if idx == 0 else ""
+        aria_hidden = "false" if idx == 0 else "true"
         sections.append(
-            f'    <section data-auto-animate class="deck-slide layout-{layout}" data-layout="{layout}">\n'
-            f"      {inner}{notes_html}\n"
-            f"    </section>"
+            f'          <section data-auto-animate class="deck-slide layout-{layout}{active_cls}" '
+            f'data-layout="{layout}" data-slide-index="{idx}" aria-hidden="{aria_hidden}">\n'
+            f"            {inner}{notes_html}\n"
+            f"          </section>"
         )
 
-    doc = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{title}</title>
-  <style>
-{_SHARED_DECK_CSS}
-.reveal .slides {{ display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px 0; }}{custom_css_block}
-  </style>
-</head>
-<body>
-  <div class="reveal">
-    <div class="slides">
-{chr(10).join(sections)}
-    </div>
-  </div>
-</body>
-</html>
-"""
+    doc = (
+        f'<!DOCTYPE html>\n'
+        f'<html lang="en">\n'
+        f'<head>\n'
+        f'  <meta charset="utf-8" />\n'
+        f'  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n'
+        f'  <title>{title}</title>\n'
+        f'  <style>\n'
+        f'{_SHARED_DECK_CSS}\n'
+        f'{_REVEAL_PLAYER_CSS}{custom_css_block}\n'
+        f'  </style>\n'
+        f'</head>\n'
+        f'<body data-deck-theme="{theme_mode}">\n'
+        f'  <div class="reveal deck-player" data-deck-theme="{theme_mode}" data-slide-count="{total}">\n'
+        f'    <main class="deck-stage" id="deck-stage">\n'
+        f'      <div class="slides deck-stage-viewport" id="deck-stage-viewport">\n'
+        f'        <div class="deck-stage-canvas" id="deck-stage-canvas">\n'
+        f'{chr(10).join(sections)}\n'
+        f'        </div>\n'
+        f'      </div>\n'
+        f'    </main>\n'
+        f'    <aside class="deck-notes-drawer" id="deck-notes-drawer" hidden aria-label="Presenter Notes">\n'
+        f'      <div class="deck-notes-header">\n'
+        f'        <span class="deck-notes-title">Presenter Notes</span>\n'
+        f'        <span class="deck-notes-slide-ref" id="deck-notes-slide-ref">{initial_counter}</span>\n'
+        f'        <button type="button" class="deck-hud-btn" id="deck-notes-close" aria-label="Close presenter notes">Close (S)</button>\n'
+        f'      </div>\n'
+        f'      <div class="deck-notes-body" id="deck-notes-body"></div>\n'
+        f'    </aside>\n'
+        f'    <div class="deck-overview" id="deck-overview" hidden role="dialog" aria-modal="true" aria-label="Slide Overview">\n'
+        f'      <div class="deck-overview-header">\n'
+        f'        <span class="deck-overview-title">Slide Overview — {title}</span>\n'
+        f'        <button type="button" class="deck-hud-btn" id="deck-overview-close" aria-label="Close overview">Close (O)</button>\n'
+        f'      </div>\n'
+        f'      <div class="deck-overview-grid" id="deck-overview-grid"></div>\n'
+        f'    </div>\n'
+        f'    <footer class="deck-hud" aria-label="Presentation Controls">\n'
+        f'      <div class="deck-hud-progress" aria-hidden="true">\n'
+        f'        <div class="deck-hud-progress-fill" id="deck-progress-fill" style="width: {initial_pct}"></div>\n'
+        f'      </div>\n'
+        f'      <div class="deck-hud-bar">\n'
+        f'        <div class="deck-hud-left">\n'
+        f'          <span class="deck-hud-counter" id="deck-counter">{initial_counter}</span>\n'
+        f'          <span class="deck-hud-title">{title}</span>\n'
+        f'        </div>\n'
+        f'        <div class="deck-hud-controls">\n'
+        f'          <button type="button" class="deck-hud-btn" id="deck-prev-btn" aria-label="Previous slide" title="Previous (ArrowLeft / PageUp)">&larr;</button>\n'
+        f'          <button type="button" class="deck-hud-btn" id="deck-next-btn" aria-label="Next slide" title="Next (ArrowRight / Space / PageDown)">&rarr;</button>\n'
+        f'          <span class="deck-hud-sep" aria-hidden="true"></span>\n'
+        f'          <button type="button" class="deck-hud-btn" id="deck-notes-btn" aria-pressed="false" title="Toggle Presenter Notes (S)">S Notes</button>\n'
+        f'          <button type="button" class="deck-hud-btn" id="deck-overview-btn" aria-pressed="false" title="Toggle Slide Overview (O)">O Overview</button>\n'
+        f'          <button type="button" class="deck-hud-btn" id="deck-fullscreen-btn" aria-pressed="false" title="Toggle Fullscreen (F)">F Fullscreen</button>\n'
+        f'        </div>\n'
+        f'      </div>\n'
+        f'    </footer>\n'
+        f'  </div>\n'
+        f'  <script>\n'
+        f'{_REVEAL_PLAYER_JS}\n'
+        f'  </script>\n'
+        f'</body>\n'
+        f'</html>\n'
+    )
     index_file = out_path / "index.html"
     index_file.write_text(doc, encoding="utf-8")
     return [index_file]
@@ -809,6 +1565,7 @@ def _compile_reveal(manifest: dict[str, Any], out_path: Path) -> list[Path]:
 def _compile_marp(manifest: dict[str, Any], out_path: Path) -> list[Path]:
     title = str(manifest.get("title", "Untitled Deck"))
     theme = str(manifest.get("theme", "default"))
+    theme_mode = _resolve_theme_mode(theme)
     slides = manifest["slides"]
     custom_css = str(manifest.get("custom_css") or "").strip()
 
@@ -869,7 +1626,7 @@ def _compile_marp(manifest: dict[str, Any], out_path: Path) -> list[Path]:
 body {{ display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px 0; }}{custom_css_block}
   </style>
 </head>
-<body>
+<body data-deck-theme="{theme_mode}">
 {chr(10).join(sections)}
 </body>
 </html>
@@ -1104,30 +1861,7 @@ export async function convertMermaidToExcalidraw(diagrams = MERMAID_EXCALIDRAW_M
       cursorY += diagH + 0.15;
     }"""
 
-    is_light = any(tok in theme_name.lower() for tok in ("light", "swiss", "paper"))
-    palette = (
-        {
-            "bg": "F8FAFC",
-            "surface": "E2E8F0",
-            "fg": "0F172A",
-            "muted": "475569",
-            "accent": "0284C7",
-            "codeBg": "0F172A",
-            "codeFg": "E2E8F0",
-            "font": "Inter",
-        }
-        if is_light
-        else {
-            "bg": "0F172A",
-            "surface": "1E293B",
-            "fg": "F8FAFC",
-            "muted": "94A3B8",
-            "accent": "38BDF8",
-            "codeBg": "020617",
-            "codeFg": "E2E8F0",
-            "font": "Inter",
-        }
-    )
+    palette = _theme_palette_for_pptx(theme_name)
 
     return f"""// Generated by brickai.studios.deck_builder — PptxGenJS native PowerPoint exporter
 import {{ pathToFileURL }} from "node:url";
@@ -1396,7 +2130,7 @@ export async function exportPptx(fileName = OUTPUT_PPTX) {{
         fontFace: THEME.font,
         fontSize: 15,
         bold: true,
-        color: THEME.bg,
+        color: "FFFFFF",
         align: "center",
         valign: "middle",
       }});
@@ -1885,26 +2619,25 @@ def _xml_text(value: Any) -> str:
 
 
 def _theme_palette_for_pptx(theme_name: str) -> dict[str, str]:
-    is_light = any(tok in theme_name.lower() for tok in ("light", "swiss", "paper"))
-    if is_light:
+    if _resolve_theme_mode(theme_name) == "light":
         return {
-            "bg": "F8FAFC",
-            "surface": "E2E8F0",
-            "fg": "0F172A",
-            "muted": "475569",
-            "accent": "0284C7",
-            "codeBg": "0F172A",
-            "codeFg": "E2E8F0",
+            "bg": "FAFAF9",
+            "surface": "FFFFFF",
+            "fg": "18181B",
+            "muted": "71717A",
+            "accent": "EA580C",
+            "codeBg": "F4F4F5",
+            "codeFg": "18181B",
             "font": "Inter",
         }
     return {
-        "bg": "0F172A",
-        "surface": "1E293B",
-        "fg": "F8FAFC",
-        "muted": "94A3B8",
-        "accent": "38BDF8",
-        "codeBg": "020617",
-        "codeFg": "E2E8F0",
+        "bg": "09090B",
+        "surface": "111114",
+        "fg": "FAFAFA",
+        "muted": "8B8B96",
+        "accent": "EA580C",
+        "codeBg": "18181B",
+        "codeFg": "FAFAFA",
         "font": "Inter",
     }
 
@@ -2258,7 +2991,7 @@ def _render_stdlib_slide_xml(
                 min(4.2, content_w),
                 0.6,
                 _pptx_paragraphs_xml(
-                    [(slide_data["cta"], 15, palette["bg"], True, font)],
+                    [(slide_data["cta"], 15, "FFFFFF", True, font)],
                     align="ctr",
                 ),
                 fill_hex=palette["accent"],

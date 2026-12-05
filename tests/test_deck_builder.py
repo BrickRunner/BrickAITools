@@ -15,6 +15,7 @@ import pytest
 
 from brickai.cli import main as cli_main
 from brickai.studios.deck_builder import (
+    _SHARED_DECK_CSS,
     _write_stdlib_pptx,
     build_deck,
     export_deck,
@@ -501,3 +502,193 @@ def test_deck_escape_hatches_and_stdlib_pptx_custom_slides(tmp_path: Path) -> No
     assert md_fallback["ok"] is True
     assert md_fallback["backend"] == "python-stdlib-openxml"
     assert zipfile.is_zipfile(Path(md_fallback["output_path"]))
+
+
+def test_swiss_editorial_theme_css_and_interactive_player(tmp_path: Path) -> None:
+    css_lower = _SHARED_DECK_CSS.lower()
+    for banned in ("#38bdf8", "#0f172a", "#1e293b", "linear-gradient"):
+        assert banned not in css_lower
+    for token in (
+        "--deck-bg",
+        "--deck-surface",
+        "--deck-fg",
+        "--deck-muted",
+        "--deck-border",
+        "--deck-accent",
+        "#fafaf9",
+        "#09090b",
+        "#ea580c",
+        "tabular-nums",
+        "-0.025em",
+        "border-radius: 6px",
+    ):
+        assert token in css_lower
+
+    skill_text = SKILL_PATH.read_text(encoding="utf-8")
+    assert "executive-light" in skill_text
+    assert "#38bdf8" in skill_text and "Forbidden" in skill_text
+
+    def _sample_manifest(theme_name: str, engine: str) -> dict[str, object]:
+        return {
+            "schema_version": "1.0",
+            "title": f"Theme Check {theme_name}",
+            "engine": engine,
+            "theme": theme_name,
+            "slides": [
+                {
+                    "id": "cover",
+                    "layout": "cover-hero",
+                    "title": "Swiss Editorial Deck",
+                    "subtitle": "Clean typography and open space",
+                    "notes": "Opening remarks for slide 1.",
+                },
+                {
+                    "id": "kpis",
+                    "layout": "big-metric-callout",
+                    "title": "Key Outcomes",
+                    "metrics": [{"label": "Precision", "value": "99.4%", "delta": "+4.2 pts"}],
+                    "notes": "Explain KPI methodology on slide 2.",
+                },
+                {
+                    "id": "closing",
+                    "layout": "closing-cta",
+                    "title": "Next Steps",
+                    "cta": {"label": "Review Plan", "url": "https://example.com"},
+                    "notes": "Confirm rollout timeline.",
+                },
+            ],
+        }
+
+    for light_theme in ("executive-light", "light", "swiss-paper", "default", "minimal"):
+        rev_dir = tmp_path / f"rev-{light_theme}"
+        assert build_deck(_sample_manifest(light_theme, "reveal"), rev_dir)["ok"] is True
+        rev_html = (rev_dir / "index.html").read_text(encoding="utf-8")
+        assert '<body data-deck-theme="light">' in rev_html
+        assert 'class="reveal deck-player" data-deck-theme="light"' in rev_html
+
+        marp_dir = tmp_path / f"marp-{light_theme}"
+        assert build_deck(_sample_manifest(light_theme, "marp"), marp_dir)["ok"] is True
+        marp_html = (marp_dir / "deck.html").read_text(encoding="utf-8")
+        assert '<body data-deck-theme="light">' in marp_html
+
+    for dark_theme in ("dark", "obsidian", "spatial-3d-dark", "midnight"):
+        rev_dir = tmp_path / f"rev-{dark_theme}"
+        assert build_deck(_sample_manifest(dark_theme, "reveal"), rev_dir)["ok"] is True
+        rev_html = (rev_dir / "index.html").read_text(encoding="utf-8")
+        assert '<body data-deck-theme="dark">' in rev_html
+        assert 'class="reveal deck-player" data-deck-theme="dark"' in rev_html
+
+        marp_dir = tmp_path / f"marp-{dark_theme}"
+        assert build_deck(_sample_manifest(dark_theme, "marp"), marp_dir)["ok"] is True
+        marp_html = (marp_dir / "deck.html").read_text(encoding="utf-8")
+        assert '<body data-deck-theme="dark">' in marp_html
+
+    exec_dir = tmp_path / "exec-light-player"
+    assert build_deck(_sample_manifest("executive-light", "reveal"), exec_dir)["ok"] is True
+    exec_html = (exec_dir / "index.html").read_text(encoding="utf-8")
+    for marker in (
+        'class="deck-stage"',
+        'id="deck-counter">01 / 03<',
+        'id="deck-progress-fill"',
+        'id="deck-prev-btn"',
+        'id="deck-next-btn"',
+        'id="deck-notes-btn"',
+        'id="deck-overview-btn"',
+        'id="deck-fullscreen-btn"',
+        'id="deck-notes-drawer"',
+        'id="deck-overview"',
+        '"KeyS"',
+        '"KeyO"',
+        '"KeyF"',
+        '"ArrowRight"',
+        '"Space"',
+        '"PageDown"',
+        '"ArrowLeft"',
+        '"PageUp"',
+        "prefers-reduced-motion: reduce",
+    ):
+        assert marker in exec_html
+    assert "#38bdf8" not in exec_html.lower()
+
+    verify_res = verify_deck(exec_dir, max_iterations=3, root=tmp_path)
+    assert verify_res["ok"] is True
+
+    if shutil.which("node"):
+        script_body = exec_html.split("<script>", 1)[1].rsplit("</script>", 1)[0]
+        player_js = tmp_path / "player-check.js"
+        player_js.write_text(script_body, encoding="utf-8")
+        js_chk = subprocess.run(
+            ["node", "--check", str(player_js)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert js_chk.returncode == 0, js_chk.stderr
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return
+
+    with sync_playwright() as p:
+        browser = None
+        for launch_kwargs in ({}, {"channel": "chrome"}):
+            try:
+                browser = p.chromium.launch(**launch_kwargs)
+                break
+            except Exception:
+                continue
+        if browser is None:
+            return
+
+        try:
+            page = browser.new_page(viewport={"width": 1280, "height": 720})
+            page.goto((exec_dir / "index.html").resolve().as_uri(), wait_until="load")
+
+            assert page.evaluate("document.body.dataset.deckTheme") == "light"
+            assert page.evaluate(
+                "getComputedStyle(document.body).getPropertyValue('--deck-bg').trim()"
+            ) == "#fafaf9"
+            assert page.evaluate(
+                "getComputedStyle(document.body).getPropertyValue('--deck-accent').trim()"
+            ) == "#ea580c"
+            assert page.locator("#deck-counter").inner_text() == "01 / 03"
+            assert page.evaluate(
+                "Array.from(document.querySelectorAll('section')).every(s => s.clientWidth === 1280 && s.clientHeight === 720 && s.scrollHeight <= s.clientHeight + 2 && s.scrollWidth <= s.clientWidth + 2)"
+            )
+
+            page.keyboard.press("ArrowRight")
+            assert page.locator("#deck-counter").inner_text() == "02 / 03"
+            assert page.evaluate("document.querySelectorAll('section.is-active')[0].dataset.slideIndex") == "1"
+
+            page.keyboard.press("Space")
+            assert page.locator("#deck-counter").inner_text() == "03 / 03"
+
+            page.keyboard.press("ArrowLeft")
+            assert page.locator("#deck-counter").inner_text() == "02 / 03"
+
+            page.keyboard.press("KeyS")
+            assert page.evaluate("!document.getElementById('deck-notes-drawer').hidden")
+            assert "Explain KPI methodology on slide 2." in page.locator("#deck-notes-body").inner_text()
+
+            page.keyboard.press("KeyS")
+            assert page.evaluate("document.getElementById('deck-notes-drawer').hidden")
+
+            page.keyboard.press("KeyO")
+            assert page.evaluate("!document.getElementById('deck-overview').hidden")
+            assert page.locator(".deck-thumb").count() == 3
+            assert page.locator("section").count() == 3
+
+            page.locator(".deck-thumb").first.click()
+            assert page.evaluate("document.getElementById('deck-overview').hidden")
+            assert page.locator("#deck-counter").inner_text() == "01 / 03"
+
+            # Verify dark theme tokens in browser as well
+            dark_dir = tmp_path / "rev-obsidian"
+            page.goto((dark_dir / "index.html").resolve().as_uri(), wait_until="load")
+            assert page.evaluate("document.body.dataset.deckTheme") == "dark"
+            assert page.evaluate(
+                "getComputedStyle(document.body).getPropertyValue('--deck-bg').trim()"
+            ) == "#09090b"
+        finally:
+            browser.close()
