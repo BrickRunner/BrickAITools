@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -20,6 +21,7 @@ from brickai.mcp_server import TOOLS, handle_request
 from brickai.studios.video_builder import (
     build_video,
     init_video,
+    render_video,
     validate_video_manifest,
     verify_video,
 )
@@ -436,3 +438,106 @@ def test_cli_and_mcp_video_integration(tmp_path: Path, capsys: pytest.CaptureFix
         assert missing_resp["result"]["isError"] is True
         missing_payload = json.loads(missing_resp["result"]["content"][0]["text"])
         assert missing_payload["code"] == "NOT_AVAILABLE"
+
+
+def test_render_video_missing_binaries_and_mocked_success(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    manifest_dir = tmp_path / "proj"
+    manifest_dir.mkdir()
+    manifest_path = manifest_dir / "video.manifest.json"
+    manifest_path.write_text(CLEAN_FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+
+    # 1. Hyperframes manifest builds into sibling dist/ and fails honestly when ffmpeg is missing
+    with patch("brickai.studios.video_builder.shutil.which", return_value=None):
+        hf_missing = render_video(manifest_path, root=tmp_path)
+    assert hf_missing["ok"] is False
+    assert hf_missing["code"] == "MISSING_BINARY"
+    assert hf_missing["missing_binary"] == "ffmpeg"
+    assert "ffmpeg" in hf_missing["remediation"].lower()
+    assert hf_missing["planned_command"] == ["bash", str(manifest_dir / "dist" / "render.sh")]
+    assert (manifest_dir / "dist" / "render.sh").is_file()
+
+    # 2. Manim built dir containing scene.py checks manim + ffmpeg
+    manim_dir = tmp_path / "manim-built"
+    build_video(manifest_path, manim_dir, engine_override="manim", root=tmp_path)
+    with patch(
+        "brickai.studios.video_builder.shutil.which",
+        side_effect=lambda name: "/usr/bin/manim" if name == "manim" else None,
+    ):
+        manim_missing_ffmpeg = render_video(manim_dir, root=tmp_path)
+    assert manim_missing_ffmpeg["ok"] is False
+    assert manim_missing_ffmpeg["code"] == "MISSING_BINARY"
+    assert manim_missing_ffmpeg["missing_binary"] == "ffmpeg"
+    assert manim_missing_ffmpeg["planned_command"]
+
+    # Manim dir with scene.py only (no render.sh) plans direct manim render command
+    scene_only_dir = tmp_path / "manim-scene-only"
+    scene_only_dir.mkdir()
+    (scene_only_dir / "scene.py").write_text("from manim import *\n", encoding="utf-8")
+    with patch("brickai.studios.video_builder.shutil.which", return_value=None):
+        scene_only_missing = render_video(scene_only_dir, root=tmp_path)
+    assert scene_only_missing["ok"] is False
+    assert scene_only_missing["code"] == "MISSING_BINARY"
+    assert scene_only_missing["missing_binary"] == "manim"
+    assert scene_only_missing["planned_command"][0] == "manim"
+
+    # 3. Motion Canvas built dir containing package.json checks npx
+    mc_dir = tmp_path / "mc-built"
+    build_video(manifest_path, mc_dir, engine_override="motion-canvas", root=tmp_path)
+    with patch("brickai.studios.video_builder.shutil.which", return_value=None):
+        mc_missing = render_video(mc_dir, root=tmp_path)
+    assert mc_missing["ok"] is False
+    assert mc_missing["code"] == "MISSING_BINARY"
+    assert mc_missing["missing_binary"] == "npx"
+    assert mc_missing["planned_command"] == ["npx", "vite", "build"]
+
+    # 4. Mocked subprocess.run success + failure + CLI `video render`
+    with (
+        patch("brickai.studios.video_builder.shutil.which", return_value="/usr/bin/tool"),
+        patch("brickai.studios.video_builder.subprocess.run") as mock_run,
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["bash", "render.sh"],
+            returncode=0,
+            stdout="Rendered output.mp4\n",
+            stderr="",
+        )
+        ok_res = render_video(manifest_dir / "dist", root=tmp_path)
+        assert ok_res["ok"] is True
+        assert ok_res["returncode"] == 0
+        assert ok_res["output_path"] == str(manifest_dir / "dist" / "output.mp4")
+        assert ok_res["stdout"] == "Rendered output.mp4\n"
+        assert ok_res["stderr"] == ""
+        call_kwargs = mock_run.call_args.kwargs
+        assert call_kwargs["check"] is False
+        assert call_kwargs["capture_output"] is True
+        assert call_kwargs["text"] is True
+
+        # Non-zero exit code returns ok=False
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["bash", "render.sh"],
+            returncode=2,
+            stdout="",
+            stderr="render boom",
+        )
+        fail_res = render_video(manifest_dir / "dist", root=tmp_path)
+        assert fail_res["ok"] is False
+        assert fail_res["returncode"] == 2
+        assert fail_res["output_path"] is None
+        assert fail_res["stderr"] == "render boom"
+
+        # CLI `video render` success
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["bash", "render.sh"],
+            returncode=0,
+            stdout="cli ok",
+            stderr="",
+        )
+        rc_cli = cli_main(
+            ["video", "render", "--manifest", "proj/video.manifest.json", "--out-dir", "cli-dist", "--root", str(tmp_path), "--json"]
+        )
+        assert rc_cli == 0
+        cli_payload = json.loads(capsys.readouterr().out)
+        assert cli_payload["ok"] is True
+        assert cli_payload["output_path"] == str(tmp_path / "cli-dist" / "output.mp4")

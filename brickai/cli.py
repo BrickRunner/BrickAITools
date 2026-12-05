@@ -645,13 +645,27 @@ def _build_parser() -> argparse.ArgumentParser:
     p_wv.add_argument("--out-dir", default=None)
     p_wv.add_argument("--root", type=Path, default=None)
 
+    # web-extract
+    p_we = subparsers.add_parser(
+        "web-extract",
+        parents=[json_parent],
+        help="Extract design tokens from a URL or local HTML/CSS source.",
+    )
+    p_we.add_argument("--source", default=None)
+    p_we.add_argument("--name", default=None)
+    p_we.add_argument("--out-dir", default=None)
+    p_we.add_argument("--root", type=Path, default=None)
+
     # deck
     p_deck = subparsers.add_parser("deck", parents=[json_parent], help="Presentation deck studio commands (Phase 4).")
     deck_sub = p_deck.add_subparsers(dest="deck_cmd", required=True)
-    for action in ("init", "build", "verify"):
+    for action in ("init", "build", "verify", "export"):
         p_d = deck_sub.add_parser(action, parents=[json_parent])
+        if action == "export":
+            p_d.add_argument("target", nargs="?", default=None)
+            p_d.add_argument("--format", choices=("pptx", "pdf", "html"), default="pptx")
         p_d.add_argument("--manifest", default=None)
-        p_d.add_argument("--out-dir", default=".")
+        p_d.add_argument("--out-dir", default=None if action == "export" else ".")
         p_d.add_argument("--engine", choices=("slidev", "reveal", "marp"), default=None)
         p_d.add_argument("--title", default=None)
         p_d.add_argument("--root", type=Path, default=None)
@@ -663,11 +677,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Config-driven video studio commands (Hyperframes, Motion Canvas, Manim).",
     )
     video_sub = p_video.add_subparsers(dest="video_cmd", required=True)
-    for action in ("init", "build", "verify"):
+    for action in ("init", "build", "verify", "render"):
         p_v = video_sub.add_parser(action, parents=[json_parent])
         p_v.add_argument("target", nargs="?", default=None)
         p_v.add_argument("--manifest", default=None)
-        p_v.add_argument("--out-dir", default=".")
+        p_v.add_argument("--out-dir", default=None if action == "render" else ".")
         p_v.add_argument("--engine", choices=("hyperframes", "motion-canvas", "manim"), default=None)
         p_v.add_argument("--title", default=None)
         p_v.add_argument("--max-iterations", type=int, default=3)
@@ -759,25 +773,48 @@ def main(argv: list[str] | None = None) -> int:
                 {"url": args.url, "path": args.path, "out_dir": args.out_dir, "root": workspace},
                 use_json,
             )
+        if cmd == "web-extract":
+            workspace = _resolve_workspace(args.root)
+            return _delegate_optional_module(
+                "brickai.studios.web_builder",
+                ("extract_design_tokens", "main"),
+                {
+                    "source": args.source,
+                    "name": args.name,
+                    "out_dir": args.out_dir,
+                    "root": workspace,
+                },
+                use_json,
+            )
         if cmd == "deck":
             workspace = _resolve_workspace(args.root)
             action_map = {
                 "init": ("init_deck", "run_deck", "main"),
                 "build": ("build_deck", "run_deck", "main"),
                 "verify": ("verify_deck", "run_deck", "main"),
+                "export": ("export_deck", "run_deck", "main"),
             }
+            deck_kwargs: dict[str, Any] = {
+                "action": args.deck_cmd,
+                "manifest": args.manifest,
+                "manifest_path": args.manifest,
+                "out_dir": args.out_dir,
+                "engine": args.engine,
+                "title": args.title,
+                "root": workspace,
+            }
+            if args.deck_cmd == "export":
+                target_arg = getattr(args, "target", None) or args.manifest
+                if target_arg is not None:
+                    deck_kwargs["target_dir_or_manifest"] = target_arg
+                else:
+                    deck_kwargs["target_dir_or_manifest"] = args.out_dir or "."
+                    deck_kwargs["out_dir"] = None
+                deck_kwargs["fmt"] = args.format
             return _delegate_optional_module(
                 "brickai.studios.deck_builder",
                 action_map[args.deck_cmd],
-                {
-                    "action": args.deck_cmd,
-                    "manifest": args.manifest,
-                    "manifest_path": args.manifest,
-                    "out_dir": args.out_dir,
-                    "engine": args.engine,
-                    "title": args.title,
-                    "root": workspace,
-                },
+                deck_kwargs,
                 use_json,
             )
         if cmd == "video":
@@ -786,6 +823,7 @@ def main(argv: list[str] | None = None) -> int:
                 "init": ("init_video", "main"),
                 "build": ("build_video", "main"),
                 "verify": ("verify_video", "main"),
+                "render": ("render_video", "main"),
             }
             manifest_arg = args.target or args.manifest
             effective_out_dir = (
@@ -806,6 +844,12 @@ def main(argv: list[str] | None = None) -> int:
             elif args.video_cmd == "verify":
                 video_kwargs["target_dir_or_manifest"] = manifest_arg
                 video_kwargs["max_iterations"] = args.max_iterations
+            elif args.video_cmd == "render":
+                if manifest_arg is not None:
+                    video_kwargs["target_dir_or_manifest"] = manifest_arg
+                else:
+                    video_kwargs["target_dir_or_manifest"] = args.out_dir or "."
+                    video_kwargs["out_dir"] = None
             return _delegate_optional_module(
                 "brickai.studios.video_builder",
                 action_map[args.video_cmd],

@@ -12,12 +12,14 @@ from unittest.mock import patch
 
 import pytest
 
-from brickai.studios.web_auditor import verify_web_ui
+from brickai.core.policy_guard import PolicyViolation
+from brickai.studios.web_auditor import detect_ai_slop, verify_web_ui
 from brickai.studios.web_builder import (
     ALLOWED_PRESETS,
     REQUIRED_PRESET_TOKENS,
     build_site,
     build_web,
+    extract_design_tokens,
     list_design_presets,
     load_design_preset,
     validate_site_manifest,
@@ -429,3 +431,291 @@ def test_verify_web_ui_mocked_playwright_and_iteration_cap(tmp_path: Path) -> No
 
     with pytest.raises(ValueError, match="max_iterations"):
         verify_web_ui(out_dir, max_iterations=0, root=tmp_path)
+
+
+def test_anti_ai_slop_detector_and_strict_design_mode(tmp_path: Path) -> None:
+    expected_remediation = (
+        "Replace glowing orbs/glassmorphism with 1px hairline borders, "
+        "restrained single-accent palette, and tabular-nums (see agents/design-critic.md)."
+    )
+
+    slop_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Slop Showcase</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="orb orb-left rounded-2xl"></div>
+  <main>
+    <div class="card rounded-2xl">Card 1</div>
+    <div class="card rounded-3xl">Card 2</div>
+  </main>
+</body>
+</html>
+"""
+    slop_css = """
+.orb-left {
+  background: radial-gradient(circle, #7c5cff 0%, #22d3ee 100%);
+  filter: blur(96px);
+}
+.header-glass {
+  backdrop-filter: blur(14px);
+}
+.card {
+  backdrop-filter: blur(18px);
+  border-radius: 24px;
+}
+.panel {
+  border-radius: 20px;
+}
+.badge-box {
+  border-radius: 28px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none; }
+}
+"""
+    warn_defects = detect_ai_slop(slop_html, slop_css)
+    assert len(warn_defects) == 3
+    assert all(d["code"] == "AI_SLOP_DETECTED" for d in warn_defects)
+    assert all(d["severity"] == "warning" for d in warn_defects)
+    assert all(d["remediation"] == expected_remediation for d in warn_defects)
+
+    err_defects = detect_ai_slop(slop_html, slop_css, strict_design=True)
+    assert len(err_defects) == 3
+    assert all(d["severity"] == "error" for d in err_defects)
+
+    clean_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Clean Swiss Grid</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="hdr">Brand</header>
+  <main>
+    <section class="panel">
+      <div class="kpi">99.94%</div>
+    </section>
+  </main>
+</body>
+</html>
+"""
+    clean_css = """
+:root {
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --fg: #111214;
+  --accent: #c8321b;
+  --border: #d6d3c9;
+  --radius: 4px;
+}
+.hdr {
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.kpi {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none; }
+}
+"""
+    assert detect_ai_slop(clean_html, clean_css, strict_design=True) == []
+
+    # Isolated pattern checks: Tailwind rounded-2xl/3xl bloat and 2x backdrop-filter alone
+    pill_only = '<div class="rounded-2xl">a</div><div class="rounded-3xl">b</div><div class="rounded-2xl">c</div>'
+    assert [d["code"] for d in detect_ai_slop(pill_only)] == ["AI_SLOP_DETECTED"]
+    blur_only = ".a { backdrop-filter: blur(8px); } .b { backdrop-filter: blur(12px); }"
+    assert [d["code"] for d in detect_ai_slop("", blur_only)] == ["AI_SLOP_DETECTED"]
+    # Single header backdrop-filter + 24px below threshold passes cleanly
+    assert detect_ai_slop('<div class="rounded-2xl"></div>', ".hdr { backdrop-filter: blur(12px); }") == []
+
+    slop_dir = tmp_path / "slop-site"
+    slop_dir.mkdir()
+    (slop_dir / "index.html").write_text(slop_html, encoding="utf-8")
+    (slop_dir / "styles.css").write_text(slop_css, encoding="utf-8")
+
+    clean_dir = tmp_path / "clean-hairline"
+    clean_dir.mkdir()
+    (clean_dir / "index.html").write_text(clean_html, encoding="utf-8")
+    (clean_dir / "styles.css").write_text(clean_css, encoding="utf-8")
+
+    with patch("brickai.studios.web_auditor._try_playwright_audit", return_value=None):
+        non_strict_res = verify_web_ui(slop_dir, root=tmp_path, strict_design=False)
+        assert non_strict_res["ok"] is True
+        assert any(
+            d["code"] == "AI_SLOP_DETECTED" and d["severity"] == "warning"
+            for d in non_strict_res["defects"]
+        )
+
+        strict_fail_res = verify_web_ui(slop_dir, root=tmp_path, strict_design=True)
+        assert strict_fail_res["ok"] is False
+        assert any(
+            d["code"] == "AI_SLOP_DETECTED" and d["severity"] == "error"
+            for d in strict_fail_res["defects"]
+        )
+
+        strict_clean_res = verify_web_ui(clean_dir, root=tmp_path, strict_design=True)
+        assert strict_clean_res["ok"] is True
+        assert strict_clean_res["defects"] == []
+
+
+def test_extract_design_tokens_local_and_ssrf_guard(tmp_path: Path) -> None:
+    # 1. Local HTML + linked CSS with explicit custom properties + output JSON write
+    fixture_vars = tmp_path / "brand-vars"
+    fixture_vars.mkdir()
+    (fixture_vars / "index.html").write_text(
+        '<!DOCTYPE html><html><head><link rel="stylesheet" href="./theme.css" /></head><body><main>Hi</main></body></html>',
+        encoding="utf-8",
+    )
+    (fixture_vars / "theme.css").write_text(
+        """
+:root {
+  --bg: #10141c;
+  --surface: #18202c;
+  --fg: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #f97316;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --radius: 4px;
+}
+""",
+        encoding="utf-8",
+    )
+
+    out_dir = tmp_path / "extracted"
+    extracted = extract_design_tokens(
+        fixture_vars,
+        name="custom-extracted",
+        out_dir=out_dir,
+        root=tmp_path,
+    )
+    assert extracted["ok"] is True
+    assert extracted["name"] == "custom-extracted"
+    assert extracted["source"] == str(fixture_vars.resolve())
+    tokens = extracted["tokens"]
+    assert tokens["--bg"] == "#10141c"
+    assert tokens["--surface"] == "#18202c"
+    assert tokens["--fg"] == "#f1f5f9"
+    assert tokens["--muted"] == "#94a3b8"
+    assert tokens["--accent"] == "#f97316"
+    assert tokens["--font-display"] == '"Space Grotesk", sans-serif'
+    assert tokens["--font-body"] == '"Inter", sans-serif'
+    assert tokens["--font-mono"] == '"JetBrains Mono", monospace'
+    assert tokens["--radius"] == "4px"
+    for req_key in REQUIRED_PRESET_TOKENS:
+        assert req_key in tokens and str(tokens[req_key]).strip()
+    assert any("clamp(" in str(val) for val in tokens.values())
+
+    written_json = out_dir / "custom-extracted.json"
+    assert written_json.is_file()
+    saved = json.loads(written_json.read_text(encoding="utf-8"))
+    assert saved["ok"] is True
+    assert saved["tokens"]["--accent"] == "#f97316"
+
+    # 2. Local HTML + CSS fallback heuristic extraction (no CSS custom properties)
+    fixture_raw = tmp_path / "brand-raw"
+    fixture_raw.mkdir()
+    (fixture_raw / "index.html").write_text(
+        '<!DOCTYPE html><html><head><link rel="stylesheet" href="app.css" /></head><body><main><h1>Title</h1></main></body></html>',
+        encoding="utf-8",
+    )
+    (fixture_raw / "app.css").write_text(
+        """
+body {
+  background-color: #faf9f6;
+  color: #16161a;
+  font-family: "DM Sans", sans-serif;
+}
+h1 {
+  font-family: "Instrument Serif", serif;
+}
+.card {
+  background: #ffffff;
+  border-radius: 6px;
+}
+.cta {
+  background: #0f766e;
+  color: #ffffff;
+  border-radius: 6px;
+}
+.muted {
+  color: #6b7280;
+}
+""",
+        encoding="utf-8",
+    )
+    fallback_res = extract_design_tokens(fixture_raw, name="raw-fallback", root=tmp_path)
+    assert fallback_res["ok"] is True
+    fb_tokens = fallback_res["tokens"]
+    assert fb_tokens["--bg"] == "#faf9f6"
+    assert fb_tokens["--surface"] == "#ffffff"
+    assert fb_tokens["--fg"] == "#16161a"
+    assert fb_tokens["--muted"] == "#6b7280"
+    assert fb_tokens["--accent"] == "#0f766e"
+    assert fb_tokens["--font-display"] == '"Instrument Serif", serif'
+    assert fb_tokens["--font-body"] == '"DM Sans", sans-serif'
+    assert fb_tokens["--radius"] == "6px"
+
+    # 3. SSRF protection on loopback/private URLs + path escape guard
+    with pytest.raises(PolicyViolation) as exc_info:
+        extract_design_tokens("http://127.0.0.1:8080")
+    assert exc_info.value.code == "BLOCKED_IP_ADDRESS"
+
+    with pytest.raises(ValueError):
+        extract_design_tokens("../escape", root=tmp_path)
+
+    with pytest.raises(ValueError):
+        extract_design_tokens(fixture_vars, out_dir="../escape-out", root=tmp_path)
+
+    # Single HTML file extraction without passing root
+    single_file_res = extract_design_tokens(fixture_vars / "index.html", name="single-file")
+    assert single_file_res["ok"] is True
+    assert single_file_res["tokens"]["--accent"] == "#f97316"
+
+    # 4. Validated public HTTPS fetch with mocked urllib.request.urlopen
+    class _FakeResp:
+        def __init__(self, payload: bytes, url: str) -> None:
+            self._payload = payload
+            self._url = url
+            self.headers = {"Content-Type": "text/html; charset=utf-8"}
+
+        def __enter__(self) -> _FakeResp:
+            return self
+
+        def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+            pass
+
+        def geturl(self) -> str:
+            return self._url
+
+        def read(self) -> bytes:
+            return self._payload
+
+    remote_html = (
+        b"<html><head><style>:root { --bg: #09090b; --accent: #ea580c; --radius: 2px; }</style></head>"
+        b'<body style="color: #fafafa;"></body></html>'
+    )
+    with patch(
+        "brickai.studios.web_builder.urllib.request.urlopen",
+        return_value=_FakeResp(remote_html, "https://example.com/"),
+    ) as mock_urlopen:
+        remote_res = extract_design_tokens("https://example.com/", name="remote-demo")
+    mock_urlopen.assert_called_once()
+    assert remote_res["ok"] is True
+    assert remote_res["source"] == "https://example.com/"
+    assert remote_res["tokens"]["--bg"] == "#09090b"
+    assert remote_res["tokens"]["--accent"] == "#ea580c"
+    assert remote_res["tokens"]["--radius"] == "2px"

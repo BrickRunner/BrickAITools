@@ -34,6 +34,59 @@ _CSS_WIDTH_RE = re.compile(
 _CSS_MAX_WIDTH_100_RE = re.compile(
     r"(?:^|[;{]\s*)max-width\s*:\s*100%\b", re.IGNORECASE
 )
+_HTML_COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
+_STYLE_TAG_BLOCK_RE = re.compile(
+    r"(<style\b[^>]*>)([\s\S]*?)(</style>)", re.IGNORECASE
+)
+_AI_SLOP_REMEDIATION = (
+    "Replace glowing orbs/glassmorphism with 1px hairline borders, "
+    "restrained single-accent palette, and tabular-nums (see agents/design-critic.md)."
+)
+_SLOP_PURPLE_HEX_RE = re.compile(
+    r"(?<![0-9a-fA-F])#(?:7c5cff|6366f1|8b5cf6|a855f7)(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])",
+    re.IGNORECASE,
+)
+_SLOP_CYAN_HEX_RE = re.compile(
+    r"(?<![0-9a-fA-F])#(?:22d3ee|06b6d4)(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])",
+    re.IGNORECASE,
+)
+_SLOP_BLUR_FN_RE = re.compile(
+    r"\bblur\s*\(|(?<![a-z0-9-])blur-(?:xl|2xl|3xl|\[[^\]]+\])",
+    re.IGNORECASE,
+)
+_SLOP_ORB_CSS_RE = re.compile(
+    r"(?<![a-zA-Z0-9_-])\.[a-zA-Z0-9_-]*\borb\b[a-zA-Z0-9_-]*",
+    re.IGNORECASE,
+)
+_SLOP_ORB_HTML_CLASS_RE = re.compile(
+    r"""\bclass(?:Name)?\s*=\s*(?:"[^"]*\borb\b[^"]*"|'[^']*\borb\b[^']*')""",
+    re.IGNORECASE,
+)
+_BACKDROP_BLUR_CSS_RE = re.compile(
+    r"(?<![a-z0-9-])backdrop-filter\s*:\s*[^;{}\"'`<>]*\bblur\s*\(",
+    re.IGNORECASE,
+)
+_BACKDROP_BLUR_CLASS_RE = re.compile(
+    r"(?<![a-z0-9-])backdrop-blur(?:-(?:xs|sm|md|lg|xl|2xl|3xl|\[[^\]]+\]))?(?![a-z0-9-])",
+    re.IGNORECASE,
+)
+_CLASS_ATTR_RE = re.compile(
+    r"""\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)')""",
+    re.IGNORECASE,
+)
+_BORDER_RADIUS_DECL_RE = re.compile(
+    r"(?<![a-z0-9-])border-radius\s*:\s*([^;{}\"'`<>]+)",
+    re.IGNORECASE,
+)
+_CSS_CUSTOM_RADIUS_RE = re.compile(
+    r"(?:^|[;{\s])(--radius(?:-[a-z0-9_-]+)?)\s*:\s*([^;{}]+)",
+    re.IGNORECASE,
+)
+_PX_VAL_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*px\b", re.IGNORECASE)
+_TAILWIND_PILL_RADIUS_RE = re.compile(
+    r"(?<![a-z0-9-])rounded-(?:2xl|3xl)(?![a-z0-9-])",
+    re.IGNORECASE,
+)
 _BLOCKED_METADATA_HOSTS = frozenset({"metadata", "metadata.google.internal", "169.254.169.254"})
 
 
@@ -317,6 +370,115 @@ def _find_css_overflow_rules(css_text: str, *, is_inline: bool) -> list[str]:
     return findings
 
 
+def _strip_comments_for_slop_scan(html_text: str, css_text: str) -> tuple[str, str]:
+    """Strip HTML and CSS comments cleanly while keeping style blocks in HTML intact."""
+    cleaned_html = _HTML_COMMENT_RE.sub(" ", html_text or "")
+    cleaned_html = _STYLE_TAG_BLOCK_RE.sub(
+        lambda m: f"{m.group(1)}{_CSS_COMMENT_RE.sub(' ', m.group(2))}{m.group(3)}",
+        cleaned_html,
+    )
+    cleaned_css = _CSS_COMMENT_RE.sub(" ", css_text or "")
+    return cleaned_html, cleaned_css
+
+
+def _has_pill_radius_px(raw_value: str, radius_vars: dict[str, str]) -> bool:
+    """Return True if a border-radius declaration specifies a 18px..32px value."""
+    resolved = re.sub(
+        r"var\(\s*(--radius(?:-[a-z0-9_-]+)?)\s*(?:,[^)]*)?\)",
+        lambda m: radius_vars.get(m.group(1).lower(), m.group(0)),
+        raw_value,
+        flags=re.IGNORECASE,
+    )
+    for match in _PX_VAL_RE.finditer(resolved):
+        px_val = float(match.group(1))
+        if 18.0 <= px_val <= 32.0:
+            return True
+    return False
+
+
+def detect_ai_slop(
+    html_text: str,
+    css_text: str = "",
+    strict_design: bool = False,
+) -> list[dict[str, Any]]:
+    """Detect generic AI-slop aesthetics (glowing purple/cyan orbs, blur overuse, pill-card bloat)."""
+    cleaned_html, cleaned_css = _strip_comments_for_slop_scan(html_text, css_text)
+    combined = f"{cleaned_html}\n{cleaned_css}"
+    severity = "error" if strict_design else "warning"
+    defects: list[dict[str, Any]] = []
+
+    purple_hits = _SLOP_PURPLE_HEX_RE.findall(combined)
+    cyan_hits = _SLOP_CYAN_HEX_RE.findall(combined)
+    blur_hits = _SLOP_BLUR_FN_RE.findall(combined)
+    orb_hits = _SLOP_ORB_CSS_RE.findall(combined) or _SLOP_ORB_HTML_CLASS_RE.findall(cleaned_html)
+    if (purple_hits and cyan_hits and (blur_hits or orb_hits)) or (
+        purple_hits and orb_hits and blur_hits
+    ):
+        sample_colors = list(dict.fromkeys(c.lower() for c in (purple_hits + cyan_hits)))[:4]
+        defects.append(
+            {
+                "code": "AI_SLOP_DETECTED",
+                "severity": severity,
+                "viewport": "all",
+                "message": (
+                    "Glowing purple/indigo/cyan gradient orb cliché detected "
+                    f"({', '.join(sample_colors)})."
+                ),
+                "remediation": _AI_SLOP_REMEDIATION,
+            }
+        )
+
+    class_blobs = [
+        dquote or squote for dquote, squote in _CLASS_ATTR_RE.findall(cleaned_html)
+    ]
+    apply_blobs = re.findall(r"@apply\s+([^;{}]+)", combined, flags=re.IGNORECASE)
+    tailwind_text = "\n".join(class_blobs + apply_blobs)
+
+    backdrop_blur_count = len(_BACKDROP_BLUR_CSS_RE.findall(combined)) + len(
+        _BACKDROP_BLUR_CLASS_RE.findall(tailwind_text)
+    )
+    if backdrop_blur_count >= 2:
+        defects.append(
+            {
+                "code": "AI_SLOP_DETECTED",
+                "severity": severity,
+                "viewport": "all",
+                "message": (
+                    f"Gratuitous backdrop-filter: blur glassmorphism overuse detected "
+                    f"({backdrop_blur_count} occurrences >= 2)."
+                ),
+                "remediation": _AI_SLOP_REMEDIATION,
+            }
+        )
+
+    radius_vars = {
+        name.lower(): val.strip()
+        for name, val in _CSS_CUSTOM_RADIUS_RE.findall(combined)
+    }
+    css_pill_radii = sum(
+        1
+        for decl_val in _BORDER_RADIUS_DECL_RE.findall(combined)
+        if _has_pill_radius_px(decl_val, radius_vars)
+    )
+    tw_pill_radii = len(_TAILWIND_PILL_RADIUS_RE.findall(combined))
+    total_pill_radii = css_pill_radii + tw_pill_radii
+    if total_pill_radii >= 3:
+        defects.append(
+            {
+                "code": "AI_SLOP_DETECTED",
+                "severity": severity,
+                "viewport": "all",
+                "message": (
+                    f"Excessive pill-card radius bloat detected "
+                    f"({total_pill_radii} occurrences of 18px-32px / rounded-2xl / rounded-3xl >= 3)."
+                ),
+                "remediation": _AI_SLOP_REMEDIATION,
+            }
+        )
+
+    return defects
+
+
 def _is_external_asset(ref: str) -> bool:
     lower = ref.lower()
     return lower.startswith(("http://", "https://", "data:", "blob:", "//"))
@@ -335,7 +497,36 @@ def _resolve_local_asset(ref: str, base_dir: Path, site_root: Path) -> Path | No
     return candidate
 
 
-def _run_static_audit(html_path: Path | None, target_label: str) -> list[dict[str, Any]]:
+def _collect_local_external_css(html_path: Path, stylesheet_hrefs: list[str]) -> list[str]:
+    base_dir = html_path.parent
+    external_css: list[str] = []
+    for href in stylesheet_hrefs:
+        if _is_external_asset(href):
+            continue
+        css_file = _resolve_local_asset(href, base_dir, base_dir)
+        if css_file is not None and css_file.is_file():
+            external_css.append(css_file.read_text(encoding="utf-8"))
+    return external_css
+
+
+def _audit_local_ai_slop(html_path: Path, *, strict_design: bool) -> list[dict[str, Any]]:
+    raw_html = html_path.read_text(encoding="utf-8")
+    parser = _AuditHTMLParser()
+    parser.feed(raw_html)
+    external_css = _collect_local_external_css(html_path, parser.stylesheet_hrefs)
+    return detect_ai_slop(
+        raw_html,
+        "\n".join(external_css),
+        strict_design=strict_design,
+    )
+
+
+def _run_static_audit(
+    html_path: Path | None,
+    target_label: str,
+    *,
+    strict_design: bool = False,
+) -> list[dict[str, Any]]:
     """Run deterministic HTML/CSS/JS DOM & layout checks without a headless browser."""
     if html_path is None:
         return [
@@ -410,7 +601,7 @@ def _run_static_audit(html_path: Path | None, target_label: str) -> list[dict[st
                 }
             )
 
-    css_sources: list[str] = list(parser.style_blocks)
+    external_css_sources: list[str] = []
     overflow_hits: list[str] = []
     for inline in parser.inline_styles:
         overflow_hits.extend(_find_css_overflow_rules(inline, is_inline=True))
@@ -430,8 +621,9 @@ def _run_static_audit(html_path: Path | None, target_label: str) -> list[dict[st
                 }
             )
             continue
-        css_sources.append(css_file.read_text(encoding="utf-8"))
+        external_css_sources.append(css_file.read_text(encoding="utf-8"))
 
+    css_sources: list[str] = list(parser.style_blocks) + external_css_sources
     for css_text in css_sources:
         overflow_hits.extend(_find_css_overflow_rules(css_text, is_inline=False))
 
@@ -491,6 +683,14 @@ def _run_static_audit(html_path: Path | None, target_label: str) -> list[dict[st
             }
         )
 
+    defects.extend(
+        detect_ai_slop(
+            raw_html,
+            "\n".join(external_css_sources),
+            strict_design=strict_design,
+        )
+    )
+
     return defects
 
 
@@ -516,6 +716,9 @@ def _audit_single_browser_viewport(
     height: int,
     screenshot_dir: Path,
     iteration: int,
+    *,
+    strict_design: bool = False,
+    collect_dom_for_slop: bool = False,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
     defects: list[dict[str, Any]] = []
     console_errors: list[str] = []
@@ -547,6 +750,7 @@ def _audit_single_browser_viewport(
         metrics = page.evaluate(
             """() => {
                 let hasReducedMotionRule = false;
+                const externalCssParts = [];
                 try {
                     for (const sheet of Array.from(document.styleSheets || [])) {
                         let rules;
@@ -555,9 +759,13 @@ def _audit_single_browser_viewport(
                         } catch (e) {
                             continue;
                         }
+                        const isExternal = Boolean(sheet.href);
                         for (const rule of Array.from(rules)) {
                             if (rule && rule.media && String(rule.media.mediaText || "").includes("prefers-reduced-motion")) {
                                 hasReducedMotionRule = true;
+                            }
+                            if (isExternal && rule && rule.cssText) {
+                                externalCssParts.push(rule.cssText);
                             }
                         }
                     }
@@ -577,6 +785,8 @@ def _audit_single_browser_viewport(
                     brokenImages,
                     hasReducedMotionRule,
                     webglContextLost: Number(window.__brickaiWebglContextLost || 0),
+                    documentHtml: document.documentElement ? document.documentElement.outerHTML : "",
+                    documentCss: externalCssParts.join("\\n"),
                 };
             }"""
         )
@@ -736,6 +946,14 @@ def _audit_single_browser_viewport(
                 )
                 break
 
+    if collect_dom_for_slop:
+        doc_html = str(metrics.get("documentHtml") or "")
+        doc_css = str(metrics.get("documentCss") or "")
+        if doc_html or doc_css:
+            defects.extend(
+                detect_ai_slop(doc_html, doc_css, strict_design=strict_design)
+            )
+
     vp_report = {
         "name": vp_name,
         "width": width,
@@ -755,6 +973,9 @@ def _try_playwright_audit(
     viewports: tuple[tuple[str, int, int], ...],
     screenshot_dir: Path,
     iteration: int,
+    *,
+    strict_design: bool = False,
+    collect_dom_for_slop: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]] | None:
     try:
         from playwright.sync_api import sync_playwright
@@ -770,7 +991,7 @@ def _try_playwright_audit(
             all_defects: list[dict[str, Any]] = []
             screenshots: list[str] = []
             try:
-                for vp_name, width, height in viewports:
+                for vp_idx, (vp_name, width, height) in enumerate(viewports):
                     rep, vp_defects, shot_path = _audit_single_browser_viewport(
                         browser,
                         target_url,
@@ -779,6 +1000,8 @@ def _try_playwright_audit(
                         height,
                         screenshot_dir,
                         iteration,
+                        strict_design=strict_design,
+                        collect_dom_for_slop=collect_dom_for_slop and vp_idx == 0,
                     )
                     vp_reports.append(rep)
                     all_defects.extend(vp_defects)
@@ -820,6 +1043,7 @@ def verify_web_ui(
     viewports: list[str] | None = None,
     run_id: str | None = None,
     fix_callback: Callable[[list[dict[str, Any]], int], bool] | None = None,
+    strict_design: bool = False,
 ) -> dict[str, Any]:
     """Audit a web UI via Playwright Chromium (desktop + mobile) or static fallback (max_iterations <= 3)."""
     if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations < 1:
@@ -838,13 +1062,29 @@ def verify_web_ui(
 
     for iteration in range(1, effective_max + 1):
         iterations_run = iteration
-        pw_result = _try_playwright_audit(target_url, parsed_viewports, screenshot_dir, iteration)
+        pw_result = _try_playwright_audit(
+            target_url,
+            parsed_viewports,
+            screenshot_dir,
+            iteration,
+            strict_design=strict_design,
+            collect_dom_for_slop=local_html_path is None,
+        )
         if pw_result is not None:
             mode = "playwright"
             vp_reports, raw_defects, screenshots = pw_result
+            if local_html_path is not None:
+                raw_defects = list(raw_defects) + _audit_local_ai_slop(
+                    local_html_path,
+                    strict_design=strict_design,
+                )
         else:
             mode = "static_fallback"
-            raw_defects = _run_static_audit(local_html_path, target_url)
+            raw_defects = _run_static_audit(
+                local_html_path,
+                target_url,
+                strict_design=strict_design,
+            )
             vp_reports = [
                 {"name": name, "width": w, "height": h}
                 for name, w, h in parsed_viewports

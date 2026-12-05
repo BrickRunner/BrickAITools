@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
 from typing import Any
 
 try:
@@ -1899,3 +1900,206 @@ def verify_video(
         "errors": errors,
         "warnings": warnings,
     }
+
+
+_VIDEO_ENGINE_REQUIRED_BINARIES: dict[str, tuple[str, ...]] = {
+    "hyperframes": ("ffmpeg",),
+    "manim": ("manim", "ffmpeg"),
+    "motion-canvas": ("npx",),
+}
+
+
+def _detect_built_video_engine(target_dir: Path) -> str | None:
+    """Infer compiled video engine from build artifacts inside ``target_dir``."""
+    if (target_dir / "scene.py").is_file():
+        return "manim"
+
+    pkg_file = target_dir / "package.json"
+    if pkg_file.is_file():
+        pkg_text = pkg_file.read_text(encoding="utf-8", errors="ignore")
+        if (
+            (target_dir / "src" / "project.ts").is_file()
+            or (target_dir / "src" / "scenes" / "main.tsx").is_file()
+            or "motion-canvas" in pkg_text
+        ):
+            return "motion-canvas"
+        if "hyperframes" in pkg_text:
+            return "hyperframes"
+        return "motion-canvas"
+
+    render_sh = target_dir / "render.sh"
+    if render_sh.is_file():
+        sh_text = render_sh.read_text(encoding="utf-8", errors="ignore")
+        if "manim" in sh_text:
+            return "manim"
+        return "hyperframes"
+
+    index_html = target_dir / "index.html"
+    if index_html.is_file():
+        html_text = index_html.read_text(encoding="utf-8", errors="ignore")
+        if 'data-engine="hyperframes"' in html_text or "hyperframes" in html_text:
+            return "hyperframes"
+
+    return None
+
+
+def _video_render_plan(engine: str, work_dir: Path) -> tuple[list[str], Path]:
+    """Return ``(planned_command, expected_output_path)`` for a built video dir."""
+    render_sh = work_dir / "render.sh"
+    if engine == "hyperframes":
+        cmd = (
+            ["bash", str(render_sh)]
+            if render_sh.is_file()
+            else [
+                "npx",
+                "--no-install",
+                "hyperframes",
+                "render",
+                str(work_dir / "index.html"),
+                "--out",
+                str(work_dir / "output.mp4"),
+            ]
+        )
+        return cmd, work_dir / "output.mp4"
+    if engine == "manim":
+        cmd = (
+            ["bash", str(render_sh)]
+            if render_sh.is_file()
+            else [
+                "manim",
+                "render",
+                str(work_dir / "scene.py"),
+                "VideoStudioScene",
+                "-o",
+                str(work_dir / "output.mp4"),
+            ]
+        )
+        return cmd, work_dir / "output.mp4"
+    if engine == "motion-canvas":
+        return ["npx", "vite", "build"], work_dir / "dist"
+    raise ValueError(f"Unsupported video engine {engine!r}.")
+
+
+def _video_missing_binary_remediation(
+    engine: str,
+    missing: list[str],
+    planned_command: list[str],
+) -> str:
+    cmd_str = " ".join(planned_command)
+    if engine == "hyperframes":
+        return (
+            "Install ffmpeg on PATH (e.g. `brew install ffmpeg` or `apt install ffmpeg`) "
+            f"and Hyperframes CLI if needed, then run `{cmd_str}`."
+        )
+    if engine == "manim":
+        return (
+            f"Install missing binary/binaries ({', '.join(missing)}) — "
+            "`pip install manim` and install `ffmpeg` on PATH — "
+            f"then run `{cmd_str}`."
+        )
+    return (
+        "Install Node.js/npm (which provides `npx`) and run `npm install` in the project directory, "
+        f"then run `{cmd_str}`."
+    )
+
+
+def render_video(
+    target_dir_or_manifest: str | Path,
+    out_dir: str | Path | None = None,
+    root: str | Path | None = None,
+    *,
+    engine: str | None = None,
+) -> dict[str, Any]:
+    """Build (if given a manifest) and render a Video Studio project via its engine CLI."""
+    resolved = _resolve_path(target_dir_or_manifest, root)
+    if not resolved.exists():
+        raise FileNotFoundError(f"Video render target not found: {resolved}")
+
+    work_dir: Path
+    detected_engine: str | None = None
+
+    if resolved.is_file() and resolved.suffix.lower() == ".json":
+        build_dir = _resolve_path(out_dir, root) if out_dir is not None else (resolved.parent / "dist")
+        build_res = build_video(resolved, out_dir=build_dir, engine_override=engine, root=root)
+        if not build_res.get("ok"):
+            return build_res
+        work_dir = build_dir
+        detected_engine = str(build_res["engine"])
+    elif resolved.is_dir():
+        detected_engine = _detect_built_video_engine(resolved)
+        if detected_engine is not None:
+            work_dir = resolved
+        elif (resolved / "video.manifest.json").is_file():
+            manifest_file = resolved / "video.manifest.json"
+            build_dir = _resolve_path(out_dir, root) if out_dir is not None else (resolved / "dist")
+            build_res = build_video(manifest_file, out_dir=build_dir, engine_override=engine, root=root)
+            if not build_res.get("ok"):
+                return build_res
+            work_dir = build_dir
+            detected_engine = str(build_res["engine"])
+        else:
+            return {
+                "ok": False,
+                "code": "MISSING_ARTIFACTS",
+                "message": f"No built video artifacts (render.sh, scene.py, package.json) or video.manifest.json found in {resolved}.",
+                "remediation": "Run `brickai video build` first or pass a valid video.manifest.json file.",
+            }
+    elif resolved.is_file() and resolved.name in {"render.sh", "scene.py", "package.json"}:
+        work_dir = resolved.parent
+        detected_engine = _detect_built_video_engine(work_dir)
+    else:
+        return {
+            "ok": False,
+            "code": "UNSUPPORTED_TARGET",
+            "message": f"Unsupported video render target: {resolved}",
+            "remediation": "Pass a video.manifest.json file or a built video directory.",
+        }
+
+    if detected_engine not in _VIDEO_ENGINE_REQUIRED_BINARIES:
+        return {
+            "ok": False,
+            "code": "UNSUPPORTED_ENGINE",
+            "engine": detected_engine,
+            "message": f"Could not determine a supported video engine in {work_dir}.",
+            "remediation": "Ensure the directory was compiled with `brickai video build`.",
+        }
+
+    planned_command, expected_output = _video_render_plan(detected_engine, work_dir)
+    required_bins = _VIDEO_ENGINE_REQUIRED_BINARIES[detected_engine]
+    missing = [binary for binary in required_bins if shutil.which(binary) is None]
+    if missing:
+        return {
+            "ok": False,
+            "code": "MISSING_BINARY",
+            "engine": detected_engine,
+            "missing_binary": missing[0],
+            "missing_binaries": missing,
+            "remediation": _video_missing_binary_remediation(detected_engine, missing, planned_command),
+            "planned_command": planned_command,
+            "work_dir": str(work_dir),
+        }
+
+    proc = subprocess.run(
+        planned_command,
+        cwd=str(work_dir),
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    rc = proc.returncode
+    result: dict[str, Any] = {
+        "ok": rc == 0,
+        "engine": detected_engine,
+        "work_dir": str(work_dir),
+        "output_path": str(expected_output) if rc == 0 else None,
+        "planned_command": planned_command,
+        "returncode": rc,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+    }
+    if rc != 0:
+        result["code"] = "RENDER_FAILED"
+        result["remediation"] = (
+            f"Render command exited with code {rc}. Review stderr and run `{' '.join(planned_command)}` manually."
+        )
+    return result

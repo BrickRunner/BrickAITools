@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import html
+from html.parser import HTMLParser
 import json
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
+import urllib.request
 
 try:
     from brickai.core.paths import repo_root, resolve_within_root
+    from brickai.core.policy_guard import validate_url
 except ModuleNotFoundError:  # direct script execution fallback
     from paths import repo_root, resolve_within_root
+    from policy_guard import validate_url
 
 ALLOWED_PRESETS: tuple[str, ...] = (
     "editorial-swiss",
@@ -1569,3 +1575,572 @@ def build_web(
     """CLI entrypoint wrapper delegating `brickai web-build` to `build_site`."""
     manifest_target: str | Path | dict[str, Any] = spec if spec is not None else "site.manifest.json"
     return build_site(manifest_target, out_dir=out_dir, root=root, dry_run=dry_run)
+
+
+_TOKEN_CSS_COMMENT_RE = re.compile(r"/\*[\s\S]*?\*/")
+_TOKEN_MEDIA_WRAP_RE = re.compile(r"@media\b[^{]*\{", re.IGNORECASE)
+_TOKEN_CUSTOM_PROP_RE = re.compile(r"(?:^|[;{\s])(--[A-Za-z0-9_-]+)\s*:\s*([^;{}]+)")
+_TOKEN_VAR_REF_RE = re.compile(r"var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,\s*([^)]+?))?\s*\)")
+_TOKEN_HEX_RE = re.compile(r"(?<![0-9a-fA-F])#([0-9a-fA-F]{3,8})\b")
+_TOKEN_RGB_RE = re.compile(
+    r"rgba?\(\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})\s*[,\s]\s*([0-9]{1,3})"
+    r"(?:\s*[,/]\s*([0-9.]+%?))?\s*\)",
+    re.IGNORECASE,
+)
+_TOKEN_FONT_FAMILY_RE = re.compile(r"(?<![a-z0-9-])font-family\s*:\s*([^;{}]+)", re.IGNORECASE)
+_TOKEN_RADIUS_RE = re.compile(r"(?<![a-z0-9-])border-radius\s*:\s*([^;{}]+)", re.IGNORECASE)
+_TOKEN_RULE_BLOCK_RE = re.compile(r"([^{}]+)\{([^{}]+)\}")
+
+_DEFAULT_FLUID_SCALE: dict[str, str] = {
+    "--text-display": "clamp(2.5rem, 5.2vw, 5rem)",
+    "--text-h1": "clamp(2.125rem, 4.2vw, 3.85rem)",
+    "--text-h2": "clamp(1.625rem, 2.8vw, 2.6rem)",
+    "--text-h3": "clamp(1.1875rem, 1.5vw, 1.5rem)",
+    "--text-body": "clamp(1rem, 0.35vw + 0.92rem, 1.125rem)",
+    "--text-sm": "clamp(0.8125rem, 0.2vw + 0.78rem, 0.9rem)",
+}
+
+_SEMANTIC_TOKEN_PREFIXES: tuple[str, ...] = (
+    "--bg",
+    "--surface",
+    "--fg",
+    "--muted",
+    "--accent",
+    "--border",
+    "--font-",
+    "--radius",
+    "--ease",
+    "--duration-",
+    "--text-",
+)
+
+_CANONICAL_VAR_ALIASES: dict[str, tuple[str, ...]] = {
+    "--bg": ("--bg", "--background", "--bg-color", "--color-bg", "--page-bg"),
+    "--surface": (
+        "--surface",
+        "--surface-alt",
+        "--card-bg",
+        "--surface-color",
+        "--panel-bg",
+        "--bg-surface",
+    ),
+    "--fg": ("--fg", "--foreground", "--text", "--text-color", "--ink", "--color-fg", "--color-text"),
+    "--muted": ("--muted", "--text-muted", "--muted-foreground", "--secondary-text"),
+    "--accent": ("--accent", "--primary", "--brand", "--accent-color", "--color-primary", "--color-accent"),
+    "--font-display": ("--font-display", "--font-heading", "--font-headings", "--display-font"),
+    "--font-body": ("--font-body", "--font-sans", "--sans", "--body-font", "--font-primary"),
+    "--font-mono": ("--font-mono", "--mono", "--font-mono-stack", "--font-code"),
+    "--radius": ("--radius", "--border-radius", "--radius-md", "--card-radius"),
+    "--ease-motion": ("--ease-motion", "--ease", "--easing", "--transition-timing"),
+}
+
+
+class _TokenHTMLParser(HTMLParser):
+    """Collect inline styles, <style> blocks, and linked stylesheet hrefs."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.in_style = False
+        self.style_blocks: list[str] = []
+        self.inline_styles: list[str] = []
+        self.stylesheet_hrefs: list[str] = []
+        self._buf: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        t = tag.lower()
+        if t == "style":
+            self.in_style = True
+            self._buf = []
+        elif t == "link":
+            rel = attr_map.get("rel", "").lower()
+            href = attr_map.get("href", "").strip()
+            if "stylesheet" in rel and href:
+                self.stylesheet_hrefs.append(href)
+        inline = attr_map.get("style", "").strip()
+        if inline:
+            self.inline_styles.append(inline)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "style" and self.in_style:
+            self.in_style = False
+            self.style_blocks.append("".join(self._buf))
+            self._buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self.in_style:
+            self._buf.append(data)
+
+
+def _normalize_hex(raw_hex: str) -> str | None:
+    digits = raw_hex.strip().lstrip("#").lower()
+    if len(digits) == 3:
+        return "#" + "".join(ch * 2 for ch in digits)
+    if len(digits) == 4:
+        if digits[3] == "0":
+            return None
+        return "#" + "".join(ch * 2 for ch in digits[:3])
+    if len(digits) == 6:
+        return "#" + digits
+    if len(digits) == 8:
+        if digits[6:8] == "00":
+            return None
+        return "#" + digits[:6]
+    return None
+
+
+def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
+    norm = _normalize_hex(hex_color) or "#000000"
+    return int(norm[1:3], 16), int(norm[3:5], 16), int(norm[5:7], 16)
+
+
+def _relative_luminance(hex_color: str) -> float:
+    r, g, b = _hex_to_rgb(hex_color)
+    channels = []
+    for c in (r, g, b):
+        s = c / 255.0
+        channels.append(s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def _color_saturation(hex_color: str) -> float:
+    r, g, b = _hex_to_rgb(hex_color)
+    mx = max(r, g, b)
+    mn = min(r, g, b)
+    return 0.0 if mx == 0 else (mx - mn) / mx
+
+
+def _contrast_ratio(hex_a: str, hex_b: str) -> float:
+    la = _relative_luminance(hex_a)
+    lb = _relative_luminance(hex_b)
+    bright, dark = (la, lb) if la >= lb else (lb, la)
+    return (bright + 0.05) / (dark + 0.05)
+
+
+def _extract_colors_from_text(text: str) -> list[str]:
+    colors: list[str] = []
+    for m in _TOKEN_HEX_RE.finditer(text):
+        norm = _normalize_hex(m.group(1))
+        if norm is not None:
+            colors.append(norm)
+    for m in _TOKEN_RGB_RE.finditer(text):
+        alpha_raw = m.group(4)
+        if alpha_raw is not None:
+            alpha = float(alpha_raw[:-1]) / 100.0 if alpha_raw.endswith("%") else float(alpha_raw)
+            if alpha <= 0.2:
+                continue
+        r, g, b = (min(255, int(m.group(i))) for i in (1, 2, 3))
+        colors.append(f"#{r:02x}{g:02x}{b:02x}")
+    return colors
+
+
+def _resolve_var_expr(value: str, raw_vars: dict[str, str], depth: int = 0) -> str:
+    if depth >= 4 or "var(" not in value:
+        return value.strip()
+
+    def _sub(match: re.Match[str]) -> str:
+        ref = match.group(1).lower()
+        fallback = (match.group(2) or "").strip()
+        target = raw_vars.get(ref)
+        if target:
+            return _resolve_var_expr(target, raw_vars, depth + 1)
+        return fallback if fallback else match.group(0)
+
+    return _TOKEN_VAR_REF_RE.sub(_sub, value).strip()
+
+
+def _collect_css_vars(css_text: str) -> dict[str, str]:
+    raw_vars: dict[str, str] = {}
+    for match in _TOKEN_CUSTOM_PROP_RE.finditer(css_text):
+        prop = match.group(1).strip().lower()
+        val = re.sub(r"\s+", " ", match.group(2).strip())
+        if not val or prop.startswith("--tw-"):
+            continue
+        if prop not in raw_vars or ("var(" in raw_vars[prop] and "var(" not in val):
+            raw_vars[prop] = val
+    return {
+        prop: _resolve_var_expr(val, raw_vars)
+        for prop, val in raw_vars.items()
+    }
+
+
+def _extract_decl_value(block: str, prop_names: tuple[str, ...]) -> str | None:
+    for prop in prop_names:
+        pattern = re.compile(rf"(?:^|;)\s*{re.escape(prop)}\s*:\s*([^;]+)", re.IGNORECASE)
+        m = pattern.search(block)
+        if m:
+            return re.sub(r"\s+", " ", m.group(1).strip())
+    return None
+
+
+def _analyze_css_surfaces(css_chunks: list[str], inline_styles: list[str]) -> dict[str, Any]:
+    cleaned_chunks = [_TOKEN_CSS_COMMENT_RE.sub(" ", chunk) for chunk in css_chunks]
+    cleaned_inline = [_TOKEN_CSS_COMMENT_RE.sub(" ", st) for st in inline_styles]
+    all_css = "\n".join(cleaned_chunks + cleaned_inline)
+    raw_vars = _collect_css_vars(all_css)
+
+    contextual: dict[str, str] = {}
+    unwrapped = _TOKEN_MEDIA_WRAP_RE.sub("", "\n".join(cleaned_chunks))
+    for sel_raw, body in _TOKEN_RULE_BLOCK_RE.findall(unwrapped):
+        sel = sel_raw.strip().lower()
+        if not sel or sel.startswith("@"):
+            continue
+        if re.search(r"(?:^|,)\s*(?:html|body)\b", sel):
+            if "bg" not in contextual:
+                bg_decl = _extract_decl_value(body, ("background-color", "background"))
+                if bg_decl and "gradient(" not in bg_decl.lower():
+                    cols = _extract_colors_from_text(bg_decl)
+                    if cols:
+                        contextual["bg"] = cols[0]
+            if "fg" not in contextual:
+                fg_decl = _extract_decl_value(body, ("color",))
+                if fg_decl:
+                    cols = _extract_colors_from_text(fg_decl)
+                    if cols:
+                        contextual["fg"] = cols[0]
+            if "font_body" not in contextual:
+                ff = _extract_decl_value(body, ("font-family",))
+                if ff and ff.lower() not in ("inherit", "initial", "unset") and "var(" not in ff:
+                    contextual["font_body"] = ff
+
+        if "surface" not in contextual and re.search(
+            r"(?:\.card\b|\.surface\b|\.panel\b|\barticle\b)", sel
+        ):
+            surf_decl = _extract_decl_value(body, ("background-color", "background"))
+            if surf_decl and "gradient(" not in surf_decl.lower():
+                cols = _extract_colors_from_text(surf_decl)
+                if cols:
+                    contextual["surface"] = cols[0]
+
+        if "font_display" not in contextual and re.search(
+            r"(?:^|,|\s)(?:h1|h2|h3|\.hero-title\b|\.display\b|\.title\b)", sel
+        ):
+            ff = _extract_decl_value(body, ("font-family",))
+            if ff and ff.lower() not in ("inherit", "initial", "unset") and "var(" not in ff:
+                contextual["font_display"] = ff
+
+        if "accent" not in contextual and re.search(
+            r"(?:^|,|\s)(?:a|button|\.btn\b|\.cta\b|\.cta-btn\b|\.accent\b|\.primary\b)", sel
+        ):
+            for prop in ("background-color", "background", "color", "border-color"):
+                decl = _extract_decl_value(body, (prop,))
+                if decl:
+                    cols = [c for c in _extract_colors_from_text(decl) if _color_saturation(c) >= 0.2]
+                    if cols:
+                        contextual["accent"] = cols[0]
+                        break
+
+        if "muted" not in contextual and re.search(
+            r"(?:\.muted\b|\.lead\b|\.subtitle\b|\bsmall\b|\bfooter\b)", sel
+        ):
+            m_decl = _extract_decl_value(body, ("color",))
+            if m_decl:
+                cols = _extract_colors_from_text(m_decl)
+                if cols:
+                    contextual["muted"] = cols[0]
+
+    color_counts: Counter[str] = Counter(_extract_colors_from_text(all_css))
+    font_counts: Counter[str] = Counter()
+    for match in _TOKEN_FONT_FAMILY_RE.finditer(all_css):
+        ff = re.sub(r"\s+", " ", match.group(1).strip())
+        if ff and ff.lower() not in ("inherit", "initial", "unset") and "var(" not in ff:
+            font_counts[ff] += 1
+
+    radius_counts: Counter[str] = Counter()
+    for match in _TOKEN_RADIUS_RE.finditer(all_css):
+        rad = re.sub(r"\s+", " ", match.group(1).strip())
+        if rad and rad.lower() not in ("inherit", "initial", "unset") and "var(" not in rad:
+            radius_counts[rad] += 1
+
+    return {
+        "raw_vars": raw_vars,
+        "contextual": contextual,
+        "color_counts": color_counts,
+        "font_counts": font_counts,
+        "radius_counts": radius_counts,
+    }
+
+
+def _synthesize_design_tokens(analysis: dict[str, Any]) -> tuple[dict[str, str], str]:
+    raw_vars: dict[str, str] = analysis["raw_vars"]
+    contextual: dict[str, str] = analysis["contextual"]
+    color_counts: Counter[str] = analysis["color_counts"]
+    font_counts: Counter[str] = analysis["font_counts"]
+    radius_counts: Counter[str] = analysis["radius_counts"]
+
+    tokens: dict[str, str] = {}
+    for canonical, aliases in _CANONICAL_VAR_ALIASES.items():
+        for alias in aliases:
+            val = raw_vars.get(alias)
+            if val and not val.startswith("var("):
+                tokens[canonical] = val
+                break
+
+    for var_name, var_val in raw_vars.items():
+        if var_name.startswith(_SEMANTIC_TOKEN_PREFIXES) and var_name not in tokens:
+            if not var_val.startswith("var("):
+                tokens[var_name] = var_val
+
+    ranked_colors = [color for color, _ in color_counts.most_common()]
+    neutral_colors = [c for c in ranked_colors if _color_saturation(c) < 0.25]
+    chromatic_colors = [c for c in ranked_colors if _color_saturation(c) >= 0.25]
+
+    if "--bg" not in tokens:
+        if "bg" in contextual:
+            tokens["--bg"] = contextual["bg"]
+        elif neutral_colors:
+            tokens["--bg"] = neutral_colors[0]
+        elif ranked_colors:
+            tokens["--bg"] = ranked_colors[0]
+        else:
+            tokens["--bg"] = "#f7f6f2"
+
+    bg_norm = _normalize_hex(tokens["--bg"])
+    is_dark = _relative_luminance(bg_norm) < 0.45 if bg_norm else False
+    bg_ref = bg_norm or ("#0b0d12" if is_dark else "#f7f6f2")
+
+    if "--fg" not in tokens:
+        if "fg" in contextual:
+            tokens["--fg"] = contextual["fg"]
+        else:
+            candidates = [c for c in neutral_colors if c != bg_ref] or [c for c in ranked_colors if c != bg_ref]
+            if candidates:
+                tokens["--fg"] = max(candidates, key=lambda c: _contrast_ratio(bg_ref, c))
+            else:
+                tokens["--fg"] = "#f1f5f9" if is_dark else "#111214"
+
+    fg_ref = _normalize_hex(tokens["--fg"]) or ("#f1f5f9" if is_dark else "#111214")
+
+    if "--surface" not in tokens:
+        if "surface" in contextual:
+            tokens["--surface"] = contextual["surface"]
+        else:
+            surf_pool = [c for c in neutral_colors if c not in (bg_ref, fg_ref)]
+            if surf_pool:
+                bg_lum = _relative_luminance(bg_ref)
+                tokens["--surface"] = min(surf_pool, key=lambda c: abs(_relative_luminance(c) - bg_lum))
+            else:
+                tokens["--surface"] = "#141821" if is_dark else "#ffffff"
+
+    surf_ref = _normalize_hex(tokens["--surface"]) or tokens["--surface"]
+
+    if "--muted" not in tokens:
+        if "muted" in contextual:
+            tokens["--muted"] = contextual["muted"]
+        else:
+            muted_pool = [c for c in neutral_colors if c not in (bg_ref, fg_ref, surf_ref)]
+            if muted_pool:
+                tokens["--muted"] = muted_pool[0]
+            else:
+                tokens["--muted"] = "#94a3b8" if is_dark else "#52555c"
+
+    if "--accent" not in tokens:
+        if "accent" in contextual:
+            tokens["--accent"] = contextual["accent"]
+        else:
+            accent_pool = [
+                c for c in chromatic_colors if c not in (bg_ref, fg_ref, surf_ref, tokens["--muted"])
+            ]
+            if accent_pool:
+                tokens["--accent"] = accent_pool[0]
+            else:
+                tokens["--accent"] = "#38bdf8" if is_dark else "#c8321b"
+
+    ranked_fonts = [font for font, _ in font_counts.most_common()]
+    mono_keywords = ("mono", "courier", "consolas", "menlo", "jetbrains", "fira code")
+    non_mono_fonts = [f for f in ranked_fonts if not any(kw in f.lower() for kw in mono_keywords)]
+    mono_fonts = [f for f in ranked_fonts if any(kw in f.lower() for kw in mono_keywords)]
+
+    if "--font-body" not in tokens:
+        if "font_body" in contextual:
+            tokens["--font-body"] = contextual["font_body"]
+        elif non_mono_fonts:
+            tokens["--font-body"] = non_mono_fonts[0]
+        else:
+            tokens["--font-body"] = '"Inter", "Helvetica Neue", system-ui, sans-serif'
+
+    if "--font-display" not in tokens:
+        if "font_display" in contextual:
+            tokens["--font-display"] = contextual["font_display"]
+        elif len(non_mono_fonts) > 1 and non_mono_fonts[1] != tokens["--font-body"]:
+            tokens["--font-display"] = non_mono_fonts[1]
+        elif non_mono_fonts:
+            tokens["--font-display"] = non_mono_fonts[0]
+        else:
+            tokens["--font-display"] = tokens["--font-body"]
+
+    if "--font-mono" not in tokens and mono_fonts:
+        tokens["--font-mono"] = mono_fonts[0]
+
+    if "--radius" not in tokens:
+        if radius_counts:
+            tokens["--radius"] = radius_counts.most_common(1)[0][0]
+        else:
+            tokens["--radius"] = "6px"
+
+    if "--ease-motion" not in tokens:
+        tokens["--ease-motion"] = "cubic-bezier(0.22, 1, 0.36, 1)"
+
+    if not any("clamp(" in str(val) for val in tokens.values()):
+        for key, val in _DEFAULT_FLUID_SCALE.items():
+            tokens.setdefault(key, val)
+
+    theme = "dark" if is_dark else "light"
+    return tokens, theme
+
+
+def _resolve_bounded_path(
+    target: Path | str,
+    root: Path | str | None,
+) -> tuple[Path, Path]:
+    raw_path = Path(target)
+    if root is not None:
+        return resolve_within_root(raw_path, root)
+    if raw_path.is_absolute():
+        resolved = raw_path.resolve()
+        return resolved, (resolved if resolved.is_dir() else resolved.parent)
+    cwd = Path.cwd().resolve()
+    repo = repo_root().resolve()
+    base = cwd if cwd != repo else repo
+    return resolve_within_root(raw_path, base)
+
+
+def _load_source_stylesheets(
+    source: str | Path,
+    root: Path | str | None = None,
+) -> tuple[list[str], list[str], str]:
+    if not isinstance(source, (str, Path)):
+        raise ValueError("source must be a URL, file path, or directory.")
+    raw_source = str(source).strip()
+    if not raw_source:
+        raise ValueError("source must be non-empty.")
+
+    lower = raw_source.lower()
+    if isinstance(source, str) and lower.startswith(("http://", "https://")):
+        validated_url = validate_url(raw_source, mode="gated-network")
+        req = urllib.request.Request(
+            validated_url,
+            headers={"User-Agent": "BrickAITools-WebStudio/2.0"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            final_url = resp.geturl() if hasattr(resp, "geturl") else None
+            if isinstance(final_url, str) and "://" in final_url:
+                validate_url(final_url, mode="gated-network")
+            raw_bytes = resp.read()
+            headers = getattr(resp, "headers", None)
+            content_type = (
+                str(headers.get("Content-Type") or "").lower()
+                if headers is not None and hasattr(headers, "get")
+                else ""
+            )
+        decoded = raw_bytes[:2_000_000].decode("utf-8", errors="replace")
+        if "text/css" in content_type or urlsplit(validated_url).path.lower().endswith(".css"):
+            return [decoded], [], validated_url
+        parser = _TokenHTMLParser()
+        parser.feed(decoded)
+        return list(parser.style_blocks), list(parser.inline_styles), validated_url
+
+    if isinstance(source, str) and re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", raw_source):
+        validate_url(raw_source, mode="gated-network")
+
+    resolved, workspace_root = _resolve_bounded_path(Path(raw_source), root)
+    if not resolved.exists():
+        raise FileNotFoundError(f"Design token source not found: {resolved}")
+
+    if resolved.is_file() and resolved.suffix.lower() == ".css":
+        return [resolved.read_text(encoding="utf-8")], [], str(resolved)
+
+    site_root = resolved if resolved.is_dir() else resolved.parent
+    css_chunks: list[str] = []
+    inline_styles: list[str] = []
+
+    if resolved.is_dir():
+        index_html = resolved / "index.html"
+        html_files = (
+            [index_html]
+            if index_html.is_file()
+            else sorted(p for p in resolved.glob("*.html") if p.is_file())
+        )
+        if not html_files:
+            css_files = sorted(p for p in resolved.glob("*.css") if p.is_file())
+            if not css_files:
+                raise FileNotFoundError(f"No .html or .css files found in directory: {resolved}")
+            return [p.read_text(encoding="utf-8") for p in css_files], [], str(resolved)
+    else:
+        html_files = [resolved]
+
+    seen_css: set[Path] = set()
+    for html_file in html_files:
+        parser = _TokenHTMLParser()
+        parser.feed(html_file.read_text(encoding="utf-8"))
+        css_chunks.extend(parser.style_blocks)
+        inline_styles.extend(parser.inline_styles)
+        for href in parser.stylesheet_hrefs:
+            href_lower = href.lower()
+            if href_lower.startswith(("http://", "https://", "data:", "blob:", "//")):
+                continue
+            clean_href = href.split("?", 1)[0].split("#", 1)[0].strip()
+            if not clean_href:
+                continue
+            candidate = (
+                (site_root / clean_href.lstrip("/"))
+                if clean_href.startswith("/")
+                else (html_file.parent / clean_href)
+            )
+            css_path, _ = resolve_within_root(candidate, workspace_root)
+            if css_path.is_file() and css_path not in seen_css:
+                seen_css.add(css_path)
+                css_chunks.append(css_path.read_text(encoding="utf-8"))
+
+    if resolved.is_dir() and not seen_css:
+        for css_file in sorted(p for p in resolved.glob("*.css") if p.is_file()):
+            resolved_css, _ = resolve_within_root(css_file, workspace_root)
+            if resolved_css not in seen_css:
+                seen_css.add(resolved_css)
+                css_chunks.append(resolved_css.read_text(encoding="utf-8"))
+
+    return css_chunks, inline_styles, str(resolved)
+
+
+def extract_design_tokens(
+    source: str | Path,
+    name: str = "custom-extracted",
+    out_dir: str | Path | None = None,
+    root: Path | str | None = None,
+) -> dict[str, Any]:
+    """Extract a design preset token map from a URL (SSRF-guarded) or local HTML/CSS directory."""
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("Preset name must be a non-empty string.")
+    clean_name = name.strip()
+    if "/" in clean_name or "\\" in clean_name or "\x00" in clean_name or clean_name in (".", ".."):
+        raise ValueError(f"Invalid preset name {name!r}; path separators are not allowed.")
+
+    css_chunks, inline_styles, source_label = _load_source_stylesheets(source, root=root)
+    analysis = _analyze_css_surfaces(css_chunks, inline_styles)
+    tokens, theme = _synthesize_design_tokens(analysis)
+
+    preset_id = re.sub(r"[^a-z0-9]+", "-", clean_name.lower()).strip("-") or "custom-extracted"
+    result: dict[str, Any] = {
+        "ok": True,
+        "id": preset_id,
+        "name": clean_name,
+        "theme": theme,
+        "source": source_label,
+        "tokens": tokens,
+        "scene_3d": {
+            "bg_hex": tokens["--surface"],
+            "accent_hex": tokens["--accent"],
+            "wireframe_hex": tokens["--muted"],
+        },
+    }
+
+    if out_dir is not None:
+        target_dir, _ = _resolve_bounded_path(out_dir, root)
+        out_file, _ = resolve_within_root(f"{clean_name}.json", target_dir)
+        if root is not None:
+            out_file, _ = resolve_within_root(out_file, root)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        out_file.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        result["out_path"] = str(out_file)
+
+    return result

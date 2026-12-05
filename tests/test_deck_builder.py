@@ -6,11 +6,14 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+from unittest.mock import patch
 
 import pytest
 
+from brickai.cli import main as cli_main
 from brickai.studios.deck_builder import (
     build_deck,
+    export_deck,
     init_deck,
     validate_deck_manifest,
     verify_deck,
@@ -232,3 +235,93 @@ def test_verify_deck_overflow_and_max_iterations(tmp_path: Path) -> None:
     html_verify = verify_deck(overflow_html, max_iterations=1, root=tmp_path)
     assert html_verify["ok"] is False
     assert any(d["code"] == "DOM_OVERFLOW" for d in html_verify["defects"])
+
+
+def test_export_deck_pptx_pdf_html_and_missing_binaries(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    manifest_dir = tmp_path / "deck-proj"
+    manifest_dir.mkdir()
+    manifest_path = manifest_dir / "deck.manifest.json"
+    manifest_path.write_text(CLEAN_FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Unsupported export format"):
+        export_deck(manifest_path, fmt="docx", root=tmp_path)
+
+    # 1. Missing `node` returns structured MISSING_BINARY with exact remediation & script_path
+    with patch("brickai.studios.deck_builder.shutil.which", return_value=None):
+        no_node = export_deck(manifest_path, fmt="pptx", out_dir="dist-marp", root=tmp_path)
+    assert no_node["ok"] is False
+    assert no_node["code"] == "MISSING_BINARY"
+    assert (
+        no_node["remediation"]
+        == "Install Node.js and pptxgenjs (`npm install pptxgenjs`) then run `node export_pptx.mjs`"
+    )
+    assert no_node["script_path"] == str(tmp_path / "dist-marp" / "export_pptx.mjs")
+    assert (tmp_path / "dist-marp" / "export_pptx.mjs").is_file()
+
+    # 2. `node` present but `pptxgenjs` package missing -> MISSING_BINARY
+    with (
+        patch("brickai.studios.deck_builder.shutil.which", return_value="/usr/bin/node"),
+        patch("brickai.studios.deck_builder.subprocess.run") as mock_run,
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["node", "export_pptx.mjs"],
+            returncode=1,
+            stdout="",
+            stderr="Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'pptxgenjs'",
+        )
+        no_pkg = export_deck(tmp_path / "dist-marp", fmt="pptx", root=tmp_path)
+    assert no_pkg["ok"] is False
+    assert no_pkg["code"] == "MISSING_BINARY"
+    assert no_pkg["missing_binary"] == "pptxgenjs"
+    assert no_pkg["script_path"] == str(tmp_path / "dist-marp" / "export_pptx.mjs")
+
+    # 3. Mocked `node export_pptx.mjs` success
+    with (
+        patch("brickai.studios.deck_builder.shutil.which", return_value="/usr/bin/node"),
+        patch("brickai.studios.deck_builder.subprocess.run") as mock_run,
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["node", "export_pptx.mjs"],
+            returncode=0,
+            stdout="PPTX written\n",
+            stderr="",
+        )
+        ok_pptx = export_deck(tmp_path / "dist-marp", fmt="pptx", root=tmp_path)
+    assert ok_pptx["ok"] is True
+    assert ok_pptx["format"] == "pptx"
+    assert ok_pptx["returncode"] == 0
+    assert ok_pptx["output_path"].endswith(".pptx")
+    assert ok_pptx["script_path"] == str(tmp_path / "dist-marp" / "export_pptx.mjs")
+
+    # 4. HTML export for Marp returns built deck.html directly
+    ok_html = export_deck(tmp_path / "dist-marp", fmt="html", root=tmp_path)
+    assert ok_html["ok"] is True
+    assert ok_html["format"] == "html"
+    assert ok_html["output_path"] == str(tmp_path / "dist-marp" / "deck.html")
+
+    # 5. PDF export checks binary and runs subprocess when available
+    with patch("brickai.studios.deck_builder.shutil.which", return_value=None):
+        no_pdf_bin = export_deck(tmp_path / "dist-marp", fmt="pdf", root=tmp_path)
+    assert no_pdf_bin["ok"] is False
+    assert no_pdf_bin["code"] == "MISSING_BINARY"
+
+    with (
+        patch("brickai.studios.deck_builder.shutil.which", return_value="/usr/bin/marp"),
+        patch("brickai.studios.deck_builder.subprocess.run") as mock_run,
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["marp", "slides.md", "--pdf"],
+            returncode=0,
+            stdout="PDF written\n",
+            stderr="",
+        )
+        rc_cli = cli_main(
+            ["deck", "export", "dist-marp", "--format", "pdf", "--root", str(tmp_path), "--json"]
+        )
+    assert rc_cli == 0
+    cli_pdf = json.loads(capsys.readouterr().out)
+    assert cli_pdf["ok"] is True
+    assert cli_pdf["format"] == "pdf"
+    assert cli_pdf["output_path"].endswith(".pdf")

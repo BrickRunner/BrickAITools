@@ -7,6 +7,8 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 from typing import Any
 
 try:
@@ -1604,3 +1606,422 @@ def verify_deck(
         "errors": errors,
         "warnings": warnings,
     }
+
+
+ALLOWED_EXPORT_FORMATS: tuple[str, ...] = ("pptx", "pdf", "html")
+_PPTX_REMEDIATION = (
+    "Install Node.js and pptxgenjs (`npm install pptxgenjs`) then run `node export_pptx.mjs`"
+)
+
+
+def _infer_deck_engine(work_dir: Path, manifest_data: dict[str, Any] | None) -> str:
+    if isinstance(manifest_data, dict):
+        eng = manifest_data.get("engine")
+        if isinstance(eng, str) and eng in ALLOWED_ENGINES:
+            return eng
+    pkg_file = work_dir / "package.json"
+    if pkg_file.is_file() and "slidev" in pkg_file.read_text(encoding="utf-8", errors="ignore"):
+        return "slidev"
+    slides_md = work_dir / "slides.md"
+    if slides_md.is_file():
+        md_text = slides_md.read_text(encoding="utf-8", errors="ignore")
+        if "marp: true" in md_text:
+            return "marp"
+        return "slidev"
+    if (work_dir / "index.html").is_file():
+        return "reveal"
+    return "marp"
+
+
+def _resolve_deck_slug(work_dir: Path, manifest_data: dict[str, Any] | None) -> str:
+    if isinstance(manifest_data, dict):
+        title = manifest_data.get("title")
+        if isinstance(title, str) and title.strip():
+            return _slugify(title)
+    script_path = work_dir / "export_pptx.mjs"
+    if script_path.is_file():
+        match = re.search(
+            r'export\s+const\s+OUTPUT_PPTX\s*=\s*"([^"]+)\.pptx"',
+            script_path.read_text(encoding="utf-8", errors="ignore"),
+        )
+        if match:
+            return match.group(1)
+    return "deck"
+
+
+def _is_missing_node_package_stderr(stderr: str, package_hint: str) -> bool:
+    lower = (stderr or "").lower()
+    if package_hint.lower() not in lower and "could not determine executable" not in lower:
+        return False
+    return any(
+        marker in lower
+        for marker in (
+            "err_module_not_found",
+            "cannot find package",
+            "cannot find module",
+            "could not determine executable",
+            "command not found",
+        )
+    )
+
+
+def _export_pptx(work_dir: Path, engine: str, slug: str) -> dict[str, Any]:
+    script_path = work_dir / "export_pptx.mjs"
+    pptx_name = f"{slug}.pptx"
+    expected_output = work_dir / pptx_name
+
+    if not script_path.is_file():
+        marp_bin = shutil.which("marp")
+        if marp_bin is not None and (work_dir / "slides.md").is_file():
+            cmd = ["marp", "slides.md", "--pptx", "-o", pptx_name]
+            proc = subprocess.run(cmd, cwd=str(work_dir), check=False, capture_output=True, text=True)
+            rc = proc.returncode
+            return {
+                "ok": rc == 0,
+                "format": "pptx",
+                "engine": engine,
+                "output_path": str(expected_output) if rc == 0 else None,
+                "planned_command": cmd,
+                "returncode": rc,
+                "stdout": proc.stdout,
+                "stderr": proc.stderr,
+            }
+        return {
+            "ok": False,
+            "code": "MISSING_ARTIFACTS",
+            "format": "pptx",
+            "script_path": str(script_path),
+            "message": f"Missing export script: {script_path}",
+            "remediation": "Run `brickai deck build` to generate export_pptx.mjs.",
+        }
+
+    planned_command = ["node", str(script_path)]
+    if shutil.which("node") is None:
+        return {
+            "ok": False,
+            "code": "MISSING_BINARY",
+            "format": "pptx",
+            "engine": engine,
+            "missing_binary": "node",
+            "remediation": _PPTX_REMEDIATION,
+            "script_path": str(script_path),
+            "planned_command": planned_command,
+        }
+
+    proc = subprocess.run(
+        planned_command,
+        cwd=str(work_dir),
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    rc = proc.returncode
+    if rc != 0 and _is_missing_node_package_stderr(proc.stderr, "pptxgenjs"):
+        return {
+            "ok": False,
+            "code": "MISSING_BINARY",
+            "format": "pptx",
+            "engine": engine,
+            "missing_binary": "pptxgenjs",
+            "remediation": _PPTX_REMEDIATION,
+            "script_path": str(script_path),
+            "planned_command": planned_command,
+            "returncode": rc,
+            "stdout": proc.stdout,
+            "stderr": proc.stderr,
+        }
+
+    res: dict[str, Any] = {
+        "ok": rc == 0,
+        "format": "pptx",
+        "engine": engine,
+        "output_path": str(expected_output) if rc == 0 else None,
+        "script_path": str(script_path),
+        "planned_command": planned_command,
+        "returncode": rc,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+    }
+    if rc != 0:
+        res["code"] = "EXPORT_FAILED"
+        res["remediation"] = _PPTX_REMEDIATION
+    return res
+
+
+def _export_html(work_dir: Path, engine: str) -> dict[str, Any]:
+    for candidate in ("index.html", "deck.html"):
+        html_file = work_dir / candidate
+        if html_file.is_file():
+            return {
+                "ok": True,
+                "format": "html",
+                "engine": engine,
+                "output_path": str(html_file),
+                "returncode": 0,
+                "stdout": "",
+                "stderr": "",
+            }
+
+    if engine == "slidev" and (work_dir / "slides.md").is_file():
+        slidev_bin = shutil.which("slidev")
+        npx_bin = shutil.which("npx")
+        planned_command = (
+            ["slidev", "build", "slides.md", "--out", "dist"]
+            if slidev_bin is not None
+            else ["npx", "--no-install", "slidev", "build", "slides.md", "--out", "dist"]
+        )
+        if slidev_bin is None and npx_bin is None:
+            return {
+                "ok": False,
+                "code": "MISSING_BINARY",
+                "format": "html",
+                "engine": engine,
+                "missing_binary": "npx",
+                "remediation": "Install Node.js (`npx`) and `@slidev/cli`, then run `npx slidev build slides.md --out dist`.",
+                "planned_command": planned_command,
+            }
+        proc = subprocess.run(
+            planned_command,
+            cwd=str(work_dir),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        rc = proc.returncode
+        if rc != 0 and _is_missing_node_package_stderr(proc.stderr, "slidev"):
+            return {
+                "ok": False,
+                "code": "MISSING_BINARY",
+                "format": "html",
+                "engine": engine,
+                "missing_binary": "slidev",
+                "remediation": "Install `@slidev/cli` (`npm install @slidev/cli`) then run `npx slidev build slides.md --out dist`.",
+                "planned_command": planned_command,
+                "returncode": rc,
+                "stdout": proc.stdout,
+                "stderr": proc.stderr,
+            }
+        return {
+            "ok": rc == 0,
+            "format": "html",
+            "engine": engine,
+            "output_path": str(work_dir / "dist" / "index.html") if rc == 0 else None,
+            "planned_command": planned_command,
+            "returncode": rc,
+            "stdout": proc.stdout,
+            "stderr": proc.stderr,
+        }
+
+    return {
+        "ok": False,
+        "code": "MISSING_ARTIFACTS",
+        "format": "html",
+        "engine": engine,
+        "message": f"No HTML deck artifact found in {work_dir}.",
+        "remediation": "Run `brickai deck build` first.",
+    }
+
+
+def _export_pdf(work_dir: Path, engine: str, slug: str) -> dict[str, Any]:
+    pdf_name = f"{slug}.pdf"
+    expected_pdf = work_dir / pdf_name
+
+    if engine == "slidev" and (work_dir / "slides.md").is_file():
+        slidev_bin = shutil.which("slidev")
+        npx_bin = shutil.which("npx")
+        planned_command = (
+            ["slidev", "export", "slides.md", "--format", "pdf", "--output", pdf_name]
+            if slidev_bin is not None
+            else ["npx", "--no-install", "slidev", "export", "slides.md", "--format", "pdf", "--output", pdf_name]
+        )
+        if slidev_bin is None and npx_bin is None:
+            return {
+                "ok": False,
+                "code": "MISSING_BINARY",
+                "format": "pdf",
+                "engine": engine,
+                "missing_binary": "slidev",
+                "remediation": f"Install `@slidev/cli` (`npm install @slidev/cli`) then run `npx slidev export slides.md --format pdf --output {pdf_name}`.",
+                "planned_command": planned_command,
+            }
+        pkg_hint = "slidev"
+    elif (work_dir / "slides.md").is_file():
+        marp_bin = shutil.which("marp")
+        npx_bin = shutil.which("npx")
+        planned_command = (
+            ["marp", "slides.md", "--pdf", "-o", pdf_name]
+            if marp_bin is not None
+            else ["npx", "--no-install", "@marp-team/marp-cli", "slides.md", "--pdf", "-o", pdf_name]
+        )
+        if marp_bin is None and npx_bin is None:
+            return {
+                "ok": False,
+                "code": "MISSING_BINARY",
+                "format": "pdf",
+                "engine": engine,
+                "missing_binary": "marp",
+                "remediation": f"Install `@marp-team/marp-cli` (`npm install -g @marp-team/marp-cli`) then run `marp slides.md --pdf -o {pdf_name}`.",
+                "planned_command": planned_command,
+            }
+        pkg_hint = "marp"
+    elif (work_dir / "index.html").is_file() or (work_dir / "deck.html").is_file():
+        html_src = (
+            work_dir / "index.html"
+            if (work_dir / "index.html").is_file()
+            else (work_dir / "deck.html")
+        )
+        decktape_bin = shutil.which("decktape")
+        chrome_bin = (
+            shutil.which("chromium")
+            or shutil.which("google-chrome")
+            or shutil.which("chromium-browser")
+        )
+        if decktape_bin is not None:
+            planned_command = ["decktape", "reveal", str(html_src), str(expected_pdf)]
+        elif chrome_bin is not None:
+            planned_command = [
+                chrome_bin,
+                "--headless",
+                "--disable-gpu",
+                f"--print-to-pdf={expected_pdf}",
+                html_src.resolve().as_uri(),
+            ]
+        else:
+            planned_command = [
+                "chromium",
+                "--headless",
+                "--disable-gpu",
+                f"--print-to-pdf={expected_pdf}",
+                html_src.resolve().as_uri(),
+            ]
+            return {
+                "ok": False,
+                "code": "MISSING_BINARY",
+                "format": "pdf",
+                "engine": engine,
+                "missing_binary": "chromium",
+                "remediation": "Install Chromium or DeckTape (`npm install -g decktape`) to export HTML decks to PDF.",
+                "planned_command": planned_command,
+            }
+        pkg_hint = ""
+    else:
+        return {
+            "ok": False,
+            "code": "MISSING_ARTIFACTS",
+            "format": "pdf",
+            "engine": engine,
+            "message": f"No exportable deck artifacts found in {work_dir}.",
+            "remediation": "Run `brickai deck build` first.",
+        }
+
+    proc = subprocess.run(
+        planned_command,
+        cwd=str(work_dir),
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    rc = proc.returncode
+    if rc != 0 and pkg_hint and _is_missing_node_package_stderr(proc.stderr, pkg_hint):
+        return {
+            "ok": False,
+            "code": "MISSING_BINARY",
+            "format": "pdf",
+            "engine": engine,
+            "missing_binary": pkg_hint,
+            "remediation": f"Install `{pkg_hint}` and run `{' '.join(planned_command)}`.",
+            "planned_command": planned_command,
+            "returncode": rc,
+            "stdout": proc.stdout,
+            "stderr": proc.stderr,
+        }
+    res: dict[str, Any] = {
+        "ok": rc == 0,
+        "format": "pdf",
+        "engine": engine,
+        "output_path": str(expected_pdf) if rc == 0 else None,
+        "planned_command": planned_command,
+        "returncode": rc,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+    }
+    if rc != 0:
+        res["code"] = "EXPORT_FAILED"
+        res["remediation"] = f"PDF export exited with code {rc}. Check stderr."
+    return res
+
+
+def export_deck(
+    target_dir_or_manifest: str | Path,
+    fmt: str = "pptx",
+    out_dir: str | Path | None = None,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Build (if given a manifest) and export a deck to pptx, pdf, or html."""
+    fmt_norm = str(fmt).strip().lower()
+    if fmt_norm not in ALLOWED_EXPORT_FORMATS:
+        raise ValueError(
+            f"Unsupported export format {fmt!r}. Choose from {ALLOWED_EXPORT_FORMATS}."
+        )
+
+    resolved = _resolve_path(target_dir_or_manifest, root)
+    if not resolved.exists():
+        raise FileNotFoundError(f"Deck export target not found: {resolved}")
+
+    manifest_data: dict[str, Any] | None = None
+    if resolved.is_file() and resolved.suffix.lower() == ".json":
+        build_dir = _resolve_path(out_dir, root) if out_dir is not None else (resolved.parent / "dist")
+        build_res = build_deck(resolved, out_dir=build_dir, root=root)
+        if not build_res.get("ok"):
+            return {
+                **build_res,
+                "code": build_res.get("code", "INVALID_MANIFEST"),
+                "format": fmt_norm,
+            }
+        work_dir = build_dir
+        manifest_data = json.loads(resolved.read_text(encoding="utf-8"))
+        engine = str(build_res["engine"])
+    elif resolved.is_dir():
+        has_built = any(
+            (resolved / name).is_file()
+            for name in ("export_pptx.mjs", "slides.md", "index.html", "deck.html", "package.json")
+        )
+        manifest_file = resolved / "deck.manifest.json"
+        if not has_built and manifest_file.is_file():
+            build_dir = _resolve_path(out_dir, root) if out_dir is not None else (resolved / "dist")
+            build_res = build_deck(manifest_file, out_dir=build_dir, root=root)
+            if not build_res.get("ok"):
+                return {
+                    **build_res,
+                    "code": build_res.get("code", "INVALID_MANIFEST"),
+                    "format": fmt_norm,
+                }
+            work_dir = build_dir
+            manifest_data = json.loads(manifest_file.read_text(encoding="utf-8"))
+            engine = str(build_res["engine"])
+        elif has_built:
+            work_dir = resolved
+            if manifest_file.is_file():
+                manifest_data = json.loads(manifest_file.read_text(encoding="utf-8"))
+            engine = _infer_deck_engine(work_dir, manifest_data)
+        else:
+            return {
+                "ok": False,
+                "code": "MISSING_ARTIFACTS",
+                "format": fmt_norm,
+                "message": f"No built deck artifacts or deck.manifest.json found in {resolved}.",
+                "remediation": "Run `brickai deck build` first or pass a valid deck.manifest.json file.",
+            }
+    else:
+        work_dir = resolved.parent
+        manifest_file = work_dir / "deck.manifest.json"
+        if manifest_file.is_file():
+            manifest_data = json.loads(manifest_file.read_text(encoding="utf-8"))
+        engine = _infer_deck_engine(work_dir, manifest_data)
+
+    slug = _resolve_deck_slug(work_dir, manifest_data)
+    if fmt_norm == "pptx":
+        return _export_pptx(work_dir, engine, slug)
+    if fmt_norm == "html":
+        return _export_html(work_dir, engine)
+    return _export_pdf(work_dir, engine, slug)

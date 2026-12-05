@@ -35,7 +35,9 @@ def test_cli_help_and_version(capsys: pytest.CaptureFixture[str]) -> None:
         "audit",
         "web-build",
         "web-verify",
+        "web-extract",
         "deck",
+        "video",
         "workflow",
         "checkpoint",
         "eval-gc",
@@ -381,3 +383,131 @@ def test_cli_subprocess_invocation() -> None:
     )
     payload = json.loads(proc.stdout)
     assert payload["ok"] is True
+
+
+def test_cli_web_extract_video_render_and_deck_export(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 1. `web-extract` delegates to brickai.studios.web_builder.extract_design_tokens
+    fake_wb = types.ModuleType("brickai.studios.web_builder")
+    captured: dict[str, object] = {}
+
+    def _fake_extract_design_tokens(
+        source: str | None = None,
+        name: str | None = None,
+        out_dir: str | None = None,
+        root: Path | None = None,
+    ) -> dict[str, object]:
+        captured["source"] = source
+        captured["name"] = name
+        captured["out_dir"] = out_dir
+        captured["root"] = root
+        return {"ok": True, "preset": name or "extracted", "source": source}
+
+    fake_wb.extract_design_tokens = _fake_extract_design_tokens  # type: ignore[attr-defined]
+    with patch.dict(sys.modules, {"brickai.studios.web_builder": fake_wb}):
+        rc_extract = main(
+            [
+                "web-extract",
+                "--source",
+                "sample.html",
+                "--name",
+                "brand-x",
+                "--out-dir",
+                "tokens-out",
+                "--root",
+                str(tmp_path),
+                "--json",
+            ]
+        )
+    assert rc_extract == 0
+    extract_payload = json.loads(capsys.readouterr().out)
+    assert extract_payload["ok"] is True
+    assert extract_payload["preset"] == "brand-x"
+    assert captured["source"] == "sample.html"
+    assert captured["name"] == "brand-x"
+    assert captured["out_dir"] == "tokens-out"
+    assert captured["root"] == tmp_path.resolve()
+
+    with patch.dict(sys.modules, {"brickai.studios.web_builder": None}):
+        rc_unavail = main(["web-extract", "--source", "sample.html", "--root", str(tmp_path), "--json"])
+        assert rc_unavail == 1
+        assert json.loads(capsys.readouterr().out)["code"] == "NOT_AVAILABLE"
+
+    # 2. `video render` missing binary vs mocked subprocess success
+    rc_v_init = main(["video", "init", "--out-dir", "vproj", "--root", str(tmp_path), "--json"])
+    assert rc_v_init == 0
+    capsys.readouterr()
+
+    with patch("brickai.studios.video_builder.shutil.which", return_value=None):
+        rc_v_missing = main(
+            ["video", "render", "vproj/video.manifest.json", "--root", str(tmp_path), "--json"]
+        )
+    assert rc_v_missing == 1
+    v_missing_payload = json.loads(capsys.readouterr().out)
+    assert v_missing_payload["code"] == "MISSING_BINARY"
+
+    with (
+        patch("brickai.studios.video_builder.shutil.which", return_value="/usr/bin/ffmpeg"),
+        patch("brickai.studios.video_builder.subprocess.run") as mock_v_run,
+    ):
+        mock_v_run.return_value = subprocess.CompletedProcess(
+            args=["bash", "render.sh"],
+            returncode=0,
+            stdout="video done\n",
+            stderr="",
+        )
+        rc_v_ok = main(["video", "render", "vproj/dist", "--root", str(tmp_path), "--json"])
+    assert rc_v_ok == 0
+    v_ok_payload = json.loads(capsys.readouterr().out)
+    assert v_ok_payload["ok"] is True
+    assert v_ok_payload["output_path"] == str(tmp_path / "vproj" / "dist" / "output.mp4")
+
+    # 3. `deck export` missing binary vs mocked pptx success vs html export
+    rc_d_init = main(["deck", "init", "--out-dir", "dproj", "--root", str(tmp_path), "--json"])
+    assert rc_d_init == 0
+    capsys.readouterr()
+
+    with patch("brickai.studios.deck_builder.shutil.which", return_value=None):
+        rc_d_missing = main(
+            [
+                "deck",
+                "export",
+                "--manifest",
+                "dproj/deck.manifest.json",
+                "--format",
+                "pptx",
+                "--root",
+                str(tmp_path),
+                "--json",
+            ]
+        )
+    assert rc_d_missing == 1
+    d_missing_payload = json.loads(capsys.readouterr().out)
+    assert d_missing_payload["code"] == "MISSING_BINARY"
+
+    with (
+        patch("brickai.studios.deck_builder.shutil.which", return_value="/usr/bin/node"),
+        patch("brickai.studios.deck_builder.subprocess.run") as mock_d_run,
+    ):
+        mock_d_run.return_value = subprocess.CompletedProcess(
+            args=["node", "export_pptx.mjs"],
+            returncode=0,
+            stdout="deck done\n",
+            stderr="",
+        )
+        rc_d_ok = main(
+            ["deck", "export", "dproj/dist", "--format", "pptx", "--root", str(tmp_path), "--json"]
+        )
+    assert rc_d_ok == 0
+    d_ok_payload = json.loads(capsys.readouterr().out)
+    assert d_ok_payload["ok"] is True
+    assert d_ok_payload["output_path"].endswith(".pptx")
+
+    rc_d_html = main(
+        ["deck", "export", "dproj/dist", "--format", "html", "--root", str(tmp_path), "--json"]
+    )
+    assert rc_d_html == 0
+    d_html_payload = json.loads(capsys.readouterr().out)
+    assert d_html_payload["ok"] is True
+    assert d_html_payload["output_path"] == str(tmp_path / "dproj" / "dist" / "deck.html")
