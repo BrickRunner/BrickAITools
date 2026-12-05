@@ -139,6 +139,10 @@ def detect_project_stack(root):
                 if data_fw in txt:
                     frameworks.add(data_fw)
                     packs.add("data-ai-engineering")
+            for ingest_fw in ("docling", "markitdown", "crawl4ai"):
+                if re.search(rf"(?<![a-z0-9_-]){re.escape(ingest_fw)}(?![a-z0-9_-])", txt):
+                    frameworks.add(ingest_fw)
+                    packs.add("content-ingestion")
             if re.search(r"(?<![a-z0-9_-])manim(?:ce)?(?![a-z0-9_-])", txt):
                 frameworks.add("manim")
                 packs.add("video-studio")
@@ -160,8 +164,14 @@ def detect_project_stack(root):
     if (workspace / "Dockerfile").is_file() or (workspace / ".github" / "workflows").is_dir() or any(workspace.glob("*.tf")):
         infra.add("containers/ci")
         packs.add("devops-cloud-sre")
-    if (workspace / "docs").is_dir() or (workspace / "README.md").is_file():
+    docs_dir = workspace / "docs"
+    if docs_dir.is_dir() or (workspace / "README.md").is_file():
         packs.add("product-docs")
+    if docs_dir.is_dir() and any(
+        path.is_file() and path.suffix.lower() in {".pdf", ".docx"}
+        for path in docs_dir.rglob("*")
+    ):
+        packs.add("content-ingestion")
 
     return {
         "root": str(workspace),

@@ -707,6 +707,514 @@ body {{ display: flex; flex-direction: column; align-items: center; gap: 32px; p
     return [slides_file, preview_file]
 
 
+def _slide_has_mermaid(slide: dict[str, Any]) -> bool:
+    """Return True if a slide defines Mermaid code or visual.type == 'mermaid'."""
+    if isinstance(slide.get("mermaid"), str) and slide["mermaid"].strip():
+        return True
+    visual = slide.get("visual")
+    if isinstance(visual, dict) and str(visual.get("type", "")).strip().lower() == "mermaid":
+        return True
+    code = slide.get("code")
+    if isinstance(code, dict) and str(code.get("language", "")).strip().lower() == "mermaid":
+        return True
+    return False
+
+
+def _extract_slide_mermaid(slide: dict[str, Any]) -> str:
+    """Extract Mermaid diagram source text from a slide if present."""
+    mermaid = slide.get("mermaid")
+    if isinstance(mermaid, str) and mermaid.strip():
+        return mermaid.strip()
+    visual = slide.get("visual")
+    if isinstance(visual, dict) and str(visual.get("type", "")).strip().lower() == "mermaid":
+        for key in ("code", "source", "diagram", "content", "mermaid"):
+            val = visual.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+    code = slide.get("code")
+    if isinstance(code, dict) and str(code.get("language", "")).strip().lower() == "mermaid":
+        return str(code.get("content", "")).strip()
+    return ""
+
+
+def _normalize_slide_for_pptx(slide: dict[str, Any], index: int) -> dict[str, Any]:
+    """Normalize a manifest slide dictionary for PptxGenJS serialization."""
+    slide_id = str(slide.get("id") or f"slide-{index + 1}")
+    bullets = [
+        str(item).strip()
+        for item in (slide.get("bullets") or [])
+        if isinstance(item, (str, int, float)) and str(item).strip()
+    ]
+    metrics: list[dict[str, str]] = []
+    for metric in slide.get("metrics") or []:
+        if isinstance(metric, dict):
+            metrics.append(
+                {
+                    "value": str(metric.get("value", "")).strip(),
+                    "label": str(metric.get("label", "")).strip(),
+                    "delta": str(metric.get("delta", "")).strip(),
+                }
+            )
+    cards: list[dict[str, str]] = []
+    for card in slide.get("cards") or []:
+        if isinstance(card, dict):
+            cards.append(
+                {
+                    "title": str(card.get("title") or card.get("label") or "").strip(),
+                    "description": str(card.get("description") or card.get("detail") or "").strip(),
+                }
+            )
+        elif isinstance(card, str) and card.strip():
+            cards.append({"title": card.strip(), "description": ""})
+
+    milestones: list[dict[str, str]] = []
+    for ms in slide.get("milestones") or []:
+        if isinstance(ms, dict):
+            milestones.append(
+                {
+                    "date": str(ms.get("date") or ms.get("phase") or "").strip(),
+                    "label": str(ms.get("title") or ms.get("label") or "").strip(),
+                }
+            )
+        elif isinstance(ms, str) and ms.strip():
+            milestones.append({"date": "", "label": ms.strip()})
+
+    columns: list[dict[str, Any]] = []
+    for idx_col, col in enumerate(slide.get("columns") or []):
+        if isinstance(col, dict):
+            items = col.get("items")
+            col_items = (
+                [str(x).strip() for x in items if str(x).strip()]
+                if isinstance(items, list)
+                else ([str(col.get("body", "")).strip()] if str(col.get("body", "")).strip() else [])
+            )
+            columns.append(
+                {
+                    "title": str(col.get("title") or f"Column {idx_col + 1}").strip(),
+                    "items": col_items,
+                }
+            )
+        elif isinstance(col, list):
+            columns.append(
+                {
+                    "title": f"Column {idx_col + 1}",
+                    "items": [str(x).strip() for x in col if str(x).strip()],
+                }
+            )
+        elif isinstance(col, str) and col.strip():
+            columns.append({"title": f"Column {idx_col + 1}", "items": [col.strip()]})
+
+    code_val = slide.get("code")
+    code_text = ""
+    if isinstance(code_val, dict):
+        code_text = str(code_val.get("content", "")).rstrip()
+    elif isinstance(code_val, str):
+        code_text = code_val.rstrip()
+
+    cta_val = slide.get("cta")
+    cta_text = ""
+    if isinstance(cta_val, dict) and cta_val.get("label"):
+        cta_text = str(cta_val["label"]).strip()
+    elif isinstance(cta_val, str):
+        cta_text = cta_val.strip()
+
+    return {
+        "id": slide_id,
+        "layout": str(slide.get("layout", "split-40-60")),
+        "title": str(slide.get("title", "")).strip(),
+        "subtitle": str(slide.get("subtitle", "")).strip(),
+        "body": str(slide.get("body", "")).strip(),
+        "bullets": bullets,
+        "metrics": metrics,
+        "cards": cards,
+        "milestones": milestones,
+        "columns": columns,
+        "code": code_text,
+        "mermaid": _extract_slide_mermaid(slide),
+        "hasMermaid": _slide_has_mermaid(slide),
+        "cta": cta_text,
+        "notes": str(slide.get("notes", "")).strip(),
+    }
+
+
+def _render_export_pptx_mjs(manifest: dict[str, Any]) -> str:
+    """Generate a PptxGenJS ESM script compiling all slides into <slug>.pptx."""
+    title = str(manifest.get("title", "Untitled Deck")).strip() or "Untitled Deck"
+    subtitle = str(manifest.get("subtitle", "")).strip()
+    author = str(manifest.get("author", "")).strip()
+    theme_name = str(manifest.get("theme", "default")).strip()
+    slug = _slugify(title)
+    output_pptx = f"{slug}.pptx"
+
+    slides_raw = manifest.get("slides") or []
+    normalized_slides = [
+        _normalize_slide_for_pptx(slide, idx) for idx, slide in enumerate(slides_raw)
+    ]
+
+    mermaid_entries = [
+        {
+            "slideIndex": idx,
+            "slideNumber": idx + 1,
+            "slideId": item["id"],
+            "title": item["title"],
+            "mermaidSource": item["mermaid"],
+            "converter": "@excalidraw/mermaid-to-excalidraw",
+            "excalidrawTarget": f"diagrams/{_slugify(item['id'])}.excalidraw.json",
+        }
+        for idx, item in enumerate(normalized_slides)
+        if item["hasMermaid"]
+    ]
+
+    mermaid_section = ""
+    if mermaid_entries:
+        mermaid_section = f"""
+// ---------------------------------------------------------------------------
+// @excalidraw/mermaid-to-excalidraw conversion helper comments & metadata
+// Convert Mermaid slide visuals to editable Excalidraw scenes before PPTX embed:
+//   npm install @excalidraw/mermaid-to-excalidraw
+//   import {{ parseMermaidToExcalidraw }} from "@excalidraw/mermaid-to-excalidraw";
+//   const {{ elements, files }} = await parseMermaidToExcalidraw(entry.mermaidSource);
+// ---------------------------------------------------------------------------
+export const MERMAID_EXCALIDRAW_METADATA = {json.dumps({"converter": "@excalidraw/mermaid-to-excalidraw", "diagrams": mermaid_entries}, indent=2)};
+
+export async function convertMermaidToExcalidraw(diagrams = MERMAID_EXCALIDRAW_METADATA.diagrams) {{
+  let parseMermaidToExcalidraw;
+  try {{
+    ({{ parseMermaidToExcalidraw }} = await import("@excalidraw/mermaid-to-excalidraw"));
+  }} catch {{
+    return [];
+  }}
+  const converted = [];
+  for (const item of diagrams) {{
+    if (!item.mermaidSource) continue;
+    const scene = await parseMermaidToExcalidraw(item.mermaidSource);
+    converted.push({{ ...item, scene }});
+  }}
+  return converted;
+}}
+"""
+
+    mermaid_slide_js = ""
+    if mermaid_entries:
+        mermaid_slide_js = """
+    if (slideData.hasMermaid && cursorY < 6.5) {
+      const diagH = Math.min(1.3, 6.9 - cursorY);
+      slide.addShape(pptx.ShapeType.roundRect, {
+        x: 0.75,
+        y: cursorY,
+        w: 11.83,
+        h: diagH,
+        fill: { color: THEME.surface },
+        line: { color: THEME.accent, pt: 1 },
+        rectRadius: 0.06,
+      });
+      const label = slideData.mermaid
+        ? `Mermaid (${MERMAID_EXCALIDRAW_METADATA.converter}):\\n${slideData.mermaid}`
+        : `Mermaid Diagram (${MERMAID_EXCALIDRAW_METADATA.converter})`;
+      slide.addText(label, {
+        x: 0.95,
+        y: cursorY + 0.1,
+        w: 11.43,
+        h: diagH - 0.2,
+        fontFace: "Courier New",
+        fontSize: 11,
+        color: THEME.accent,
+        valign: "top",
+      });
+      cursorY += diagH + 0.15;
+    }"""
+
+    is_light = any(tok in theme_name.lower() for tok in ("light", "swiss", "paper"))
+    palette = (
+        {
+            "bg": "F8FAFC",
+            "surface": "E2E8F0",
+            "fg": "0F172A",
+            "muted": "475569",
+            "accent": "0284C7",
+            "codeBg": "0F172A",
+            "codeFg": "E2E8F0",
+            "font": "Inter",
+        }
+        if is_light
+        else {
+            "bg": "0F172A",
+            "surface": "1E293B",
+            "fg": "F8FAFC",
+            "muted": "94A3B8",
+            "accent": "38BDF8",
+            "codeBg": "020617",
+            "codeFg": "E2E8F0",
+            "font": "Inter",
+        }
+    )
+
+    return f"""// Generated by brickai.studios.deck_builder — PptxGenJS native PowerPoint exporter
+import {{ pathToFileURL }} from "node:url";
+import PptxGenJS from "pptxgenjs";
+
+export const DECK_TITLE = {json.dumps(title)};
+export const DECK_SLUG = {json.dumps(slug)};
+export const OUTPUT_PPTX = {json.dumps(output_pptx)};
+export const DECK_METADATA = {json.dumps({"title": title, "subtitle": subtitle, "author": author, "theme": theme_name, "aspect_ratio": str(manifest.get("aspect_ratio", "16:9"))}, indent=2)};
+export const THEME = {json.dumps(palette, indent=2)};
+export const SLIDES = {json.dumps(normalized_slides, indent=2)};
+{mermaid_section}
+export async function exportPptx(fileName = OUTPUT_PPTX) {{
+  const pptx = new PptxGenJS();
+  pptx.layout = "LAYOUT_WIDE"; // 13.333 x 7.5 in (16:9)
+  pptx.title = DECK_TITLE;
+  if (DECK_METADATA.author) pptx.author = DECK_METADATA.author;
+  if (DECK_METADATA.subtitle) pptx.subject = DECK_METADATA.subtitle;
+
+  for (const slideData of SLIDES) {{
+    const slide = pptx.addSlide();
+    slide.background = {{ color: THEME.bg }};
+    let cursorY = slideData.layout === "cover-hero" ? 2.1 : 0.55;
+
+    if (slideData.title) {{
+      const isCover = slideData.layout === "cover-hero";
+      slide.addText(slideData.title, {{
+        x: 0.75,
+        y: cursorY,
+        w: 11.83,
+        h: isCover ? 1.1 : 0.85,
+        fontFace: THEME.font,
+        fontSize: isCover ? 40 : 28,
+        bold: true,
+        color: THEME.fg,
+      }});
+      cursorY += isCover ? 1.15 : 0.95;
+    }}
+
+    if (slideData.subtitle) {{
+      slide.addText(slideData.subtitle, {{
+        x: 0.75,
+        y: cursorY,
+        w: 11.83,
+        h: 0.55,
+        fontFace: THEME.font,
+        fontSize: 18,
+        color: THEME.muted,
+      }});
+      cursorY += 0.65;
+    }}
+
+    if (slideData.body) {{
+      slide.addText(slideData.body, {{
+        x: 0.75,
+        y: cursorY,
+        w: 11.83,
+        h: 0.85,
+        fontFace: THEME.font,
+        fontSize: 16,
+        color: THEME.fg,
+        valign: "top",
+      }});
+      cursorY += 0.95;
+    }}
+
+    if (Array.isArray(slideData.bullets) && slideData.bullets.length > 0) {{
+      const bulletRuns = slideData.bullets.map((text) => ({{
+        text,
+        options: {{ bullet: true, breakLine: true }},
+      }}));
+      const boxH = Math.min(2.6, Math.max(0.9, slideData.bullets.length * 0.45 + 0.25));
+      slide.addText(bulletRuns, {{
+        x: 0.75,
+        y: cursorY,
+        w: 11.83,
+        h: boxH,
+        fontFace: THEME.font,
+        fontSize: 16,
+        color: THEME.fg,
+        valign: "top",
+      }});
+      cursorY += boxH + 0.2;
+    }}
+
+    if (Array.isArray(slideData.metrics) && slideData.metrics.length > 0 && cursorY < 6.4) {{
+      const count = slideData.metrics.length;
+      const gap = 0.28;
+      const cardW = (11.83 - gap * (count - 1)) / count;
+      const cardH = Math.min(1.9, 6.75 - cursorY);
+      slideData.metrics.forEach((metric, idx) => {{
+        const x = 0.75 + idx * (cardW + gap);
+        slide.addShape(pptx.ShapeType.roundRect, {{
+          x,
+          y: cursorY,
+          w: cardW,
+          h: cardH,
+          fill: {{ color: THEME.surface }},
+          line: {{ color: THEME.muted, pt: 1 }},
+          rectRadius: 0.08,
+        }});
+        slide.addText(
+          [
+            {{ text: metric.value || "-", options: {{ fontSize: 32, bold: true, color: THEME.accent, breakLine: true }} }},
+            {{ text: metric.label || "", options: {{ fontSize: 14, color: THEME.fg, breakLine: Boolean(metric.delta) }} }},
+            ...(metric.delta ? [{{ text: metric.delta, options: {{ fontSize: 12, color: THEME.muted }} }}] : []),
+          ],
+          {{ x: x + 0.2, y: cursorY + 0.18, w: cardW - 0.4, h: cardH - 0.36, fontFace: THEME.font, valign: "middle" }}
+        );
+      }});
+      cursorY += cardH + 0.25;
+    }}
+
+    if (Array.isArray(slideData.cards) && slideData.cards.length > 0 && cursorY < 6.3) {{
+      const count = slideData.cards.length;
+      const gap = 0.24;
+      const cardW = (11.83 - gap * (count - 1)) / count;
+      const cardH = Math.min(1.65, 6.8 - cursorY);
+      slideData.cards.forEach((card, idx) => {{
+        const x = 0.75 + idx * (cardW + gap);
+        slide.addShape(pptx.ShapeType.roundRect, {{
+          x,
+          y: cursorY,
+          w: cardW,
+          h: cardH,
+          fill: {{ color: THEME.surface }},
+          line: {{ color: THEME.muted, pt: 1 }},
+          rectRadius: 0.08,
+        }});
+        slide.addText(
+          [
+            {{ text: card.title || "", options: {{ fontSize: 15, bold: true, color: THEME.fg, breakLine: Boolean(card.description) }} }},
+            ...(card.description ? [{{ text: card.description, options: {{ fontSize: 12, color: THEME.muted }} }}] : []),
+          ],
+          {{ x: x + 0.18, y: cursorY + 0.15, w: cardW - 0.36, h: cardH - 0.3, fontFace: THEME.font, valign: "top" }}
+        );
+      }});
+      cursorY += cardH + 0.2;
+    }}
+
+    if (Array.isArray(slideData.milestones) && slideData.milestones.length > 0 && cursorY < 6.3) {{
+      const count = slideData.milestones.length;
+      const gap = 0.24;
+      const cardW = (11.83 - gap * (count - 1)) / count;
+      const cardH = Math.min(1.5, 6.8 - cursorY);
+      slideData.milestones.forEach((ms, idx) => {{
+        const x = 0.75 + idx * (cardW + gap);
+        slide.addShape(pptx.ShapeType.roundRect, {{
+          x,
+          y: cursorY,
+          w: cardW,
+          h: cardH,
+          fill: {{ color: THEME.surface }},
+          line: {{ color: THEME.accent, pt: 1 }},
+          rectRadius: 0.08,
+        }});
+        slide.addText(
+          [
+            ...(ms.date ? [{{ text: ms.date, options: {{ fontSize: 13, bold: true, color: THEME.accent, breakLine: true }} }}] : []),
+            {{ text: ms.label || "", options: {{ fontSize: 13, color: THEME.fg }} }},
+          ],
+          {{ x: x + 0.16, y: cursorY + 0.14, w: cardW - 0.32, h: cardH - 0.28, fontFace: THEME.font, valign: "middle" }}
+        );
+      }});
+      cursorY += cardH + 0.2;
+    }}
+
+    if (Array.isArray(slideData.columns) && slideData.columns.length > 0 && cursorY < 6.3) {{
+      const count = slideData.columns.length;
+      const gap = 0.24;
+      const colW = (11.83 - gap * (count - 1)) / count;
+      const colH = Math.min(2.4, 6.8 - cursorY);
+      slideData.columns.forEach((col, idx) => {{
+        const x = 0.75 + idx * (colW + gap);
+        slide.addShape(pptx.ShapeType.roundRect, {{
+          x,
+          y: cursorY,
+          w: colW,
+          h: colH,
+          fill: {{ color: THEME.surface }},
+          line: {{ color: THEME.muted, pt: 1 }},
+          rectRadius: 0.08,
+        }});
+        const runs = [
+          {{ text: col.title || "", options: {{ fontSize: 15, bold: true, color: THEME.accent, breakLine: col.items.length > 0 }} }},
+          ...col.items.map((item, i) => ({{
+            text: item,
+            options: {{ fontSize: 12, color: THEME.fg, bullet: true, breakLine: i < col.items.length - 1 }},
+          }})),
+        ];
+        slide.addText(runs, {{
+          x: x + 0.18,
+          y: cursorY + 0.14,
+          w: colW - 0.36,
+          h: colH - 0.28,
+          fontFace: THEME.font,
+          valign: "top",
+        }});
+      }});
+      cursorY += colH + 0.2;
+    }}
+
+    if (slideData.code && cursorY < 6.4) {{
+      const codeH = Math.min(1.5, 6.85 - cursorY);
+      slide.addShape(pptx.ShapeType.roundRect, {{
+        x: 0.75,
+        y: cursorY,
+        w: 11.83,
+        h: codeH,
+        fill: {{ color: THEME.codeBg }},
+        line: {{ color: THEME.muted, pt: 0.75 }},
+        rectRadius: 0.06,
+      }});
+      slide.addText(slideData.code, {{
+        x: 0.95,
+        y: cursorY + 0.12,
+        w: 11.43,
+        h: codeH - 0.24,
+        fontFace: "Courier New",
+        fontSize: 11,
+        color: THEME.codeFg,
+        valign: "top",
+      }});
+      cursorY += codeH + 0.2;
+    }}
+{mermaid_slide_js}
+    if (slideData.cta && cursorY < 6.8) {{
+      slide.addShape(pptx.ShapeType.roundRect, {{
+        x: 0.75,
+        y: cursorY,
+        w: 4.2,
+        h: 0.6,
+        fill: {{ color: THEME.accent }},
+        rectRadius: 0.08,
+      }});
+      slide.addText(slideData.cta, {{
+        x: 0.85,
+        y: cursorY + 0.05,
+        w: 4.0,
+        h: 0.5,
+        fontFace: THEME.font,
+        fontSize: 15,
+        bold: true,
+        color: THEME.bg,
+        align: "center",
+        valign: "middle",
+      }});
+    }}
+
+    if (slideData.notes) {{
+      slide.addNotes(slideData.notes);
+    }}
+  }}
+
+  await pptx.writeFile({{ fileName }});
+  return fileName;
+}}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {{
+  exportPptx(process.argv[2] || OUTPUT_PPTX).catch((err) => {{
+    console.error(err);
+    process.exit(1);
+  }});
+}}
+"""
+
+
 def _load_manifest_arg(
     manifest_path_or_dict: Path | str | dict[str, Any] | None,
     root: Path | str | None,
@@ -775,6 +1283,10 @@ def build_deck(
             "warnings": validation["warnings"],
             "errors": [f"Unsupported engine {engine!r}."],
         }
+
+    pptx_script_file = out_path / "export_pptx.mjs"
+    pptx_script_file.write_text(_render_export_pptx_mjs(manifest), encoding="utf-8")
+    written.append(pptx_script_file)
 
     return {
         "ok": True,

@@ -30,6 +30,7 @@ DOMAIN_PACKS = (
     "qa-automation",
     "data-ai-engineering",
     "product-docs",
+    "content-ingestion",
 )
 
 ALL_V2_SKILLS = [
@@ -112,3 +113,26 @@ def test_detect_project_stack_dockerfile(tmp_path: Path) -> None:
     stack = detect_project_stack(tmp_path)
     assert "containers/ci" in stack["infra"]
     assert "devops-cloud-sre" in stack["recommended_packs"]
+
+
+def test_detect_project_stack_content_ingestion_deps(tmp_path: Path) -> None:
+    for pkg in ("docling", "markitdown", "crawl4ai"):
+        proj = tmp_path / pkg
+        proj.mkdir()
+        (proj / "requirements.txt").write_text(f"{pkg}>=0.1.0\n", encoding="utf-8")
+
+        stack = detect_project_stack(proj)
+        assert pkg in stack["frameworks"]
+        assert "content-ingestion" in stack["recommended_packs"]
+
+
+def test_detect_project_stack_content_ingestion_docs(tmp_path: Path) -> None:
+    pdf_ws = tmp_path / "pdf_ws"
+    (pdf_ws / "docs").mkdir(parents=True)
+    (pdf_ws / "docs" / "brief.pdf").write_bytes(b"%PDF-1.4\n")
+    assert "content-ingestion" in detect_project_stack(pdf_ws)["recommended_packs"]
+
+    docx_ws = tmp_path / "docx_ws"
+    (docx_ws / "docs" / "nested").mkdir(parents=True)
+    (docx_ws / "docs" / "nested" / "spec.docx").write_bytes(b"PK\x03\x04")
+    assert "content-ingestion" in detect_project_stack(docx_ws)["recommended_packs"]

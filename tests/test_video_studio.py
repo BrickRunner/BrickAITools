@@ -133,6 +133,10 @@ def test_build_video_all_three_engines(tmp_path: Path) -> None:
     assert (hf_out / "index.html").is_file()
     assert (hf_out / "styles.css").is_file()
     assert (hf_out / "render.sh").is_file()
+    assert (hf_out / "subtitles.srt").is_file()
+    assert (hf_out / "storyboard.html").is_file()
+    assert str(hf_out / "subtitles.srt") in hf_res["files"]
+    assert str(hf_out / "storyboard.html") in hf_res["files"]
     hf_html = (hf_out / "index.html").read_text(encoding="utf-8")
     hf_css = (hf_out / "styles.css").read_text(encoding="utf-8")
     hf_sh = (hf_out / "render.sh").read_text(encoding="utf-8")
@@ -149,6 +153,10 @@ def test_build_video_all_three_engines(tmp_path: Path) -> None:
     assert (mc_out / "src" / "scenes" / "main.tsx").is_file()
     assert (mc_out / "src" / "project.ts").is_file()
     assert (mc_out / "package.json").is_file()
+    assert (mc_out / "subtitles.srt").is_file()
+    assert (mc_out / "storyboard.html").is_file()
+    assert str(mc_out / "subtitles.srt") in mc_res["files"]
+    assert str(mc_out / "storyboard.html") in mc_res["files"]
     mc_tsx = (mc_out / "src" / "scenes" / "main.tsx").read_text(encoding="utf-8")
     mc_proj = (mc_out / "src" / "project.ts").read_text(encoding="utf-8")
     mc_pkg = json.loads((mc_out / "package.json").read_text(encoding="utf-8"))
@@ -164,10 +172,54 @@ def test_build_video_all_three_engines(tmp_path: Path) -> None:
     scene_py = manim_out / "scene.py"
     assert scene_py.is_file()
     assert (manim_out / "render.sh").is_file()
+    assert (manim_out / "subtitles.srt").is_file()
+    assert (manim_out / "storyboard.html").is_file()
+    assert str(manim_out / "subtitles.srt") in manim_res["files"]
+    assert str(manim_out / "storyboard.html") in manim_res["files"]
     tree = ast.parse(scene_py.read_text(encoding="utf-8"))
     class_names = [node.name for node in tree.body if isinstance(node, ast.ClassDef)]
     assert "VideoStudioScene" in class_names
     assert "manim" in (manim_out / "render.sh").read_text(encoding="utf-8")
+
+    # Verify subtitles.srt sequential timecodes and storyboard.html visual contact sheet
+    srt_text = (hf_out / "subtitles.srt").read_text(encoding="utf-8")
+    srt_blocks = [blk.strip() for blk in srt_text.strip().split("\n\n") if blk.strip()]
+    assert len(srt_blocks) == 7
+    assert srt_blocks[0].startswith("1\n00:00:00,000 --> 00:00:03,000\nCompile one validated video manifest")
+    assert srt_blocks[1].startswith("2\n00:00:03,000 --> 00:00:06,500\nEvery scene enforces bounded duration")
+    assert srt_blocks[-1].startswith("7\n00:00:24,000 --> 00:00:27,000\nRun brickai video verify")
+    for block in srt_blocks:
+        assert re.match(r"^\d+\n\d{2}:\d{2}:\d{2},\d{3} --> \d{2}:\d{2}:\d{2},\d{3}\n.+", block)
+
+    storyboard_html = (manim_out / "storyboard.html").read_text(encoding="utf-8")
+    assert "<main id=\"storyboard\"" in storyboard_html
+    assert "Scene 01" in storyboard_html
+    assert "Scene 07" in storyboard_html
+    assert "title-card" in storyboard_html
+    assert "outro-cta" in storyboard_html
+    assert "BrickAITools Video Studio v2.1" in storyboard_html
+    assert "#090d16" in storyboard_html
+    assert "#38bdf8" in storyboard_html
+    assert verify_video(manim_out / "storyboard.html", root=tmp_path)["ok"] is True
+
+    # Verify subtitles.srt falls back to headline when scene omits caption
+    no_caption_manifest = {
+        "schema_version": "2.1",
+        "title": "Headline Fallback Demo",
+        "engine": "hyperframes",
+        "resolution": "1280x720",
+        "fps": 30,
+        "theme": {"bg": "#111827", "fg": "#f9fafb", "accent": "#22d3ee", "font": "Inter"},
+        "scenes": [
+            {"id": "s1", "archetype": "title-card", "duration_sec": 2.5, "headline": "Headline Only Cue"},
+            {"id": "s2", "archetype": "outro-cta", "duration_sec": 1.5, "headline": "End", "caption": "Caption Override"},
+        ],
+    }
+    fallback_out = tmp_path / "out-fallback"
+    assert build_video(no_caption_manifest, fallback_out)["ok"] is True
+    fallback_srt = (fallback_out / "subtitles.srt").read_text(encoding="utf-8")
+    assert "1\n00:00:00,000 --> 00:00:02,500\nHeadline Only Cue" in fallback_srt
+    assert "2\n00:00:02,500 --> 00:00:04,000\nCaption Override" in fallback_srt
 
     # Broken manifest rejected before emitting files
     broken_res = build_video(BROKEN_FIXTURE, tmp_path / "out-broken")
@@ -337,11 +389,12 @@ def test_cli_and_mcp_video_integration(tmp_path: Path, capsys: pytest.CaptureFix
     assert bad_payload["ok"] is False
     assert bad_payload["defects"]
 
-    # Keep tools/list at 12 tools
+    # Expose 13 tools including brickai_build_video
     list_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     assert list_resp is not None
-    assert len(list_resp["result"]["tools"]) == 12
-    assert len(TOOLS) == 12
+    assert len(list_resp["result"]["tools"]) == 13
+    assert len(TOOLS) == 13
+    assert "brickai_build_video" in {tool["name"] for tool in list_resp["result"]["tools"]}
 
     # Dispatch brickai_build_video via tools/call
     mcp_resp = handle_request(

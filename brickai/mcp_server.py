@@ -1008,6 +1008,34 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "brickai_build_video",
+        "description": (
+            "Init, build, and verify Hyperframes/Motion Canvas/Manim videos via "
+            "brickai.studios.video_builder when available."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["init", "build", "verify"],
+                    "default": "build",
+                },
+                "manifest_path": {"type": "string"},
+                "out_dir": {"type": "string"},
+                "engine": {"type": "string", "enum": ["hyperframes", "motion-canvas", "manim"]},
+                "title": {"type": "string"},
+                "resolution": {"type": "string", "enum": ["1920x1080", "1080x1920", "1280x720"]},
+                "fps": {"type": "integer", "minimum": 24, "maximum": 60},
+                "verify": {"type": "boolean", "default": False},
+                "target_dir_or_manifest": {"type": "string"},
+                "max_iterations": {"type": "integer", "minimum": 1, "maximum": 3},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": True,
+        },
+    },
+    {
         "name": "brickai_checkpoint",
         "description": "Save, load, or list atomic secret-redacted task checkpoints under .brickai/checkpoints.",
         "inputSchema": {

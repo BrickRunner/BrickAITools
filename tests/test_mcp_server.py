@@ -55,8 +55,8 @@ def test_initialize_notifications_ping_and_tools_list() -> None:
     list_resp = handle_request({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
     assert list_resp is not None
     listed = list_resp["result"]["tools"]
-    assert len(listed) == 12
-    assert len(TOOLS) == 12
+    assert len(listed) == 13
+    assert len(TOOLS) == 13
 
     expected_names = {
         "brickai_detect_stack",
@@ -70,9 +70,12 @@ def test_initialize_notifications_ping_and_tools_list() -> None:
         "brickai_audit_security",
         "brickai_verify_web_ui",
         "brickai_build_presentation",
+        "brickai_build_video",
         "brickai_checkpoint",
     }
-    assert {tool["name"] for tool in listed} == expected_names
+    listed_names = {tool["name"] for tool in listed}
+    assert "brickai_build_video" in listed_names
+    assert listed_names == expected_names
     for tool in listed:
         assert isinstance(tool["description"], str) and tool["description"]
         assert isinstance(tool["inputSchema"], dict)
@@ -365,7 +368,7 @@ def test_serve_stdio_content_length_framing(tmp_path: Path) -> None:
         pos = body_start + length
 
     assert [resp["id"] for resp in parsed_responses] == [1, 2]
-    assert len(parsed_responses[1]["result"]["tools"]) == 12
+    assert len(parsed_responses[1]["result"]["tools"]) == 13
 
 
 def test_stdio_subprocess_smoke(tmp_path: Path) -> None:
@@ -401,7 +404,7 @@ def test_stdio_subprocess_smoke(tmp_path: Path) -> None:
     assert len(lines) == 4  # notification produced no output
     responses = [json.loads(line) for line in lines]
     assert [r["id"] for r in responses] == [1, 2, 3, 4]
-    assert len(responses[2]["result"]["tools"]) == 12
+    assert len(responses[2]["result"]["tools"]) == 13
     stack_payload = json.loads(responses[3]["result"]["content"][0]["text"])
     assert stack_payload["ok"] is True
     assert "python" in stack_payload["languages"]

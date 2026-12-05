@@ -108,3 +108,118 @@ def test_memory_ttl_expiration_and_prune(tmp_path: Path) -> None:
     after_ids = {item["id"] for item in after_prune}
     assert active["id"] in after_ids
     assert expired["id"] not in after_ids
+
+
+def test_global_memory_record_query_merge_and_prune(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    local_root = tmp_path / "project_a"
+    global_root = tmp_path / "global_home"
+    local_root.mkdir()
+    global_root.mkdir()
+
+    # Querying with include_global=True when global DB does not exist must not create it
+    local_only = memory_record(
+        kind="adr",
+        title="Local architecture note",
+        content="Use connection pooling for postgres queries in project_a.",
+        tags=["postgres", "pooling"],
+        root=local_root,
+    )
+    hits_without_global_db = memory_query(
+        "postgres",
+        limit=5,
+        root=local_root,
+        include_global=True,
+        global_root=global_root,
+    )
+    assert not (global_root / ".brickai" / "memory.db").exists()
+    assert len(hits_without_global_db) == 1
+    assert hits_without_global_db[0]["id"] == local_only["id"]
+    assert hits_without_global_db[0]["origin"] == "local"
+
+    # Record into global DB using explicit global_root
+    global_strong = memory_record(
+        kind="adr",
+        title="Postgres pooling global standard",
+        content="Postgres connection pooling uses pgbouncer across postgres services.",
+        tags=["postgres", "pgbouncer"],
+        global_scope=True,
+        global_root=global_root,
+    )
+    global_expired = memory_record(
+        kind="evidence_cache",
+        title="Expired postgres note",
+        content="Stale postgres benchmark note.",
+        ttl_days=-1,
+        global_scope=True,
+        global_root=global_root,
+    )
+    assert (global_root / ".brickai" / "memory.db").is_file()
+
+    # Default query (include_global=False) excludes global records
+    default_hits = memory_query("postgres", limit=10, root=local_root)
+    assert [item["id"] for item in default_hits] == [local_only["id"]]
+    assert "origin" not in default_hits[0]
+
+    # Merged local + global query tags origin and sorts by BM25 score ascending
+    merged = memory_query(
+        "postgres",
+        limit=10,
+        root=local_root,
+        include_global=True,
+        global_root=global_root,
+    )
+    merged_by_id = {item["id"]: item for item in merged}
+    assert local_only["id"] in merged_by_id
+    assert global_strong["id"] in merged_by_id
+    assert global_expired["id"] not in merged_by_id
+    assert merged_by_id[local_only["id"]]["origin"] == "local"
+    assert merged_by_id[global_strong["id"]]["origin"] == "global"
+    scores = [item["score"] for item in merged]
+    assert scores == sorted(scores)
+
+    # Limit applies across the merged result set
+    top_one = memory_query(
+        "postgres",
+        limit=1,
+        root=local_root,
+        include_global=True,
+        global_root=global_root,
+    )
+    assert len(top_one) == 1
+    assert top_one[0]["id"] == merged[0]["id"]
+
+    # Prune only global DB when global_scope=True
+    prune_res = memory_prune(root=local_root, global_scope=True, global_root=global_root)
+    assert prune_res == {"deleted": 1}
+    after_global_prune = memory_query(
+        "postgres",
+        limit=10,
+        include_expired=True,
+        root=local_root,
+        include_global=True,
+        global_root=global_root,
+    )
+    after_ids = {item["id"] for item in after_global_prune}
+    assert global_expired["id"] not in after_ids
+    assert global_strong["id"] in after_ids
+    assert local_only["id"] in after_ids
+
+    # Default global_root=None falls back to Path.home() / ".brickai" / "memory.db"
+    fake_home = tmp_path / "fake_home"
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: fake_home))
+    home_rec = memory_record(
+        kind="stack_fact",
+        title="Home fallback fact",
+        content="Stored under fake home brickai dir.",
+        global_scope=True,
+    )
+    assert (fake_home / ".brickai" / "memory.db").is_file()
+    home_hits = memory_query(
+        "fake home",
+        limit=5,
+        root=local_root,
+        include_global=True,
+    )
+    assert any(item["id"] == home_rec["id"] and item["origin"] == "global" for item in home_hits)

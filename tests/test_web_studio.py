@@ -101,18 +101,37 @@ def test_build_site_compiles_complete_bundle(tmp_path: Path) -> None:
     assert "<main " in index_html
     assert "<title>Aether Telemetry" in index_html
     assert 'data-dpr="[1, 2]"' in index_html
+    assert "Inter" in index_html
+    assert "Geist" in index_html
+    assert "LucideIcons" in index_html
+    assert 'class="lucide ' in index_html
+    assert "data-kinetic-text" in index_html
+
     assert "prefers-reduced-motion" in styles_css
     assert "overflow-x: clip;" in styles_css
     assert "clamp(" in styles_css
     assert "--ease-motion:" in styles_css
+    assert '"Inter"' in styles_css
+    assert '"Geist"' in styles_css
+    assert "[data-kinetic-text]" in styles_css
+
     assert "IntersectionObserver" in app_js
     assert "prefers-reduced-motion" in app_js
     assert "webglcontextlost" in app_js
+    assert "initKineticText" in app_js
+    assert "data-kinetic-text" in app_js
+
     assert "dpr={[1, 2]}" in site_tsx
     assert "IntersectionObserver" in site_tsx
     assert "prefers-reduced-motion" in site_tsx
     assert "Lenis" in site_tsx
     assert "ScrollTrigger" in site_tsx
+    assert "LucideIcon" in site_tsx
+    assert "LUCIDE_ICON_PRIMITIVES" in site_tsx
+    assert "data-kinetic-text" in site_tsx
+    assert "theatreTimelineConfig" in site_tsx
+    assert "useTheatreTimeline" in site_tsx
+    assert "@theatre/core" in site_tsx
 
 
 def test_build_site_all_presets_and_validation_guards(tmp_path: Path) -> None:

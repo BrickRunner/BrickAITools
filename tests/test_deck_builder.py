@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shutil
+import subprocess
 
 import pytest
 
@@ -93,6 +95,8 @@ def test_build_deck_all_three_engines(tmp_path: Path) -> None:
     assert marp_res["engine"] == "marp"
     assert (marp_out / "slides.md").is_file()
     assert (marp_out / "deck.html").is_file()
+    assert (marp_out / "export_pptx.mjs").is_file()
+    assert str(marp_out / "export_pptx.mjs") in marp_res["files"]
     marp_md = (marp_out / "slides.md").read_text(encoding="utf-8")
     assert "marp: true" in marp_md
 
@@ -103,6 +107,8 @@ def test_build_deck_all_three_engines(tmp_path: Path) -> None:
     assert slidev_res["engine"] == "slidev"
     assert (slidev_out / "slides.md").is_file()
     assert (slidev_out / "package.json").is_file()
+    assert (slidev_out / "export_pptx.mjs").is_file()
+    assert str(slidev_out / "export_pptx.mjs") in slidev_res["files"]
     slidev_md = (slidev_out / "slides.md").read_text(encoding="utf-8")
     assert "highlighter: shiki" in slidev_md
     assert "```mermaid" in slidev_md
@@ -113,9 +119,76 @@ def test_build_deck_all_three_engines(tmp_path: Path) -> None:
     assert reveal_res["ok"] is True
     assert reveal_res["engine"] == "reveal"
     assert (reveal_out / "index.html").is_file()
+    assert (reveal_out / "export_pptx.mjs").is_file()
+    assert str(reveal_out / "export_pptx.mjs") in reveal_res["files"]
     reveal_html = (reveal_out / "index.html").read_text(encoding="utf-8")
     assert "data-auto-animate" in reveal_html
     assert '<aside class="notes">' in reveal_html
+
+    # Verify export_pptx.mjs contents across fixture slides + mermaid-to-excalidraw metadata
+    pptx_mjs = (reveal_out / "export_pptx.mjs").read_text(encoding="utf-8")
+    assert 'from "pptxgenjs"' in pptx_mjs
+    assert "brickaitools-v2-0-studio-architecture.pptx" in pptx_mjs
+    assert "LAYOUT_WIDE" in pptx_mjs
+    assert "Config-driven Presentation Studio" in pptx_mjs
+    assert "Write one validated deck.manifest.json" in pptx_mjs
+    assert "Verification Outcomes" in pptx_mjs
+    assert "Introduce the unified manifest workflow." in pptx_mjs
+    assert "slide.addNotes(" in pptx_mjs
+    assert "@excalidraw/mermaid-to-excalidraw" in pptx_mjs
+    assert "MERMAID_EXCALIDRAW_METADATA" in pptx_mjs
+
+    if shutil.which("node"):
+        check = subprocess.run(
+            ["node", "--check", str(reveal_out / "export_pptx.mjs")],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert check.returncode == 0, check.stderr
+
+
+def test_export_pptx_mermaid_visual_vs_no_mermaid(tmp_path: Path) -> None:
+    mermaid_visual_deck = {
+        "schema_version": "1.0",
+        "title": "Diagram Pipeline",
+        "engine": "reveal",
+        "theme": "default",
+        "slides": [
+            {"layout": "cover-hero", "title": "Overview", "subtitle": "System architecture"},
+            {
+                "layout": "full-bleed-visual",
+                "title": "Data Flow",
+                "visual": {"type": "mermaid", "code": "flowchart TD\n  Ingest --> Store"},
+                "notes": "Explain storage pipeline.",
+            },
+        ],
+    }
+    vis_out = tmp_path / "vis-mermaid"
+    vis_res = build_deck(mermaid_visual_deck, vis_out)
+    assert vis_res["ok"] is True
+    vis_mjs = (vis_out / "export_pptx.mjs").read_text(encoding="utf-8")
+    assert "diagram-pipeline.pptx" in vis_mjs
+    assert "@excalidraw/mermaid-to-excalidraw" in vis_mjs
+    assert "Ingest --> Store" in vis_mjs
+
+    plain_deck = {
+        "schema_version": "1.0",
+        "title": "Executive Summary",
+        "engine": "marp",
+        "theme": "light",
+        "slides": [
+            {"layout": "cover-hero", "title": "Summary", "subtitle": "Q4 Review"},
+            {"layout": "split-40-60", "title": "Key Points", "bullets": ["Fast", "Reliable"]},
+        ],
+    }
+    plain_out = tmp_path / "plain"
+    plain_res = build_deck(plain_deck, plain_out)
+    assert plain_res["ok"] is True
+    plain_mjs = (plain_out / "export_pptx.mjs").read_text(encoding="utf-8")
+    assert "executive-summary.pptx" in plain_mjs
+    assert 'from "pptxgenjs"' in plain_mjs
+    assert "@excalidraw/mermaid-to-excalidraw" not in plain_mjs
 
 
 def test_build_deck_rejects_broken_manifest(tmp_path: Path) -> None:

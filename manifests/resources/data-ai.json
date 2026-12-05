@@ -239,6 +239,322 @@
       "updated": "2026-11-28",
       "applicable": "General guidance; verify version-sensitive behavior in the target environment",
       "compatibility": "Markdown resource; agent-specific discovery is documented separately"
+    },
+    {
+      "id": "docling",
+      "kind": "tool",
+      "title": "Docling document parser",
+      "description": "Layout-aware CLI and Python library for converting PDF, DOCX, PPTX, XLSX, and HTML into structured Markdown and JSON.",
+      "domain": "ai-ml",
+      "tags": [
+        "docling",
+        "pdf",
+        "docx",
+        "markdown",
+        "ingestion"
+      ],
+      "path": "tools/cli/docling.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "ai-ml",
+        "resource_type": "cli",
+        "official_url": "https://github.com/docling-project/docling",
+        "repository_url": "https://github.com/docling-project/docling",
+        "documentation_url": "https://github.com/docling-project/docling",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "local model cache if layout/OCR models are enabled",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "PDF and Office document ingestion",
+          "table and layout extraction to Markdown"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/docling-project/docling"
+        ]
+      }
+    },
+    {
+      "id": "markitdown",
+      "kind": "tool",
+      "title": "MarkItDown document converter",
+      "description": "Lightweight Python CLI and library for converting DOCX, PPTX, XLSX, PDF, and HTML files into LLM-ready Markdown.",
+      "domain": "ai-ml",
+      "tags": [
+        "markitdown",
+        "markdown",
+        "office",
+        "pdf",
+        "ingestion"
+      ],
+      "path": "tools/cli/markitdown.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "ai-ml",
+        "resource_type": "cli",
+        "official_url": "https://github.com/microsoft/markitdown",
+        "repository_url": "https://github.com/microsoft/markitdown",
+        "documentation_url": "https://github.com/microsoft/markitdown",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "Office and PDF to Markdown conversion",
+          "lightweight document ingestion"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/microsoft/markitdown"
+        ]
+      }
+    },
+    {
+      "id": "crawl4ai",
+      "kind": "tool",
+      "title": "Crawl4AI web crawler",
+      "description": "Async Playwright-backed web crawler and scraper extracting clean Markdown and structured JSON from JS-rendered pages.",
+      "domain": "ai-ml",
+      "tags": [
+        "crawl4ai",
+        "web-crawling",
+        "markdown",
+        "playwright",
+        "ingestion"
+      ],
+      "path": "tools/cli/crawl4ai.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "ai-ml",
+        "resource_type": "library",
+        "official_url": "https://github.com/unclecode/crawl4ai",
+        "repository_url": "https://github.com/unclecode/crawl4ai",
+        "documentation_url": "https://github.com/unclecode/crawl4ai",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "optional user-supplied model provider if LLM extraction strategies are enabled",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "JS-rendered site to Markdown",
+          "structured web content ingestion"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Crawl only authorized targets and sanitize extracted text"
+        ],
+        "evidence_urls": [
+          "https://github.com/unclecode/crawl4ai"
+        ]
+      }
+    },
+    {
+      "id": "mem0",
+      "kind": "tool",
+      "title": "Mem0 agent memory layer",
+      "description": "Persistent memory library for AI agents supporting local vector, key-value, and graph state across user and session scopes.",
+      "domain": "ai-ml",
+      "tags": [
+        "mem0",
+        "memory",
+        "agents",
+        "rag",
+        "vector-store"
+      ],
+      "path": "tools/ai/mem0.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "Apache-2.0",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "ai-ml",
+        "resource_type": "library",
+        "official_url": "https://github.com/mem0ai/mem0",
+        "repository_url": "https://github.com/mem0ai/mem0",
+        "documentation_url": "https://github.com/mem0ai/mem0",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (Apache-2.0)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "local vector/DB storage when self-hosted",
+        "traffic_cost": "none",
+        "inference_cost": "optional user-supplied embedder or LLM provider",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "cross-session agent memory",
+          "scoped user/project context retrieval"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version and storage backend before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/mem0ai/mem0"
+        ]
+      }
     }
   ]
 }

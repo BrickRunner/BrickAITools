@@ -1,9 +1,11 @@
+import json
 import tempfile
 import subprocess
 import sys
 import unittest
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = spec_from_file_location("setup_host", ROOT / "bootstrap/setup_host.py")
@@ -167,6 +169,63 @@ class HostSetupTests(unittest.TestCase):
                 setup_host.setup(host, apply=True)
             self.assertFalse((host / "AGENTS.md").exists())
             self.assertEqual((host / "target.md").read_text(), "Keep this text")
+
+    def test_init_host_standalone_binds_mcp_root_dot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            host = Path(directory)
+            (host / "pyproject.toml").write_text('[project]\nname="demo"\n', encoding="utf-8")
+
+            with patch.object(setup_host.shutil, "which", return_value="/usr/local/bin/brickai"):
+                res = setup_host.init_host(host, host="all", apply=True)
+                self.assertTrue(res["ok"])
+                self.assertTrue(res["standalone"])
+                self.assertEqual(
+                    res["mcp_config"],
+                    {"command": "brickai", "args": ["mcp", "serve", "--root", "."]},
+                )
+
+                mcp_json = json.loads((host / ".mcp.json").read_text(encoding="utf-8"))
+                self.assertEqual(
+                    mcp_json["mcpServers"]["brickai"]["args"],
+                    ["mcp", "serve", "--root", "."],
+                )
+                gemini_json = json.loads((host / ".gemini" / "settings.json").read_text(encoding="utf-8"))
+                self.assertEqual(
+                    gemini_json["mcpServers"]["brickai"]["args"],
+                    ["mcp", "serve", "--root", "."],
+                )
+                codex_toml = (host / ".codex" / "config.toml").read_text(encoding="utf-8")
+                self.assertIn('args = ["mcp", "serve", "--root", "."]', codex_toml)
+                opencode_json = json.loads((host / "opencode.json").read_text(encoding="utf-8"))
+                self.assertEqual(
+                    opencode_json["mcp"]["brickai"]["command"],
+                    ["brickai", "mcp", "serve", "--root", "."],
+                )
+                brickai_cfg = json.loads((host / ".brickai" / "config.json").read_text(encoding="utf-8"))
+                self.assertEqual(
+                    brickai_cfg["mcp_server"]["args"],
+                    ["mcp", "serve", "--root", "."],
+                )
+
+            with patch.object(setup_host.shutil, "which", return_value=None):
+                res_py = setup_host.init_host(host, host="claude", dry_run=True)
+                self.assertTrue(res_py["standalone"])
+                self.assertEqual(
+                    res_py["mcp_config"]["args"],
+                    ["-m", "brickai.cli", "mcp", "serve", "--root", "."],
+                )
+
+    def test_init_host_embedded_and_self_not_standalone(self):
+        with tempfile.TemporaryDirectory() as directory:
+            host = Path(directory)
+            (host / "BrickAITools").symlink_to(ROOT, target_is_directory=True)
+            res_embedded = setup_host.init_host(host, dry_run=True)
+            self.assertFalse(res_embedded["standalone"])
+            self.assertEqual(res_embedded["toolkit_dir"], "BrickAITools")
+
+        res_self = setup_host.init_host(ROOT, dry_run=True)
+        self.assertFalse(res_self["standalone"])
+        self.assertEqual(res_self["toolkit_dir"], ".")
 
 
 if __name__ == "__main__":

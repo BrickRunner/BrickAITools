@@ -1065,6 +1065,326 @@ class VideoStudioScene(Scene):
     return [scene_file, render_file]
 
 
+def _format_srt_timestamp(total_ms: int) -> str:
+    """Format a non-negative millisecond offset as HH:MM:SS,mmm."""
+    clamped = max(0, int(total_ms))
+    hours, rem = divmod(clamped, 3_600_000)
+    minutes, rem = divmod(rem, 60_000)
+    seconds, millis = divmod(rem, 1_000)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d},{millis:03d}"
+
+
+def _render_subtitles_srt(manifest: dict[str, Any]) -> str:
+    """Generate sequential SubRip (.srt) cues from scene durations and captions/headlines."""
+    blocks: list[str] = []
+    elapsed_ms = 0
+    for idx, scene in enumerate(manifest["scenes"], start=1):
+        dur_ms = max(1, int(round(float(scene["duration_sec"]) * 1000)))
+        start_tc = _format_srt_timestamp(elapsed_ms)
+        end_tc = _format_srt_timestamp(elapsed_ms + dur_ms)
+        elapsed_ms += dur_ms
+
+        raw_caption = str(scene.get("caption") or "").strip()
+        raw_headline = str(scene.get("headline") or "").strip()
+        cue_text = re.sub(r"\s+", " ", raw_caption or raw_headline).strip()
+        blocks.append(f"{idx}\n{start_tc} --> {end_tc}\n{cue_text}")
+    return "\n\n".join(blocks) + "\n"
+
+
+def _render_storyboard_html(manifest: dict[str, Any]) -> str:
+    """Generate a responsive visual contact sheet inspecting all scenes and theme tokens."""
+    title = str(manifest["title"])
+    engine = str(manifest["engine"])
+    resolution = str(manifest["resolution"])
+    fps = int(manifest["fps"])
+    theme = manifest["theme"]
+    bg = str(theme["bg"])
+    fg = str(theme["fg"])
+    accent = str(theme["accent"])
+    font = str(theme["font"])
+    scenes = manifest["scenes"]
+    total_sec = round(sum(float(s["duration_sec"]) for s in scenes), 3)
+
+    cards_html: list[str] = []
+    elapsed_ms = 0
+    for idx, scene in enumerate(scenes, start=1):
+        sid = html.escape(str(scene["id"]))
+        archetype = str(scene["archetype"])
+        dur = float(scene["duration_sec"])
+        dur_ms = max(1, int(round(dur * 1000)))
+        start_tc = _format_srt_timestamp(elapsed_ms)
+        end_tc = _format_srt_timestamp(elapsed_ms + dur_ms)
+        elapsed_ms += dur_ms
+
+        headline = html.escape(str(scene["headline"]))
+        caption = str(scene.get("caption") or "").strip()
+        transition = html.escape(str(scene.get("transition") or "fade"))
+        visual_html = _render_visual_html(scene.get("visual"), archetype)
+        caption_html = (
+            f'<p class="sb-caption">{html.escape(caption)}</p>'
+            if caption
+            else '<p class="sb-caption sb-caption--empty">No spoken caption (uses headline cue)</p>'
+        )
+
+        cards_html.append(
+            f"""      <article class="sb-card" data-scene-number="{idx}" data-scene-id="{sid}" data-archetype="{html.escape(archetype)}">
+        <div class="sb-card-header">
+          <span class="sb-scene-num">Scene {idx:02d}</span>
+          <span class="sb-badge">{html.escape(archetype)}</span>
+          <span class="sb-duration">{dur:g}s</span>
+        </div>
+        <div class="sb-frame">
+          <div class="sb-frame-accent" aria-hidden="true"></div>
+          <div class="sb-frame-meta">
+            <span>#{sid}</span>
+            <span>{transition}</span>
+          </div>
+          <h2 class="sb-headline">{headline}</h2>
+          {visual_html}
+        </div>
+        <div class="sb-card-footer">
+          {caption_html}
+          <div class="sb-timecode">{start_tc} &rarr; {end_tc}</div>
+        </div>
+      </article>"""
+        )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{html.escape(title)} — Storyboard Contact Sheet</title>
+  <style>
+    :root {{
+      --bg: {html.escape(bg)};
+      --fg: {html.escape(fg)};
+      --accent: {html.escape(accent)};
+      --font: {json.dumps(font)}, "Inter", system-ui, -apple-system, sans-serif;
+    }}
+    * {{ box-sizing: border-box; }}
+    html, body {{
+      margin: 0;
+      padding: 0;
+      background: #060911;
+      color: #f8fafc;
+      font-family: var(--font);
+      line-height: 1.5;
+      overflow-x: clip;
+    }}
+    .sb-shell {{
+      width: min(100% - 2rem, 1320px);
+      margin: 0 auto;
+      padding: 2rem 0 3.5rem;
+    }}
+    .sb-header {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.25rem;
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    }}
+    .sb-eyebrow {{
+      margin: 0 0 0.35rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }}
+    .sb-title {{
+      margin: 0;
+      font-size: clamp(1.5rem, 3vw, 2.35rem);
+      line-height: 1.15;
+    }}
+    .sb-specs {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+    }}
+    .sb-pill {{
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #e2e8f0;
+    }}
+    .sb-theme-preview {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }}
+    .sb-swatch {{
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }}
+    .sb-chip {{
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: inline-block;
+      flex-shrink: 0;
+    }}
+    .sb-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+      gap: 1.25rem;
+    }}
+    .sb-card {{
+      display: flex;
+      flex-direction: column;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 14px;
+      overflow: hidden;
+    }}
+    .sb-card-header {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 0.82rem;
+    }}
+    .sb-scene-num {{
+      font-weight: 700;
+      color: #f8fafc;
+    }}
+    .sb-badge {{
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--bg);
+      font-weight: 700;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }}
+    .sb-duration {{
+      font-variant-numeric: tabular-nums;
+      color: #94a3b8;
+      font-weight: 600;
+    }}
+    .sb-frame {{
+      position: relative;
+      background: radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%), var(--bg);
+      color: var(--fg);
+      padding: 1.15rem 1rem;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.65rem;
+    }}
+    .sb-frame-accent {{
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent);
+    }}
+    .sb-frame-meta {{
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--accent);
+      opacity: 0.9;
+    }}
+    .sb-headline {{
+      margin: 0;
+      font-size: 1.12rem;
+      line-height: 1.25;
+      color: var(--fg);
+    }}
+    .flow-nodes {{ display: flex; flex-wrap: wrap; gap: 0.35rem; }}
+    .flow-node, .cta-pill {{
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      font-size: 0.75rem;
+    }}
+    .metric-callout {{ display: flex; align-items: baseline; gap: 0.5rem; }}
+    .metric-value {{ font-size: 1.35rem; font-weight: 800; color: var(--accent); }}
+    .scene-code {{
+      margin: 0;
+      padding: 0.5rem 0.65rem;
+      border-radius: 6px;
+      background: rgba(2, 6, 23, 0.75);
+      font-size: 0.74rem;
+      overflow-x: auto;
+    }}
+    .sb-card-footer {{
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      margin-top: auto;
+    }}
+    .sb-caption {{
+      margin: 0;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }}
+    .sb-caption--empty {{
+      color: #64748b;
+      font-style: italic;
+    }}
+    .sb-timecode {{
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }}
+    @media (prefers-reduced-motion: reduce) {{
+      *, *::before, *::after {{ transition: none !important; animation: none !important; }}
+    }}
+  </style>
+</head>
+<body>
+  <main id="storyboard" class="sb-shell" data-engine="{html.escape(engine)}" data-resolution="{html.escape(resolution)}" data-fps="{fps}">
+    <header class="sb-header">
+      <div>
+        <p class="sb-eyebrow">Storyboard Contact Sheet</p>
+        <h1 class="sb-title">{html.escape(title)}</h1>
+        <div class="sb-specs">
+          <span class="sb-pill">Engine: {html.escape(engine)}</span>
+          <span class="sb-pill">Resolution: {html.escape(resolution)}</span>
+          <span class="sb-pill">FPS: {fps}</span>
+          <span class="sb-pill">Scenes: {len(scenes)}</span>
+          <span class="sb-pill">Total: {total_sec}s</span>
+        </div>
+      </div>
+      <aside class="sb-theme-preview" aria-label="Color and font theme preview">
+        <span class="sb-swatch"><span class="sb-chip" style="background:{html.escape(bg)}"></span>bg {html.escape(bg)}</span>
+        <span class="sb-swatch"><span class="sb-chip" style="background:{html.escape(fg)}"></span>fg {html.escape(fg)}</span>
+        <span class="sb-swatch"><span class="sb-chip" style="background:{html.escape(accent)}"></span>accent {html.escape(accent)}</span>
+        <span class="sb-swatch">font: {html.escape(font)}</span>
+      </aside>
+    </header>
+    <section class="sb-grid" aria-label="Storyboard scenes">
+{chr(10).join(cards_html)}
+    </section>
+  </main>
+</body>
+</html>
+"""
+
+
 def _load_manifest_arg(
     manifest_path_or_dict: Path | str | dict[str, Any] | None,
     root: Path | str | None,
@@ -1142,6 +1462,12 @@ def build_video(
             "warnings": validation["warnings"],
             "errors": [f"Unsupported engine {engine!r}."],
         }
+
+    srt_file = out_path / "subtitles.srt"
+    srt_file.write_text(_render_subtitles_srt(manifest), encoding="utf-8")
+    storyboard_file = out_path / "storyboard.html"
+    storyboard_file.write_text(_render_storyboard_html(manifest), encoding="utf-8")
+    written.extend([srt_file, storyboard_file])
 
     return {
         "ok": True,

@@ -252,12 +252,18 @@ def init_host(
 
     effective_apply = bool(apply and not dry_run)
 
+    has_embedded_toolkit = (
+        (host_path / "BrickAITools").exists()
+        and (host_path / "BrickAITools").resolve() == TOOLKIT
+    )
+    standalone = host_path != TOOLKIT and not has_embedded_toolkit
+
     if toolkit_dir is not None:
         rel = Path(toolkit_dir)
         if ".." in rel.parts:
             raise ValueError("toolkit_dir cannot contain parent traversal")
         resolved_toolkit_dir = rel.as_posix()
-    elif (host_path / "BrickAITools").exists() and (host_path / "BrickAITools").resolve() == TOOLKIT:
+    elif has_embedded_toolkit:
         resolved_toolkit_dir = "BrickAITools"
     elif host_path == TOOLKIT:
         resolved_toolkit_dir = "."
@@ -272,11 +278,11 @@ def init_host(
     brickai_bin = shutil.which("brickai")
     if brickai_bin:
         mcp_cmd = "brickai"
-        mcp_args = ["mcp", "serve"]
+        mcp_args = ["mcp", "serve", "--root", "."]
         mcp_env: dict[str, str] = {}
     else:
         mcp_cmd = sys.executable
-        mcp_args = ["-m", "brickai.cli", "mcp", "serve"]
+        mcp_args = ["-m", "brickai.cli", "mcp", "serve", "--root", "."]
         mcp_env = {"PYTHONPATH": str(TOOLKIT)}
 
     entries = ENTRIES if host == "all" else (AGENT_ENTRY[host],)
@@ -371,6 +377,7 @@ def init_host(
         "target": str(host_path),
         "host": host,
         "dry_run": not effective_apply,
+        "standalone": standalone,
         "toolkit_dir": resolved_toolkit_dir,
         "entry_bytes": entry_bytes,
         "rendered_entry": instruction,

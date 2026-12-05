@@ -90,11 +90,32 @@ def _db_path(root: str | Path | None = None) -> Path:
     return brickai_dir / "memory.db"
 
 
-def _connect(root: str | Path | None = None) -> sqlite3.Connection:
-    conn = sqlite3.connect(_db_path(root))
+def _global_db_path(
+    global_root: str | Path | None = None,
+    *,
+    create_dir: bool = False,
+) -> Path:
+    base = (
+        Path(global_root).expanduser().resolve()
+        if global_root is not None
+        else Path.home()
+    )
+    brickai_dir = base / ".brickai"
+    if create_dir:
+        brickai_dir.mkdir(parents=True, exist_ok=True)
+    return brickai_dir / "memory.db"
+
+
+def _connect_db(db_path: Path) -> sqlite3.Connection:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     conn.executescript(_SCHEMA_SQL)
     return conn
+
+
+def _connect(root: str | Path | None = None) -> sqlite3.Connection:
+    return _connect_db(_db_path(root))
 
 
 def _utc_now() -> datetime:
@@ -147,6 +168,8 @@ def memory_record(
     source_url: str | None = None,
     ttl_days: float | int | None = None,
     root: str | Path | None = None,
+    global_scope: bool = False,
+    global_root: str | Path | None = None,
 ) -> dict:
     """Record a memory entry with secret redaction and optional TTL."""
     if kind not in VALID_KINDS:
@@ -166,7 +189,12 @@ def memory_record(
     clean_source_url = _redact_text(source_url) if source_url else None
     created_at = now.isoformat()
 
-    conn = _connect(root)
+    db_path = (
+        _global_db_path(global_root, create_dir=True)
+        if global_scope
+        else _db_path(root)
+    )
+    conn = _connect_db(db_path)
     try:
         with conn:
             conn.execute(
@@ -203,24 +231,16 @@ def memory_record(
     }
 
 
-def memory_query(
-    query: str,
-    kind: str | None = None,
-    limit: int = 5,
-    include_expired: bool = False,
-    root: str | Path | None = None,
+def _query_db(
+    db_path: Path,
+    fts_query: str,
+    *,
+    kind: str | None,
+    limit: int,
+    include_expired: bool,
+    now_iso: str,
+    origin: str | None = None,
 ) -> list[dict]:
-    """Query memories using sanitized FTS5 BM25 ranking."""
-    if kind is not None and kind not in VALID_KINDS:
-        raise ValueError(f"Invalid memory kind {kind!r}; expected one of {sorted(VALID_KINDS)}")
-    if limit <= 0:
-        return []
-
-    fts_query = _sanitize_fts_query(query)
-    if not fts_query:
-        return []
-
-    now_iso = _utc_now().isoformat()
     where_clauses = ["memories_fts MATCH ?"]
     params: list[object] = [fts_query]
 
@@ -241,19 +261,93 @@ def memory_query(
         LIMIT ?
     """
 
-    conn = _connect(root)
+    conn = _connect_db(db_path)
     try:
         rows = conn.execute(sql, params).fetchall()
     finally:
         conn.close()
 
-    return [_row_to_dict(row, score=float(row["bm25_score"])) for row in rows]
+    results = [_row_to_dict(row, score=float(row["bm25_score"])) for row in rows]
+    if origin is not None:
+        for item in results:
+            item["origin"] = origin
+    return results
 
 
-def memory_prune(root: str | Path | None = None) -> dict:
+def memory_query(
+    query: str,
+    kind: str | None = None,
+    limit: int = 5,
+    include_expired: bool = False,
+    root: str | Path | None = None,
+    include_global: bool = False,
+    global_root: str | Path | None = None,
+) -> list[dict]:
+    """Query memories using sanitized FTS5 BM25 ranking."""
+    if kind is not None and kind not in VALID_KINDS:
+        raise ValueError(f"Invalid memory kind {kind!r}; expected one of {sorted(VALID_KINDS)}")
+    if limit <= 0:
+        return []
+
+    fts_query = _sanitize_fts_query(query)
+    if not fts_query:
+        return []
+
+    now_iso = _utc_now().isoformat()
+    local_path = _db_path(root)
+    if not include_global:
+        return _query_db(
+            local_path,
+            fts_query,
+            kind=kind,
+            limit=limit,
+            include_expired=include_expired,
+            now_iso=now_iso,
+        )
+
+    local_results = _query_db(
+        local_path,
+        fts_query,
+        kind=kind,
+        limit=limit,
+        include_expired=include_expired,
+        now_iso=now_iso,
+        origin="local",
+    )
+    global_path = _global_db_path(global_root, create_dir=False)
+    if not global_path.is_file() or global_path.resolve() == local_path.resolve():
+        return local_results
+
+    global_results = _query_db(
+        global_path,
+        fts_query,
+        kind=kind,
+        limit=limit,
+        include_expired=include_expired,
+        now_iso=now_iso,
+        origin="global",
+    )
+    merged = local_results + global_results
+    merged.sort(key=lambda item: item["created_at"], reverse=True)
+    merged.sort(key=lambda item: float(item["score"]))
+    return merged[:limit]
+
+
+def memory_prune(
+    root: str | Path | None = None,
+    global_scope: bool = False,
+    global_root: str | Path | None = None,
+) -> dict:
     """Remove expired memory entries and VACUUM the SQLite database."""
     now_iso = _utc_now().isoformat()
-    conn = _connect(root)
+    if global_scope:
+        db_path = _global_db_path(global_root, create_dir=False)
+        if not db_path.is_file():
+            return {"deleted": 0}
+    else:
+        db_path = _db_path(root)
+
+    conn = _connect_db(db_path)
     try:
         with conn:
             cursor = conn.execute(
