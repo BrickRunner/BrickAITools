@@ -80,6 +80,85 @@
           "https://github.com/microsoft/playwright"
         ]
       }
+    },
+    {
+      "id": "browser-use",
+      "kind": "tool",
+      "title": "browser-use automation library",
+      "description": "Python browser-automation library on Playwright for DOM verification and QA flows.",
+      "domain": "software-engineering",
+      "tags": [
+        "browser-use",
+        "playwright",
+        "browser-automation",
+        "qa",
+        "python"
+      ],
+      "path": "tools/qa/browser-use.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "library",
+        "official_url": "https://github.com/browser-use/browser-use",
+        "repository_url": "https://github.com/browser-use/browser-use",
+        "documentation_url": "https://github.com/browser-use/browser-use",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "optional user-supplied model provider if LLM-driven navigation is enabled",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "browser QA flows",
+          "automated DOM interaction"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/browser-use/browser-use"
+        ]
+      }
     }
   ]
 }

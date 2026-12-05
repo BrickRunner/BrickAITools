@@ -476,6 +476,87 @@
       }
     },
     {
+      "id": "context7-mcp",
+      "kind": "tool",
+      "title": "Context7 MCP documentation server",
+      "description": "Optional MCP server retrieving version-specific library documentation and code examples.",
+      "domain": "automation",
+      "tags": [
+        "context7",
+        "mcp",
+        "documentation",
+        "libraries",
+        "reference"
+      ],
+      "path": "tools/mcp/context7-mcp.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "automation",
+        "resource_type": "mcp",
+        "official_url": "https://github.com/upstash/context7-mcp",
+        "repository_url": "https://github.com/upstash/context7-mcp",
+        "documentation_url": "https://github.com/upstash/context7-mcp",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local",
+          "network_public_docs"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "public docs network traffic",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk",
+          "Network traffic"
+        ],
+        "local_execution": true,
+        "internet_required": true,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "version-specific library docs",
+          "framework API lookup"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/upstash/context7-mcp"
+        ]
+      }
+    },
+    {
       "id": "rest-api-implementation",
       "kind": "skill",
       "title": "REST API implementation",
@@ -1449,6 +1530,164 @@
       }
     },
     {
+      "id": "repomix",
+      "kind": "tool",
+      "title": "Repomix repository packer",
+      "description": "Pack local repository files into structured AI-ready XML, Markdown, or text bundles.",
+      "domain": "software-engineering",
+      "tags": [
+        "repomix",
+        "context",
+        "packing",
+        "repository",
+        "cli"
+      ],
+      "path": "tools/cli/repomix.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "cli",
+        "official_url": "https://github.com/yamadashy/repomix",
+        "repository_url": "https://github.com/yamadashy/repomix",
+        "documentation_url": "https://github.com/yamadashy/repomix",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "repository context packing",
+          "token budget inspection"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/yamadashy/repomix"
+        ]
+      }
+    },
+    {
+      "id": "claude-task-master",
+      "kind": "tool",
+      "title": "Claude Task Master planner",
+      "description": "Optional CLI and MCP task manager for decomposing specs into dependency-ordered subtasks.",
+      "domain": "software-engineering",
+      "tags": [
+        "task-master",
+        "planning",
+        "tasks",
+        "mcp",
+        "workflow"
+      ],
+      "path": "tools/cli/claude-task-master.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "mcp",
+        "official_url": "https://github.com/eyaltoledano/claude-task-master",
+        "repository_url": "https://github.com/eyaltoledano/claude-task-master",
+        "documentation_url": "https://github.com/eyaltoledano/claude-task-master",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "optional user-supplied model provider if AI planning commands are used",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "task decomposition",
+          "dependency tracking"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/eyaltoledano/claude-task-master"
+        ]
+      }
+    },
+    {
       "id": "sql-query-review",
       "kind": "knowledge",
       "title": "SQL query review",
@@ -2027,6 +2266,85 @@
         ],
         "evidence_urls": [
           "https://github.com/microsoft/playwright"
+        ]
+      }
+    },
+    {
+      "id": "browser-use",
+      "kind": "tool",
+      "title": "browser-use automation library",
+      "description": "Python browser-automation library on Playwright for DOM verification and QA flows.",
+      "domain": "software-engineering",
+      "tags": [
+        "browser-use",
+        "playwright",
+        "browser-automation",
+        "qa",
+        "python"
+      ],
+      "path": "tools/qa/browser-use.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "software-engineering",
+        "resource_type": "library",
+        "official_url": "https://github.com/browser-use/browser-use",
+        "repository_url": "https://github.com/browser-use/browser-use",
+        "documentation_url": "https://github.com/browser-use/browser-use",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "optional user-supplied model provider if LLM-driven navigation is enabled",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "browser QA flows",
+          "automated DOM interaction"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/browser-use/browser-use"
         ]
       }
     },
@@ -3450,6 +3768,243 @@
         "evidence_urls": [
           "https://github.com/apache/echarts",
           "https://github.com/observablehq/plot"
+        ]
+      }
+    },
+    {
+      "id": "shadcn-ui",
+      "kind": "tool",
+      "title": "shadcn/ui component library",
+      "description": "Copy-owned React, Tailwind CSS, and Radix UI primitives for accessible web interfaces.",
+      "domain": "design-ux",
+      "tags": [
+        "shadcn-ui",
+        "react",
+        "tailwind",
+        "radix",
+        "components"
+      ],
+      "path": "tools/design/shadcn-ui.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/shadcn-ui/ui",
+        "repository_url": "https://github.com/shadcn-ui/ui",
+        "documentation_url": "https://github.com/shadcn-ui/ui",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "accessible UI primitives",
+          "design system scaffolding"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/shadcn-ui/ui"
+        ]
+      }
+    },
+    {
+      "id": "21st-dev",
+      "kind": "tool",
+      "title": "21st.dev UI component catalog",
+      "description": "Open-source React and Tailwind CSS component registry for building web UI sections.",
+      "domain": "design-ux",
+      "tags": [
+        "21st-dev",
+        "react",
+        "tailwind",
+        "ui-registry",
+        "components"
+      ],
+      "path": "tools/design/21st-dev.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/serafimcloud/21st",
+        "repository_url": "https://github.com/serafimcloud/21st",
+        "documentation_url": "https://github.com/serafimcloud/21st",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "landing page sections",
+          "Tailwind UI composition"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/serafimcloud/21st"
+        ]
+      }
+    },
+    {
+      "id": "assistant-ui",
+      "kind": "tool",
+      "title": "assistant-ui chat interface library",
+      "description": "React TypeScript library for streaming AI chat threads, composers, and tool-call UI.",
+      "domain": "design-ux",
+      "tags": [
+        "assistant-ui",
+        "react",
+        "chat-ui",
+        "streaming",
+        "ai-ux"
+      ],
+      "path": "tools/design/assistant-ui.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/assistant-ui/assistant-ui",
+        "repository_url": "https://github.com/assistant-ui/assistant-ui",
+        "documentation_url": "https://github.com/assistant-ui/assistant-ui",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_npm_package",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [],
+        "integration_status": "optional",
+        "use_cases": [
+          "AI chat threads",
+          "tool-call rendering"
+        ],
+        "limitations": [
+          "Optional package not bundled by default",
+          "Verify host binary/package version before use"
+        ],
+        "evidence_urls": [
+          "https://github.com/assistant-ui/assistant-ui"
         ]
       }
     }
