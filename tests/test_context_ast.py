@@ -174,3 +174,257 @@ def test_build_symbol_map_token_reduction_on_brickai_core() -> None:
     assert result["included_files"] == len(core_files)
     reduction = 1.0 - (result["estimated_tokens"] / raw_tokens)
     assert reduction >= 0.40, f"Expected >= 40% token reduction, got {reduction:.2%}"
+
+
+def test_extract_python_decorated_routes_and_classes(tmp_path: Path) -> None:
+    routes_file = tmp_path / "routes.py"
+    routes_file.write_text(
+        "\n".join(
+            [
+                "from dataclasses import dataclass",
+                "",
+                "@dataclass(frozen=True)",
+                "class ItemSchema:",
+                "    name: str",
+                "",
+                '    @property',
+                "    def label(self) -> str:",
+                "        return self.name",
+                "",
+                '@router.get("/items")',
+                "async def list_items(limit: int = 10) -> list[dict]:",
+                "    return []",
+                "",
+                "@router.post(",
+                '    "/items",',
+                "    status_code=201,",
+                ")",
+                '@require_role("admin")',
+                "def create_item(payload: ItemSchema) -> dict:",
+                '    return {"name": payload.name}',
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    symbols = extract_symbols(routes_file)
+    by_name = {(s["kind"], s["name"]): s for s in symbols}
+
+    cls_sym = by_name[("class", "ItemSchema")]
+    assert cls_sym["start_line"] == 3
+    assert cls_sym["end_line"] == 9
+    assert cls_sym["signature"] == "@dataclass(frozen=True) class ItemSchema"
+
+    prop_sym = by_name[("def", "label")]
+    assert prop_sym["start_line"] == 7
+    assert prop_sym["end_line"] == 9
+    assert prop_sym["signature"].startswith("@property def label(")
+
+    get_sym = by_name[("async def", "list_items")]
+    assert get_sym["start_line"] == 11
+    assert get_sym["end_line"] == 13
+    assert '@router.get("/items")' in get_sym["signature"]
+    assert "async def list_items(" in get_sym["signature"]
+
+    post_sym = by_name[("def", "create_item")]
+    assert post_sym["start_line"] == 15
+    assert post_sym["end_line"] == 21
+    assert "@router.post('/items', status_code=201)" in post_sym["signature"]
+    assert '@require_role("admin")' in post_sym["signature"]
+    assert "def create_item(" in post_sym["signature"]
+
+
+def test_extract_polyglot_multiline_ts_tsx_go_rust_and_balanced_braces(tmp_path: Path) -> None:
+    tsx_file = tmp_path / "Hero.tsx"
+    tsx_file.write_text(
+        "\n".join(
+            [
+                "// export function CommentedOutFake() {",
+                "/* export const BlockCommentFake = ({ x }: Props) => {",
+                "  return null;",
+                "}; */",
+                "export interface HeroProps<T = string>",
+                "  extends BaseProps {",
+                "  title: T;",
+                '  hint?: "{ not a block }";',
+                "}",
+                "",
+                "export type ApiResult<T> =",
+                "  | { ok: true; data: T }",
+                "  | { ok: false; error: string };",
+                "",
+                "export const Hero = ({",
+                "  title,",
+                '  subtitle = "} ignored brace",',
+                "}: {",
+                "  title: string;",
+                "  subtitle?: string;",
+                "}) => {",
+                "  // } comment brace inside body",
+                "  /* { block comment } */",
+                "  const pattern = /\\{foo\\}/g;",
+                "  return (",
+                "    <section>",
+                "      <p>Don't break on apostrophe</p>",
+                "      <span>{`${title} } ${subtitle}`}</span>",
+                "    </section>",
+                "  );",
+                "};",
+                "",
+                "export const Badge = ({",
+                "  label,",
+                "}: BadgeProps) => (",
+                "  <span>{label}</span>",
+                ");",
+                "",
+                "export default function PageShell({",
+                "  children,",
+                "}: PageProps) {",
+                "  return <main>{children}</main>;",
+                "}",
+                "",
+                "export class ApiClient {",
+                "  async fetchItems(",
+                "    orgId: string,",
+                "    opts: { limit: number },",
+                "  ): Promise<string[]> {",
+                "    return [orgId];",
+                "  }",
+                "}",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    tsx_syms = extract_symbols(tsx_file)
+    names = [s["name"] for s in tsx_syms]
+    assert "CommentedOutFake" not in names
+    assert "BlockCommentFake" not in names
+
+    by_ts = {(s["kind"], s["name"]): s for s in tsx_syms}
+    assert by_ts[("interface", "HeroProps")]["start_line"] == 5
+    assert by_ts[("interface", "HeroProps")]["end_line"] == 9
+    assert by_ts[("type", "ApiResult")]["start_line"] == 11
+    assert by_ts[("type", "ApiResult")]["end_line"] == 13
+
+    hero = by_ts[("component", "Hero")]
+    assert hero["start_line"] == 15
+    assert hero["end_line"] == 31
+    assert "=>" in hero["signature"]
+
+    badge = by_ts[("component", "Badge")]
+    assert badge["start_line"] == 33
+    assert badge["end_line"] == 37
+
+    page_shell = by_ts[("component", "PageShell")]
+    assert page_shell["start_line"] == 39
+    assert page_shell["end_line"] == 43
+
+    api_client = by_ts[("class", "ApiClient")]
+    assert api_client["start_line"] == 45
+    assert api_client["end_line"] == 52
+
+    fetch_items = by_ts[("method", "fetchItems")]
+    assert fetch_items["start_line"] == 46
+    assert fetch_items["end_line"] == 51
+
+    go_file = tmp_path / "server.go"
+    go_file.write_text(
+        "\n".join(
+            [
+                "package main",
+                "",
+                "type Server struct {",
+                "    Addr string",
+                "}",
+                "",
+                "func (s *Server) Handle(",
+                "    ctx context.Context,",
+                "    req *Request, // ) ignored",
+                ") (",
+                "    *Response,",
+                "    error,",
+                ") {",
+                '    raw := `{"close": "}"}`',
+                "    /* } ignored block comment */",
+                "    return &Response{Body: raw}, nil",
+                "}",
+                "",
+                "func (s *Store[T]) Get(id string) (T, bool) {",
+                "    var zero T",
+                "    return zero, false",
+                "}",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    go_syms = extract_symbols(go_file)
+    by_go = {(s["kind"], s["name"]): s for s in go_syms}
+    assert by_go[("struct", "Server")]["start_line"] == 3
+    assert by_go[("struct", "Server")]["end_line"] == 5
+    handle_sym = by_go[("function", "Handle")]
+    assert handle_sym["start_line"] == 7
+    assert handle_sym["end_line"] == 17
+    assert "func (s *Server) Handle(" in handle_sym["signature"]
+    get_sym = by_go[("function", "Get")]
+    assert get_sym["start_line"] == 19
+    assert get_sym["end_line"] == 22
+
+    rs_file = tmp_path / "service.rs"
+    rs_file.write_text(
+        "\n".join(
+            [
+                "#[derive(Debug, Clone)]",
+                "pub struct Server<T> {",
+                "    inner: T,",
+                "}",
+                "",
+                "pub enum Event {",
+                "    Started,",
+                "    Stopped,",
+                "}",
+                "",
+                "pub trait Handler<T> {",
+                "    fn name(&self) -> &str;",
+                "}",
+                "",
+                "impl<T: Clone> Handler<T> for Server<T>",
+                "where",
+                "    T: Send,",
+                "{",
+                "    fn name(&self) -> &str {",
+                '        "server"',
+                "    }",
+                "",
+                "    pub async fn handle_request<'a>(",
+                "        &self,",
+                "        payload: &'a str,",
+                "    ) -> Result<(), String>",
+                "    where",
+                "        T: Sync,",
+                "    {",
+                '        let raw = r#"{ "}" /* } */"#;',
+                "        /* /* nested } comment */ */",
+                "        let _ = (raw, payload);",
+                "        Ok(())",
+                "    }",
+                "}",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    rs_syms = extract_symbols(rs_file)
+    assert any(s["kind"] == "struct" and s["name"] == "Server" and s["start_line"] == 2 and s["end_line"] == 4 for s in rs_syms)
+    assert any(s["kind"] == "enum" and s["name"] == "Event" and s["start_line"] == 6 and s["end_line"] == 9 for s in rs_syms)
+    assert any(s["kind"] == "trait" and s["name"] == "Handler" and s["start_line"] == 11 and s["end_line"] == 13 for s in rs_syms)
+    assert any(s["kind"] == "impl" and s["name"] == "Handler for Server" and s["start_line"] == 15 and s["end_line"] == 35 for s in rs_syms)
+    assert any(
+        s["kind"] == "function"
+        and s["name"] == "handle_request"
+        and s["start_line"] == 23
+        and s["end_line"] == 34
+        and "pub async fn handle_request<'a>(" in s["signature"]
+        for s in rs_syms
+    )

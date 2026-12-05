@@ -7,7 +7,9 @@ import importlib
 import inspect
 import json
 import os
+import shlex
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -22,13 +24,13 @@ from brickai.core.autofix import (
 )
 from brickai.core.checkpoint import list_checkpoints, load_checkpoint, save_checkpoint
 from brickai.core.context_ast import ALWAYS_EXCLUDED_DIRS, ALWAYS_EXCLUDED_PREFIXES, build_symbol_map
-from brickai.core.health import doctor_report
+from brickai.core.health import doctor_report, setup_tools_plan
 from brickai.core.ingest import ingest_source
 from brickai.core.manifest_compiler import compile_manifests
 from brickai.core.memory import VALID_KINDS, memory_prune, memory_query, memory_record
 from brickai.core.patcher import apply_patch
 from brickai.core.paths import repo_root, resolve_within_root
-from brickai.core.policy_guard import PolicyViolation
+from brickai.core.policy_guard import PolicyViolation, validate_command
 from brickai.core.scaffolder import list_scaffolds, run_scaffold
 from brickai.core.security_audit import audit_project
 from brickai.mcp_server import serve_stdio
@@ -284,6 +286,97 @@ def _cmd_doctor(args: argparse.Namespace, use_json: bool) -> int:
     ]
     _emit(report, use_json, "\n".join(lines))
     return 0 if report["ok"] else 1
+
+
+def _cmd_setup_tools(args: argparse.Namespace, use_json: bool) -> int:
+    workspace = _resolve_workspace(args.root)
+    plan_res = setup_tools_plan(root=workspace)
+
+    if not args.apply:
+        lines = [
+            f"BrickAITools setup-tools (os={plan_res['os']})",
+            f"Installed: {', '.join(plan_res['installed']) if plan_res['installed'] else 'none'}",
+            f"Missing: {', '.join(plan_res['missing']) if plan_res['missing'] else 'none'}",
+        ]
+        if plan_res["plan"]:
+            lines.append("Install plan:")
+            for item in plan_res["plan"]:
+                lines.append(f"  - {item['tool']} ({item['manager']}): {item['command']}")
+            lines.append("Run 'brickai setup-tools --apply' to execute validated install commands.")
+        else:
+            lines.append("All optional tools are already installed.")
+        _emit(plan_res, use_json, "\n".join(lines))
+        return 0
+
+    for entry in plan_res.get("plan", []):
+        for cmd in entry.get("commands", []):
+            validate_command(cmd)
+
+    executed: list[dict[str, Any]] = []
+    all_ok = True
+    is_windows = plan_res.get("os") == "windows"
+    for entry in plan_res.get("plan", []):
+        tool = entry["tool"]
+        for cmd in entry.get("commands", []):
+            validate_command(cmd)
+            argv = shlex.split(cmd, posix=not is_windows)
+            if not argv:
+                continue
+            exe = argv[0]
+            exe_ok = Path(exe).is_file() if Path(exe).is_absolute() else (shutil.which(exe) is not None)
+            if not exe_ok:
+                executed.append(
+                    {
+                        "tool": tool,
+                        "command": cmd,
+                        "ok": False,
+                        "returncode": None,
+                        "stdout": "",
+                        "stderr": f"Package manager '{exe}' not found on PATH.",
+                    }
+                )
+                all_ok = False
+                break
+            proc = subprocess.run(
+                argv,
+                cwd=str(workspace),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            step_ok = proc.returncode == 0
+            executed.append(
+                {
+                    "tool": tool,
+                    "command": cmd,
+                    "ok": step_ok,
+                    "returncode": proc.returncode,
+                    "stdout": proc.stdout.strip(),
+                    "stderr": proc.stderr.strip(),
+                }
+            )
+            if not step_ok:
+                all_ok = False
+                break
+
+    result = {
+        **plan_res,
+        "ok": all_ok,
+        "applied": True,
+        "executed": executed,
+    }
+    if not executed:
+        text = "All optional tools are already installed; nothing to apply."
+    else:
+        lines = [f"BrickAITools setup-tools --apply: {'OK' if all_ok else 'ERRORS'}"]
+        for step in executed:
+            status = "OK" if step["ok"] else f"FAIL (rc={step['returncode']})"
+            lines.append(f"  - [{status}] {step['tool']}: {step['command']}")
+            if not step["ok"] and step["stderr"]:
+                lines.append(f"    {step['stderr']}")
+        text = "\n".join(lines)
+    _emit(result, use_json, text, error=not all_ok)
+    return 0 if all_ok else 1
 
 
 def _cmd_build_manifests(args: argparse.Namespace, use_json: bool) -> int:
@@ -593,6 +686,19 @@ def _build_parser() -> argparse.ArgumentParser:
     p_doctor = subparsers.add_parser("doctor", parents=[json_parent], help="Run environment and repository health diagnostics.")
     p_doctor.add_argument("--root", type=Path, default=None)
 
+    # setup-tools
+    p_setup_tools = subparsers.add_parser(
+        "setup-tools",
+        parents=[json_parent],
+        help="Show or apply OS-aware install plan for missing optional toolchain binaries.",
+    )
+    p_setup_tools.add_argument(
+        "--apply",
+        action="store_true",
+        help="Execute validated install commands for missing optional binaries.",
+    )
+    p_setup_tools.add_argument("--root", type=Path, default=None)
+
     # build-manifests
     p_bm = subparsers.add_parser("build-manifests", parents=[json_parent], help="Compile or validate modular resource manifests.")
     p_bm.add_argument("--check", action="store_true", help="Verify bundled manifests are up to date without writing.")
@@ -813,6 +919,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_mcp(args, use_json)
         if cmd == "doctor":
             return _cmd_doctor(args, use_json)
+        if cmd == "setup-tools":
+            return _cmd_setup_tools(args, use_json)
         if cmd == "build-manifests":
             return _cmd_build_manifests(args, use_json)
         if cmd == "context":

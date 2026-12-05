@@ -30,6 +30,12 @@
       "type": "string",
       "minLength": 2
     },
+    "custom_css": {
+      "type": "string"
+    },
+    "custom_js": {
+      "type": "string"
+    },
     "design_preset": {
       "type": "string",
       "enum": [
@@ -146,7 +152,19 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "archetype", "headline"],
+        "required": ["id", "archetype"],
+        "if": {
+          "properties": {
+            "archetype": {
+              "const": "custom-code"
+            }
+          },
+          "required": ["archetype"]
+        },
+        "then": {},
+        "else": {
+          "required": ["headline"]
+        },
         "properties": {
           "id": {
             "type": "string",
@@ -159,6 +177,12 @@
           "headline": {
             "type": "string",
             "minLength": 1
+          },
+          "custom_html": {
+            "type": "string"
+          },
+          "custom_tsx": {
+            "type": "string"
           },
           "eyebrow": {
             "type": "string"

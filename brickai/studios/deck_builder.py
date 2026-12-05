@@ -10,6 +10,8 @@ import re
 import shutil
 import subprocess
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
+import zipfile
 
 try:
     from brickai.core.paths import repo_root, resolve_within_root
@@ -26,6 +28,7 @@ ALLOWED_LAYOUTS: tuple[str, ...] = (
     "timeline-roadmap",
     "full-bleed-visual",
     "closing-cta",
+    "custom",
 )
 
 WORD_TARGET = 50
@@ -211,6 +214,8 @@ def validate_deck_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     engine = manifest.get("engine")
     if engine is not None and engine not in ALLOWED_ENGINES:
         errors.append(f"Invalid engine {engine!r}; expected one of {list(ALLOWED_ENGINES)}.")
+    if "custom_css" in manifest and not isinstance(manifest["custom_css"], str):
+        errors.append("Top-level field 'custom_css' must be a string.")
 
     schema_file = _schema_path()
     if schema_file.is_file():
@@ -247,16 +252,31 @@ def validate_deck_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
             continue
 
         layout = slide.get("layout")
-        title = slide.get("title") or slide.get("heading") or f"Slide {slide_num}"
+        title = slide.get("title") or slide.get("heading") or slide.get("id") or f"Slide {slide_num}"
         if not isinstance(layout, str) or layout not in ALLOWED_LAYOUTS:
             errors.append(
                 f"Slide {slide_num} ('{title}') has invalid layout {layout!r}; "
                 f"allowed: {list(ALLOWED_LAYOUTS)}."
             )
-        if not isinstance(slide.get("title"), str) or not slide["title"].strip():
-            errors.append(f"Slide {slide_num} is missing a non-empty 'title'.")
+        is_custom_layout = layout == "custom"
+        if not is_custom_layout:
+            if not isinstance(slide.get("title"), str) or not slide["title"].strip():
+                errors.append(f"Slide {slide_num} is missing a non-empty 'title'.")
+        elif "title" in slide and (
+            not isinstance(slide["title"], str) or not slide["title"].strip()
+        ):
+            errors.append(f"Slide {slide_num} field 'title' must be a non-empty string when provided.")
 
-        if isinstance(layout, str) and prev_layout is not None and layout == prev_layout:
+        for custom_slot in ("custom_html", "custom_markdown"):
+            if custom_slot in slide and not isinstance(slide[custom_slot], str):
+                errors.append(f"Slide {slide_num} field '{custom_slot}' must be a string.")
+
+        if (
+            isinstance(layout, str)
+            and not is_custom_layout
+            and prev_layout is not None
+            and layout == prev_layout
+        ):
             errors.append(
                 f"Layout alternation violation: Slide {slide_num} repeats consecutive layout '{layout}'."
             )
@@ -297,7 +317,122 @@ def validate_deck_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_STYLE_SCRIPT_BLOCK_RE = re.compile(r"<(style|script)\b[^>]*>[\s\S]*?</\1>", re.IGNORECASE)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _extract_custom_slide_text(slide: dict[str, Any]) -> str:
+    """Extract readable plain text from custom_markdown / custom_html for PPTX fallback."""
+    existing = str(slide.get("customText") or "").strip()
+    if existing:
+        return existing
+
+    parts: list[str] = []
+    custom_md = slide.get("custom_markdown") or slide.get("customMarkdown")
+    if isinstance(custom_md, str) and custom_md.strip():
+        lines: list[str] = []
+        for raw_line in custom_md.splitlines():
+            stripped = raw_line.strip()
+            if stripped.startswith("```"):
+                continue
+            cleaned = re.sub(r"^#{1,6}\s+", "", stripped)
+            cleaned = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cleaned)
+            cleaned = cleaned.replace("**", "").replace("__", "").replace("`", "")
+            if cleaned.strip():
+                lines.append(cleaned.strip())
+        if lines:
+            parts.append("\n".join(lines))
+
+    custom_html = slide.get("custom_html") or slide.get("customHtml")
+    if isinstance(custom_html, str) and custom_html.strip():
+        no_blocks = _STYLE_SCRIPT_BLOCK_RE.sub(" ", custom_html)
+        with_breaks = re.sub(r"</(?:p|div|h[1-6]|li|tr|section|article|br)\s*/?>", "\n", no_blocks, flags=re.I)
+        plain = html.unescape(_HTML_TAG_RE.sub(" ", with_breaks))
+        html_lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in plain.splitlines()]
+        non_empty = [ln for ln in html_lines if ln]
+        if non_empty:
+            parts.append("\n".join(non_empty))
+
+    return "\n\n".join(parts).strip()
+
+
+def _markdown_to_simple_html(md_text: str) -> str:
+    """Convert common Markdown headings, lists, code fences, and paragraphs to safe HTML."""
+    lines = md_text.splitlines()
+    out: list[str] = []
+    in_list = False
+    in_code = False
+    code_lang = "text"
+    code_buf: list[str] = []
+
+    def close_list() -> None:
+        nonlocal in_list
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            close_list()
+            if not in_code:
+                in_code = True
+                code_lang = stripped[3:].strip() or "text"
+                code_buf = []
+            else:
+                out.append(
+                    f'<pre><code class="language-{html.escape(code_lang)}">'
+                    f"{html.escape(chr(10).join(code_buf))}</code></pre>"
+                )
+                in_code = False
+            continue
+        if in_code:
+            code_buf.append(line)
+            continue
+        if not stripped:
+            close_list()
+            continue
+        heading_match = re.match(r"^(#{1,6})\s+(.+)$", stripped)
+        if heading_match:
+            close_list()
+            level = min(6, len(heading_match.group(1)))
+            out.append(f"<h{level}>{html.escape(heading_match.group(2).strip())}</h{level}>")
+            continue
+        bullet_match = re.match(r"^[-*+]\s+(.+)$", stripped)
+        if bullet_match:
+            if not in_list:
+                out.append('<ul class="bullet-list">')
+                in_list = True
+            out.append(f"<li>{html.escape(bullet_match.group(1).strip())}</li>")
+            continue
+        close_list()
+        out.append(f"<p>{html.escape(stripped)}</p>")
+
+    close_list()
+    if in_code:
+        out.append(
+            f'<pre><code class="language-{html.escape(code_lang)}">'
+            f"{html.escape(chr(10).join(code_buf))}</code></pre>"
+        )
+    return "\n".join(out)
+
+
 def _render_slide_markdown_body(slide: dict[str, Any]) -> list[str]:
+    if str(slide.get("layout", "")) == "custom":
+        custom_md = slide.get("custom_markdown")
+        custom_html = slide.get("custom_html")
+        has_md = isinstance(custom_md, str) and bool(custom_md.strip())
+        has_html = isinstance(custom_html, str) and bool(custom_html.strip())
+        if has_md or has_html:
+            custom_lines: list[str] = []
+            if has_md:
+                custom_lines.append(str(custom_md).strip())
+            if has_html:
+                if custom_lines:
+                    custom_lines.append("")
+                custom_lines.append(str(custom_html).strip())
+            return custom_lines
+
     lines: list[str] = []
     title = str(slide.get("title", "")).strip()
     subtitle = str(slide.get("subtitle", "")).strip()
@@ -398,6 +533,7 @@ def _compile_slidev(manifest: dict[str, Any], out_path: Path) -> list[Path]:
     title = str(manifest.get("title", "Untitled Deck"))
     theme = str(manifest.get("theme", "default"))
     slides = manifest["slides"]
+    custom_css = str(manifest.get("custom_css") or "").strip()
 
     md_parts: list[str] = [
         "---",
@@ -423,6 +559,8 @@ def _compile_slidev(manifest: dict[str, Any], out_path: Path) -> list[Path]:
             md_parts.append(f"<!-- layout: {slide['layout']} -->")
 
         md_parts.extend(_render_slide_markdown_body(slide))
+        if idx == 0 and custom_css:
+            md_parts.extend(["", "<style>", custom_css, "</style>"])
         notes = slide.get("notes")
         if isinstance(notes, str) and notes.strip():
             md_parts.extend(["", "<!--", notes.strip(), "-->"])
@@ -446,13 +584,34 @@ def _compile_slidev(manifest: dict[str, Any], out_path: Path) -> list[Path]:
     }
     pkg_file = out_path / "package.json"
     pkg_file.write_text(json.dumps(pkg, indent=2) + "\n", encoding="utf-8")
-    return [slides_file, pkg_file]
+    written: list[Path] = [slides_file, pkg_file]
+    if custom_css:
+        style_file = out_path / "style.css"
+        style_file.write_text(custom_css + "\n", encoding="utf-8")
+        written.append(style_file)
+    return written
 
 
 def _render_slide_html_inner(slide: dict[str, Any]) -> str:
+    if str(slide.get("layout", "")) == "custom":
+        custom_html = slide.get("custom_html")
+        custom_md = slide.get("custom_markdown")
+        has_html = isinstance(custom_html, str) and bool(custom_html.strip())
+        has_md = isinstance(custom_md, str) and bool(custom_md.strip())
+        if has_html or has_md:
+            custom_parts: list[str] = []
+            if has_md:
+                custom_parts.append(
+                    f'<div class="custom-markdown">{_markdown_to_simple_html(str(custom_md))}</div>'
+                )
+            if has_html:
+                custom_parts.append(str(custom_html).strip())
+            return "\n      ".join(custom_parts)
+
     parts: list[str] = []
-    title = html.escape(str(slide.get("title", "")))
-    parts.append(f'<h1 data-id="title">{title}</h1>')
+    title_raw = str(slide.get("title") or "").strip()
+    if title_raw:
+        parts.append(f'<h1 data-id="title">{html.escape(title_raw)}</h1>')
 
     subtitle = slide.get("subtitle")
     if isinstance(subtitle, str) and subtitle.strip():
@@ -604,6 +763,8 @@ aside.notes { display: none; }
 
 def _compile_reveal(manifest: dict[str, Any], out_path: Path) -> list[Path]:
     title = html.escape(str(manifest.get("title", "Untitled Deck")))
+    custom_css = str(manifest.get("custom_css") or "").strip()
+    custom_css_block = f"\n/* Custom CSS */\n{custom_css}" if custom_css else ""
     sections: list[str] = []
     for slide in manifest["slides"]:
         layout = html.escape(str(slide["layout"]))
@@ -628,7 +789,7 @@ def _compile_reveal(manifest: dict[str, Any], out_path: Path) -> list[Path]:
   <title>{title}</title>
   <style>
 {_SHARED_DECK_CSS}
-.reveal .slides {{ display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px 0; }}
+.reveal .slides {{ display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px 0; }}{custom_css_block}
   </style>
 </head>
 <body>
@@ -649,6 +810,18 @@ def _compile_marp(manifest: dict[str, Any], out_path: Path) -> list[Path]:
     title = str(manifest.get("title", "Untitled Deck"))
     theme = str(manifest.get("theme", "default"))
     slides = manifest["slides"]
+    custom_css = str(manifest.get("custom_css") or "").strip()
+
+    style_lines: list[str] = [
+        "style: |",
+        "  section {",
+        "    padding: 56px 72px;",
+        "    font-family: Inter, sans-serif;",
+        "  }",
+    ]
+    if custom_css:
+        for line in custom_css.splitlines():
+            style_lines.append(f"  {line}" if line.strip() else "")
 
     md_parts: list[str] = [
         "---",
@@ -657,11 +830,7 @@ def _compile_marp(manifest: dict[str, Any], out_path: Path) -> list[Path]:
         "paginate: true",
         "size: 16:9",
         f"title: {json.dumps(title)}",
-        "style: |",
-        "  section {",
-        "    padding: 56px 72px;",
-        "    font-family: Inter, sans-serif;",
-        "  }",
+        *style_lines,
         "---",
         "",
     ]
@@ -680,6 +849,7 @@ def _compile_marp(manifest: dict[str, Any], out_path: Path) -> list[Path]:
     slides_file.write_text("\n".join(md_parts), encoding="utf-8")
 
     # Standalone 1280x720 HTML preview for offline verification & inspection
+    custom_css_block = f"\n/* Custom CSS */\n{custom_css}" if custom_css else ""
     sections = []
     for slide in slides:
         layout = html.escape(str(slide["layout"]))
@@ -696,7 +866,7 @@ def _compile_marp(manifest: dict[str, Any], out_path: Path) -> list[Path]:
   <title>{html.escape(title)} — Marp Preview</title>
   <style>
 {_SHARED_DECK_CSS}
-body {{ display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px 0; }}
+body {{ display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 32px 0; }}{custom_css_block}
   </style>
 </head>
 <body>
@@ -820,6 +990,10 @@ def _normalize_slide_for_pptx(slide: dict[str, Any], index: int) -> dict[str, An
     elif isinstance(cta_val, str):
         cta_text = cta_val.strip()
 
+    custom_html = str(slide.get("custom_html") or slide.get("customHtml") or "").strip()
+    custom_markdown = str(slide.get("custom_markdown") or slide.get("customMarkdown") or "").strip()
+    custom_text = _extract_custom_slide_text(slide)
+
     return {
         "id": slide_id,
         "layout": str(slide.get("layout", "split-40-60")),
@@ -836,6 +1010,9 @@ def _normalize_slide_for_pptx(slide: dict[str, Any], index: int) -> dict[str, An
         "hasMermaid": _slide_has_mermaid(slide),
         "cta": cta_text,
         "notes": str(slide.get("notes", "")).strip(),
+        "customHtml": custom_html,
+        "customMarkdown": custom_markdown,
+        "customText": custom_text,
     }
 
 
@@ -845,6 +1022,7 @@ def _render_export_pptx_mjs(manifest: dict[str, Any]) -> str:
     subtitle = str(manifest.get("subtitle", "")).strip()
     author = str(manifest.get("author", "")).strip()
     theme_name = str(manifest.get("theme", "default")).strip()
+    custom_css = str(manifest.get("custom_css") or "").strip()
     slug = _slugify(title)
     output_pptx = f"{slug}.pptx"
 
@@ -960,6 +1138,7 @@ export const DECK_SLUG = {json.dumps(slug)};
 export const OUTPUT_PPTX = {json.dumps(output_pptx)};
 export const DECK_METADATA = {json.dumps({"title": title, "subtitle": subtitle, "author": author, "theme": theme_name, "aspect_ratio": str(manifest.get("aspect_ratio", "16:9"))}, indent=2)};
 export const THEME = {json.dumps(palette, indent=2)};
+export const CUSTOM_CSS = {json.dumps(custom_css)};
 export const SLIDES = {json.dumps(normalized_slides, indent=2)};
 {mermaid_section}
 export async function exportPptx(fileName = OUTPUT_PPTX) {{
@@ -1014,6 +1193,30 @@ export async function exportPptx(fileName = OUTPUT_PPTX) {{
         valign: "top",
       }});
       cursorY += 0.95;
+    }}
+
+    if (slideData.layout === "custom" && slideData.customText && !slideData.body && cursorY < 6.4) {{
+      const customH = Math.min(2.6, 6.75 - cursorY);
+      slide.addShape(pptx.ShapeType.roundRect, {{
+        x: 0.75,
+        y: cursorY,
+        w: 11.83,
+        h: customH,
+        fill: {{ color: THEME.surface }},
+        line: {{ color: THEME.accent, pt: 1 }},
+        rectRadius: 0.08,
+      }});
+      slide.addText(slideData.customText, {{
+        x: 0.95,
+        y: cursorY + 0.14,
+        w: 11.43,
+        h: customH - 0.28,
+        fontFace: THEME.font,
+        fontSize: 15,
+        color: THEME.fg,
+        valign: "top",
+      }});
+      cursorY += customH + 0.2;
     }}
 
     if (Array.isArray(slideData.bullets) && slideData.bullets.length > 0) {{
@@ -1310,6 +1513,7 @@ class _SlideHTMLParser(HTMLParser):
         self._in_li = False
         self._in_pre = False
         self._in_notes = False
+        self._in_ignored_block = False
         self._text_buf: list[str] = []
         self._pre_buf: list[str] = []
 
@@ -1332,7 +1536,9 @@ class _SlideHTMLParser(HTMLParser):
             self._depth += 1
         if self._current is None:
             return
-        if tag == "aside" and "notes" in cls:
+        if tag in ("style", "script"):
+            self._in_ignored_block = True
+        elif tag == "aside" and "notes" in cls:
             self._in_notes = True
         elif tag == "li":
             self._current["bullets"] += 1
@@ -1344,7 +1550,9 @@ class _SlideHTMLParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if self._current is None:
             return
-        if tag == "section":
+        if tag in ("style", "script"):
+            self._in_ignored_block = False
+        elif tag == "section":
             self._depth -= 1
             if self._depth <= 0:
                 self._current["text"] = " ".join(self._text_buf)
@@ -1366,7 +1574,7 @@ class _SlideHTMLParser(HTMLParser):
                 )
 
     def handle_data(self, data: str) -> None:
-        if self._current is None or self._in_notes:
+        if self._current is None or self._in_notes or self._in_ignored_block:
             return
         if self._in_pre:
             self._pre_buf.append(data)
@@ -1665,10 +1873,842 @@ def _is_missing_node_package_stderr(stderr: str, package_hint: str) -> bool:
     )
 
 
-def _export_pptx(work_dir: Path, engine: str, slug: str) -> dict[str, Any]:
+_EMU_PER_INCH = 914400
+_XML_INVALID_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_XML_HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+
+
+def _xml_text(value: Any) -> str:
+    """Sanitize XML 1.0 control characters and escape XML special entities."""
+    cleaned = _XML_INVALID_CHARS_RE.sub("", str(value or ""))
+    return xml_escape(cleaned, {'"': "&quot;", "'": "&apos;"})
+
+
+def _theme_palette_for_pptx(theme_name: str) -> dict[str, str]:
+    is_light = any(tok in theme_name.lower() for tok in ("light", "swiss", "paper"))
+    if is_light:
+        return {
+            "bg": "F8FAFC",
+            "surface": "E2E8F0",
+            "fg": "0F172A",
+            "muted": "475569",
+            "accent": "0284C7",
+            "codeBg": "0F172A",
+            "codeFg": "E2E8F0",
+            "font": "Inter",
+        }
+    return {
+        "bg": "0F172A",
+        "surface": "1E293B",
+        "fg": "F8FAFC",
+        "muted": "94A3B8",
+        "accent": "38BDF8",
+        "codeBg": "020617",
+        "codeFg": "E2E8F0",
+        "font": "Inter",
+    }
+
+
+def _pptx_paragraphs_xml(
+    lines: list[tuple[str, int, str, bool, str]],
+    *,
+    bullet: bool = False,
+    align: str = "l",
+) -> str:
+    """Build DrawingML <a:p> elements from (text, font_pt, color_hex, bold, font_face) rows."""
+    p_blocks: list[str] = []
+    for raw_text, font_pt, color_hex, bold, font_face in lines:
+        sublines = str(raw_text or "").splitlines() or [""]
+        for sub in sublines:
+            sz = max(800, int(font_pt * 100))
+            if bullet:
+                p_pr = (
+                    f'<a:pPr algn="{align}" marL="228600" indent="-228600">'
+                    '<a:buFont typeface="Arial"/><a:buChar char="&#x2022;"/></a:pPr>'
+                )
+            elif align != "l":
+                p_pr = f'<a:pPr algn="{align}"/>'
+            else:
+                p_pr = ""
+            if sub:
+                run_xml = (
+                    f'<a:r><a:rPr lang="en-US" sz="{sz}" b="{"1" if bold else "0"}" dirty="0">'
+                    f'<a:solidFill><a:srgbClr val="{color_hex}"/></a:solidFill>'
+                    f'<a:latin typeface="{_xml_text(font_face)}"/></a:rPr>'
+                    f'<a:t xml:space="preserve">{_xml_text(sub)}</a:t></a:r>'
+                )
+            else:
+                run_xml = ""
+            p_blocks.append(
+                f"<a:p>{p_pr}{run_xml}<a:endParaRPr lang=\"en-US\" sz=\"{sz}\"/></a:p>"
+            )
+    return "".join(p_blocks) or '<a:p><a:endParaRPr lang="en-US" sz="1600"/></a:p>'
+
+
+def _pptx_shape_xml(
+    sp_id: int,
+    name: str,
+    x_in: float,
+    y_in: float,
+    w_in: float,
+    h_in: float,
+    paragraphs_xml: str,
+    *,
+    fill_hex: str | None = None,
+    line_hex: str | None = None,
+    round_rect: bool = False,
+    valign: str = "t",
+) -> str:
+    x = int(round(x_in * _EMU_PER_INCH))
+    y = int(round(y_in * _EMU_PER_INCH))
+    cx = max(1, int(round(w_in * _EMU_PER_INCH)))
+    cy = max(1, int(round(h_in * _EMU_PER_INCH)))
+    prst = "roundRect" if round_rect else "rect"
+    av_lst = '<a:avLst><a:gd name="adj" fmla="val 6000"/></a:avLst>' if round_rect else "<a:avLst/>"
+    fill_xml = (
+        f'<a:solidFill><a:srgbClr val="{fill_hex}"/></a:solidFill>' if fill_hex else "<a:noFill/>"
+    )
+    line_xml = (
+        f'<a:ln w="12700"><a:solidFill><a:srgbClr val="{line_hex}"/></a:solidFill></a:ln>'
+        if line_hex
+        else "<a:ln><a:noFill/></a:ln>"
+    )
+    return (
+        "<p:sp>"
+        "<p:nvSpPr>"
+        f'<p:cNvPr id="{sp_id}" name="{_xml_text(name)}"/>'
+        "<p:cNvSpPr/>"
+        "<p:nvPr/>"
+        "</p:nvSpPr>"
+        "<p:spPr>"
+        f'<a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
+        f'<a:prstGeom prst="{prst}">{av_lst}</a:prstGeom>'
+        f"{fill_xml}{line_xml}"
+        "</p:spPr>"
+        "<p:txBody>"
+        f'<a:bodyPr wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="{valign}"/>'
+        "<a:lstStyle/>"
+        f"{paragraphs_xml}"
+        "</p:txBody>"
+        "</p:sp>"
+    )
+
+
+def _render_stdlib_slide_xml(
+    slide_data: dict[str, Any],
+    palette: dict[str, str],
+    slide_w_in: float,
+) -> str:
+    shapes: list[str] = []
+    sp_id = 2
+    margin_x = 0.75
+    content_w = max(4.0, slide_w_in - margin_x * 2)
+    font = palette["font"]
+    is_cover = slide_data["layout"] == "cover-hero"
+    cursor_y = 2.1 if is_cover else 0.55
+
+    def next_id() -> int:
+        nonlocal sp_id
+        current = sp_id
+        sp_id += 1
+        return current
+
+    if slide_data["title"]:
+        title_h = 1.1 if is_cover else 0.85
+        title_pt = 40 if is_cover else 28
+        shapes.append(
+            _pptx_shape_xml(
+                next_id(),
+                "Title",
+                margin_x,
+                cursor_y,
+                content_w,
+                title_h,
+                _pptx_paragraphs_xml([(slide_data["title"], title_pt, palette["fg"], True, font)]),
+            )
+        )
+        cursor_y += 1.15 if is_cover else 0.95
+
+    if slide_data["subtitle"]:
+        shapes.append(
+            _pptx_shape_xml(
+                next_id(),
+                "Subtitle",
+                margin_x,
+                cursor_y,
+                content_w,
+                0.55,
+                _pptx_paragraphs_xml([(slide_data["subtitle"], 18, palette["muted"], False, font)]),
+            )
+        )
+        cursor_y += 0.65
+
+    if slide_data["body"]:
+        shapes.append(
+            _pptx_shape_xml(
+                next_id(),
+                "Body",
+                margin_x,
+                cursor_y,
+                content_w,
+                0.9,
+                _pptx_paragraphs_xml([(slide_data["body"], 16, palette["fg"], False, font)]),
+            )
+        )
+        cursor_y += 1.0
+
+    custom_text = str(slide_data.get("customText") or "").strip()
+    if slide_data["layout"] == "custom" and custom_text and not slide_data["body"] and cursor_y < 6.4:
+        custom_h = min(2.6, 6.75 - cursor_y)
+        shapes.append(
+            _pptx_shape_xml(
+                next_id(),
+                "CustomContent",
+                margin_x,
+                cursor_y,
+                content_w,
+                custom_h,
+                _pptx_paragraphs_xml([(custom_text, 15, palette["fg"], False, font)]),
+                fill_hex=palette["surface"],
+                line_hex=palette["accent"],
+                round_rect=True,
+            )
+        )
+        cursor_y += custom_h + 0.2
+
+    if slide_data["bullets"]:
+        bullets = slide_data["bullets"]
+        box_h = min(2.6, max(0.9, len(bullets) * 0.45 + 0.25))
+        shapes.append(
+            _pptx_shape_xml(
+                next_id(),
+                "Bullets",
+                margin_x,
+                cursor_y,
+                content_w,
+                box_h,
+                _pptx_paragraphs_xml(
+                    [(item, 16, palette["fg"], False, font) for item in bullets],
+                    bullet=True,
+                ),
+            )
+        )
+        cursor_y += box_h + 0.2
+
+    if slide_data["metrics"] and cursor_y < 6.4:
+        metrics = slide_data["metrics"]
+        count = len(metrics)
+        gap = 0.28
+        card_w = (content_w - gap * (count - 1)) / count
+        card_h = min(1.9, 6.75 - cursor_y)
+        for idx, metric in enumerate(metrics):
+            x = margin_x + idx * (card_w + gap)
+            rows: list[tuple[str, int, str, bool, str]] = [
+                (metric.get("value") or "-", 30, palette["accent"], True, font),
+                (metric.get("label") or "", 14, palette["fg"], False, font),
+            ]
+            if metric.get("delta"):
+                rows.append((metric["delta"], 12, palette["muted"], False, font))
+            shapes.append(
+                _pptx_shape_xml(
+                    next_id(),
+                    f"MetricCard{idx + 1}",
+                    x,
+                    cursor_y,
+                    card_w,
+                    card_h,
+                    _pptx_paragraphs_xml(rows),
+                    fill_hex=palette["surface"],
+                    line_hex=palette["muted"],
+                    round_rect=True,
+                    valign="ctr",
+                )
+            )
+        cursor_y += card_h + 0.25
+
+    if slide_data["cards"] and cursor_y < 6.3:
+        cards = slide_data["cards"]
+        count = len(cards)
+        gap = 0.24
+        card_w = (content_w - gap * (count - 1)) / count
+        card_h = min(1.65, 6.8 - cursor_y)
+        for idx, card in enumerate(cards):
+            x = margin_x + idx * (card_w + gap)
+            rows = [(card.get("title") or "", 15, palette["fg"], True, font)]
+            if card.get("description"):
+                rows.append((card["description"], 12, palette["muted"], False, font))
+            shapes.append(
+                _pptx_shape_xml(
+                    next_id(),
+                    f"BentoCard{idx + 1}",
+                    x,
+                    cursor_y,
+                    card_w,
+                    card_h,
+                    _pptx_paragraphs_xml(rows),
+                    fill_hex=palette["surface"],
+                    line_hex=palette["muted"],
+                    round_rect=True,
+                )
+            )
+        cursor_y += card_h + 0.2
+
+    if slide_data["milestones"] and cursor_y < 6.3:
+        milestones = slide_data["milestones"]
+        count = len(milestones)
+        gap = 0.24
+        card_w = (content_w - gap * (count - 1)) / count
+        card_h = min(1.5, 6.8 - cursor_y)
+        for idx, ms in enumerate(milestones):
+            x = margin_x + idx * (card_w + gap)
+            rows = []
+            if ms.get("date"):
+                rows.append((ms["date"], 13, palette["accent"], True, font))
+            rows.append((ms.get("label") or "", 13, palette["fg"], False, font))
+            shapes.append(
+                _pptx_shape_xml(
+                    next_id(),
+                    f"Milestone{idx + 1}",
+                    x,
+                    cursor_y,
+                    card_w,
+                    card_h,
+                    _pptx_paragraphs_xml(rows),
+                    fill_hex=palette["surface"],
+                    line_hex=palette["accent"],
+                    round_rect=True,
+                    valign="ctr",
+                )
+            )
+        cursor_y += card_h + 0.2
+
+    if slide_data["columns"] and cursor_y < 6.3:
+        columns = slide_data["columns"]
+        count = len(columns)
+        gap = 0.24
+        col_w = (content_w - gap * (count - 1)) / count
+        col_h = min(2.4, 6.8 - cursor_y)
+        for idx, col in enumerate(columns):
+            x = margin_x + idx * (col_w + gap)
+            rows = [(col.get("title") or "", 15, palette["accent"], True, font)]
+            for item in col.get("items") or []:
+                rows.append((f"- {item}", 12, palette["fg"], False, font))
+            shapes.append(
+                _pptx_shape_xml(
+                    next_id(),
+                    f"Column{idx + 1}",
+                    x,
+                    cursor_y,
+                    col_w,
+                    col_h,
+                    _pptx_paragraphs_xml(rows),
+                    fill_hex=palette["surface"],
+                    line_hex=palette["muted"],
+                    round_rect=True,
+                )
+            )
+        cursor_y += col_h + 0.2
+
+    if slide_data["code"] and cursor_y < 6.4:
+        code_h = min(1.5, 6.85 - cursor_y)
+        shapes.append(
+            _pptx_shape_xml(
+                next_id(),
+                "CodeBlock",
+                margin_x,
+                cursor_y,
+                content_w,
+                code_h,
+                _pptx_paragraphs_xml([(slide_data["code"], 11, palette["codeFg"], False, "Courier New")]),
+                fill_hex=palette["codeBg"],
+                line_hex=palette["muted"],
+                round_rect=True,
+            )
+        )
+        cursor_y += code_h + 0.2
+
+    if slide_data["hasMermaid"] and cursor_y < 6.5:
+        diag_h = min(1.3, 6.9 - cursor_y)
+        mermaid_label = (
+            f"Mermaid:\n{slide_data['mermaid']}" if slide_data["mermaid"] else "Mermaid Diagram"
+        )
+        shapes.append(
+            _pptx_shape_xml(
+                next_id(),
+                "MermaidDiagram",
+                margin_x,
+                cursor_y,
+                content_w,
+                diag_h,
+                _pptx_paragraphs_xml([(mermaid_label, 11, palette["accent"], False, "Courier New")]),
+                fill_hex=palette["surface"],
+                line_hex=palette["accent"],
+                round_rect=True,
+            )
+        )
+        cursor_y += diag_h + 0.15
+
+    if slide_data["cta"] and cursor_y < 6.8:
+        shapes.append(
+            _pptx_shape_xml(
+                next_id(),
+                "CTA",
+                margin_x,
+                cursor_y,
+                min(4.2, content_w),
+                0.6,
+                _pptx_paragraphs_xml(
+                    [(slide_data["cta"], 15, palette["bg"], True, font)],
+                    align="ctr",
+                ),
+                fill_hex=palette["accent"],
+                round_rect=True,
+                valign="ctr",
+            )
+        )
+
+    return (
+        f"{_XML_HEADER}\n"
+        '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+        'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
+        "<p:cSld>"
+        f'<p:bg><p:bgPr><a:solidFill><a:srgbClr val="{palette["bg"]}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>'
+        "<p:spTree>"
+        "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>"
+        "<p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/>"
+        "<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>"
+        f"{''.join(shapes)}"
+        "</p:spTree>"
+        "</p:cSld>"
+        "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>"
+        "</p:sld>"
+    )
+
+
+def _render_stdlib_notes_xml(notes_text: str) -> str:
+    paragraphs = _pptx_paragraphs_xml([(notes_text, 12, "000000", False, "Arial")])
+    return (
+        f"{_XML_HEADER}\n"
+        '<p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+        'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
+        "<p:cSld><p:spTree>"
+        '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+        '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>'
+        '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+        "<p:sp>"
+        '<p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr>'
+        "<p:spPr/>"
+        "</p:sp>"
+        "<p:sp>"
+        '<p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>'
+        "<p:spPr/>"
+        f'<p:txBody><a:bodyPr/><a:lstStyle/>{paragraphs}</p:txBody>'
+        "</p:sp>"
+        "</p:spTree></p:cSld>"
+        "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>"
+        "</p:notes>"
+    )
+
+
+def _write_stdlib_pptx(manifest: dict[str, Any], out_path: Path) -> Path:
+    """Write a valid OpenXML .pptx ZIP archive using Python stdlib only."""
+    title = str(manifest.get("title") or "Untitled Deck").strip() or "Untitled Deck"
+    author = str(manifest.get("author") or "BrickAITools").strip() or "BrickAITools"
+    theme_name = str(manifest.get("theme") or "default").strip()
+    aspect_ratio = str(manifest.get("aspect_ratio") or "16:9").strip()
+    palette = _theme_palette_for_pptx(theme_name)
+
+    slide_w_in, slide_h_in = (10.0, 7.5) if aspect_ratio == "4:3" else (13.333, 7.5)
+    slide_cx = int(round(slide_w_in * _EMU_PER_INCH))
+    slide_cy = int(round(slide_h_in * _EMU_PER_INCH))
+
+    target = Path(out_path)
+    if target.suffix.lower() == ".pptx":
+        out_file = target
+    else:
+        target.mkdir(parents=True, exist_ok=True)
+        out_file = target / f"{_slugify(title)}.pptx"
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+
+    raw_slides = manifest.get("slides") or []
+    if not isinstance(raw_slides, list) or not raw_slides:
+        raw_slides = [{"id": "slide-1", "layout": "cover-hero", "title": title}]
+    normalized_slides = [
+        _normalize_slide_for_pptx(slide, idx)
+        for idx, slide in enumerate(raw_slides)
+        if isinstance(slide, dict)
+    ]
+    if not normalized_slides:
+        normalized_slides = [_normalize_slide_for_pptx({"layout": "cover-hero", "title": title}, 0)]
+
+    has_notes = any(bool(item["notes"]) for item in normalized_slides)
+    slide_count = len(normalized_slides)
+
+    content_types_overrides = [
+        '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>',
+        '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>',
+        '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>',
+        '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>',
+        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
+        '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>',
+    ]
+    for i in range(1, slide_count + 1):
+        content_types_overrides.append(
+            f'<Override PartName="/ppt/slides/slide{i}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>'
+        )
+        if normalized_slides[i - 1]["notes"]:
+            content_types_overrides.append(
+                f'<Override PartName="/ppt/notesSlides/notesSlide{i}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>'
+            )
+    if has_notes:
+        content_types_overrides.append(
+            '<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/>'
+        )
+
+    content_types_xml = (
+        f"{_XML_HEADER}\n"
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        f"{''.join(content_types_overrides)}"
+        "</Types>"
+    )
+
+    root_rels_xml = (
+        f"{_XML_HEADER}\n"
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
+        "</Relationships>"
+    )
+
+    core_xml = (
+        f"{_XML_HEADER}\n"
+        '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+        'xmlns:dc="http://purl.org/dc/elements/1.1/" '
+        'xmlns:dcterms="http://purl.org/dc/terms/" '
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+        f"<dc:title>{_xml_text(title)}</dc:title>"
+        f"<dc:creator>{_xml_text(author)}</dc:creator>"
+        "</cp:coreProperties>"
+    )
+
+    app_xml = (
+        f"{_XML_HEADER}\n"
+        '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
+        "<Application>BrickAITools Presentation Studio</Application>"
+        f"<Slides>{slide_count}</Slides>"
+        "</Properties>"
+    )
+
+    pres_rels = [
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>'
+    ]
+    sld_id_entries: list[str] = []
+    for i in range(1, slide_count + 1):
+        rid = f"rId{1 + i}"
+        pres_rels.append(
+            f'<Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide{i}.xml"/>'
+        )
+        sld_id_entries.append(f'<p:sldId id="{255 + i}" r:id="{rid}"/>')
+    theme_rid = f"rId{2 + slide_count}"
+    pres_rels.append(
+        f'<Relationship Id="{theme_rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>'
+    )
+    notes_master_lst = ""
+    if has_notes:
+        notes_master_rid = f"rId{3 + slide_count}"
+        pres_rels.append(
+            f'<Relationship Id="{notes_master_rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="notesMasters/notesMaster1.xml"/>'
+        )
+        notes_master_lst = (
+            f'<p:notesMasterIdLst><p:notesMasterId r:id="{notes_master_rid}"/></p:notesMasterIdLst>'
+        )
+
+    presentation_rels_xml = (
+        f"{_XML_HEADER}\n"
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        f"{''.join(pres_rels)}"
+        "</Relationships>"
+    )
+
+    presentation_xml = (
+        f"{_XML_HEADER}\n"
+        '<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+        'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1">'
+        '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>'
+        f"{notes_master_lst}"
+        f'<p:sldIdLst>{"".join(sld_id_entries)}</p:sldIdLst>'
+        f'<p:sldSz cx="{slide_cx}" cy="{slide_cy}"/>'
+        '<p:notesSz cx="6858000" cy="9144000"/>'
+        "<p:defaultTextStyle><a:defPPr><a:defRPr lang=\"en-US\"/></a:defPPr></p:defaultTextStyle>"
+        "</p:presentation>"
+    )
+
+    theme_xml = (
+        f"{_XML_HEADER}\n"
+        '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="BrickAI Theme">'
+        "<a:themeElements>"
+        '<a:clrScheme name="BrickAI">'
+        f'<a:dk1><a:srgbClr val="{palette["fg"]}"/></a:dk1>'
+        f'<a:lt1><a:srgbClr val="{palette["bg"]}"/></a:lt1>'
+        f'<a:dk2><a:srgbClr val="{palette["muted"]}"/></a:dk2>'
+        f'<a:lt2><a:srgbClr val="{palette["surface"]}"/></a:lt2>'
+        f'<a:accent1><a:srgbClr val="{palette["accent"]}"/></a:accent1>'
+        '<a:accent2><a:srgbClr val="6366F1"/></a:accent2>'
+        '<a:accent3><a:srgbClr val="10B981"/></a:accent3>'
+        '<a:accent4><a:srgbClr val="F59E0B"/></a:accent4>'
+        '<a:accent5><a:srgbClr val="EC4899"/></a:accent5>'
+        '<a:accent6><a:srgbClr val="8B5CF6"/></a:accent6>'
+        f'<a:hlink><a:srgbClr val="{palette["accent"]}"/></a:hlink>'
+        '<a:folHlink><a:srgbClr val="8B5CF6"/></a:folHlink>'
+        "</a:clrScheme>"
+        '<a:fontScheme name="BrickAI">'
+        '<a:majorFont><a:latin typeface="Inter"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont>'
+        '<a:minorFont><a:latin typeface="Inter"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont>'
+        "</a:fontScheme>"
+        '<a:fmtScheme name="BrickAI">'
+        '<a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>'
+        '<a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="38100"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>'
+        '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>'
+        '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst>'
+        "</a:fmtScheme>"
+        "</a:themeElements>"
+        "</a:theme>"
+    )
+
+    slide_master_rels_xml = (
+        f"{_XML_HEADER}\n"
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>'
+        "</Relationships>"
+    )
+
+    slide_master_xml = (
+        f"{_XML_HEADER}\n"
+        '<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+        'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
+        "<p:cSld>"
+        f'<p:bg><p:bgPr><a:solidFill><a:srgbClr val="{palette["bg"]}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>'
+        "<p:spTree>"
+        '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+        '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>'
+        '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+        "</p:spTree>"
+        "</p:cSld>"
+        '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'
+        '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>'
+        "</p:sldMaster>"
+    )
+
+    slide_layout_rels_xml = (
+        f"{_XML_HEADER}\n"
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>'
+        "</Relationships>"
+    )
+
+    slide_layout_xml = (
+        f"{_XML_HEADER}\n"
+        '<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+        'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1">'
+        '<p:cSld name="Blank"><p:spTree>'
+        '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+        '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>'
+        '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+        "</p:spTree></p:cSld>"
+        "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>"
+        "</p:sldLayout>"
+    )
+
+    notes_master_rels_xml = (
+        f"{_XML_HEADER}\n"
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>'
+        "</Relationships>"
+    )
+
+    notes_master_xml = (
+        f"{_XML_HEADER}\n"
+        '<p:notesMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+        'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
+        "<p:cSld><p:spTree>"
+        '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+        '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>'
+        '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+        "</p:spTree></p:cSld>"
+        '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'
+        "</p:notesMaster>"
+    )
+
+    with zipfile.ZipFile(out_file, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types_xml)
+        zf.writestr("_rels/.rels", root_rels_xml)
+        zf.writestr("docProps/core.xml", core_xml)
+        zf.writestr("docProps/app.xml", app_xml)
+        zf.writestr("ppt/presentation.xml", presentation_xml)
+        zf.writestr("ppt/_rels/presentation.xml.rels", presentation_rels_xml)
+        zf.writestr("ppt/theme/theme1.xml", theme_xml)
+        zf.writestr("ppt/slideMasters/slideMaster1.xml", slide_master_xml)
+        zf.writestr("ppt/slideMasters/_rels/slideMaster1.xml.rels", slide_master_rels_xml)
+        zf.writestr("ppt/slideLayouts/slideLayout1.xml", slide_layout_xml)
+        zf.writestr("ppt/slideLayouts/_rels/slideLayout1.xml.rels", slide_layout_rels_xml)
+
+        if has_notes:
+            zf.writestr("ppt/notesMasters/notesMaster1.xml", notes_master_xml)
+            zf.writestr("ppt/notesMasters/_rels/notesMaster1.xml.rels", notes_master_rels_xml)
+
+        for idx, slide_data in enumerate(normalized_slides, start=1):
+            slide_xml = _render_stdlib_slide_xml(slide_data, palette, slide_w_in)
+            zf.writestr(f"ppt/slides/slide{idx}.xml", slide_xml)
+
+            slide_rels = [
+                '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'
+            ]
+            if slide_data["notes"]:
+                slide_rels.append(
+                    f'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide{idx}.xml"/>'
+                )
+                notes_xml = _render_stdlib_notes_xml(slide_data["notes"])
+                notes_rels_xml = (
+                    f"{_XML_HEADER}\n"
+                    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="../notesMasters/notesMaster1.xml"/>'
+                    f'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="../slides/slide{idx}.xml"/>'
+                    "</Relationships>"
+                )
+                zf.writestr(f"ppt/notesSlides/notesSlide{idx}.xml", notes_xml)
+                zf.writestr(f"ppt/notesSlides/_rels/notesSlide{idx}.xml.rels", notes_rels_xml)
+
+            slide_rels_xml = (
+                f"{_XML_HEADER}\n"
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                f"{''.join(slide_rels)}"
+                "</Relationships>"
+            )
+            zf.writestr(f"ppt/slides/_rels/slide{idx}.xml.rels", slide_rels_xml)
+
+    return out_file
+
+
+def _extract_js_const_json(source: str, const_name: str) -> Any:
+    """Extract a JSON-serialized constant from export_pptx.mjs using JSONDecoder.raw_decode."""
+    match = re.search(rf"export\s+const\s+{re.escape(const_name)}\s*=\s*", source)
+    if not match:
+        return None
+    decoder = json.JSONDecoder()
+    try:
+        value, _ = decoder.raw_decode(source[match.end() :].lstrip())
+        return value
+    except json.JSONDecodeError:
+        return None
+
+
+def _resolve_manifest_for_pptx_fallback(
+    work_dir: Path,
+    slug: str,
+    manifest_data: dict[str, Any] | None,
+) -> dict[str, Any]:
+    if isinstance(manifest_data, dict) and manifest_data.get("slides"):
+        return manifest_data
+
+    manifest_file = work_dir / "deck.manifest.json"
+    if manifest_file.is_file():
+        loaded = json.loads(manifest_file.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict) and loaded.get("slides"):
+            return loaded
+
+    script_path = work_dir / "export_pptx.mjs"
+    if script_path.is_file():
+        js_src = script_path.read_text(encoding="utf-8", errors="ignore")
+        metadata = _extract_js_const_json(js_src, "DECK_METADATA")
+        slides = _extract_js_const_json(js_src, "SLIDES")
+        if isinstance(slides, list) and slides:
+            meta = metadata if isinstance(metadata, dict) else {}
+            return {
+                "title": meta.get("title") or slug.replace("-", " ").title(),
+                "subtitle": meta.get("subtitle") or "",
+                "author": meta.get("author") or "",
+                "theme": meta.get("theme") or "default",
+                "aspect_ratio": meta.get("aspect_ratio") or "16:9",
+                "slides": slides,
+            }
+
+    slides_md = work_dir / "slides.md"
+    if slides_md.is_file():
+        raw_md = slides_md.read_text(encoding="utf-8", errors="ignore")
+        chunks = [c.strip() for c in re.split(r"(?m)^---\s*$", raw_md) if c.strip()]
+        parsed_slides: list[dict[str, Any]] = []
+        for idx, chunk in enumerate(chunks):
+            if idx == 0 and ("marp: true" in chunk or "highlighter: shiki" in chunk):
+                continue
+            if re.match(r"^(layout|transition)\s*:", chunk):
+                continue
+            lines = [ln.strip() for ln in chunk.splitlines() if ln.strip() and not ln.strip().startswith("<!--")]
+            if not lines:
+                continue
+            title_line = re.sub(r"^#{1,6}\s*", "", lines[0])
+            bullets = [re.sub(r"^[-*+]\s+", "", ln) for ln in lines[1:] if re.match(r"^[-*+]\s+", ln)]
+            body_lines = [ln for ln in lines[1:] if not re.match(r"^[-*+]\s+", ln)]
+            parsed_slides.append(
+                {
+                    "layout": "split-40-60",
+                    "title": title_line or f"Slide {len(parsed_slides) + 1}",
+                    "body": "\n".join(body_lines),
+                    "bullets": bullets,
+                }
+            )
+        if parsed_slides:
+            return {"title": slug.replace("-", " ").title(), "theme": "default", "slides": parsed_slides}
+
+    return {
+        "title": slug.replace("-", " ").title(),
+        "theme": "default",
+        "slides": [{"layout": "cover-hero", "title": slug.replace("-", " ").title()}],
+    }
+
+
+def _export_pptx(
+    work_dir: Path,
+    engine: str,
+    slug: str,
+    manifest_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     script_path = work_dir / "export_pptx.mjs"
     pptx_name = f"{slug}.pptx"
     expected_output = work_dir / pptx_name
+
+    def _run_stdlib_fallback(
+        *,
+        planned_command: list[str] | None = None,
+        stdout: str = "",
+        stderr: str = "",
+    ) -> dict[str, Any]:
+        resolved_manifest = _resolve_manifest_for_pptx_fallback(work_dir, slug, manifest_data)
+        out_file = _write_stdlib_pptx(resolved_manifest, expected_output)
+        res: dict[str, Any] = {
+            "ok": True,
+            "format": "pptx",
+            "backend": "python-stdlib-openxml",
+            "engine": engine,
+            "output_path": str(out_file),
+            "returncode": 0,
+            "stdout": stdout,
+            "stderr": stderr,
+        }
+        if script_path.is_file():
+            res["script_path"] = str(script_path)
+        if planned_command is not None:
+            res["planned_command"] = planned_command
+        return res
 
     if not script_path.is_file():
         marp_bin = shutil.which("marp")
@@ -1676,16 +2716,24 @@ def _export_pptx(work_dir: Path, engine: str, slug: str) -> dict[str, Any]:
             cmd = ["marp", "slides.md", "--pptx", "-o", pptx_name]
             proc = subprocess.run(cmd, cwd=str(work_dir), check=False, capture_output=True, text=True)
             rc = proc.returncode
-            return {
-                "ok": rc == 0,
-                "format": "pptx",
-                "engine": engine,
-                "output_path": str(expected_output) if rc == 0 else None,
-                "planned_command": cmd,
-                "returncode": rc,
-                "stdout": proc.stdout,
-                "stderr": proc.stderr,
-            }
+            if rc == 0:
+                return {
+                    "ok": True,
+                    "format": "pptx",
+                    "backend": "marp",
+                    "engine": engine,
+                    "output_path": str(expected_output),
+                    "planned_command": cmd,
+                    "returncode": rc,
+                    "stdout": proc.stdout,
+                    "stderr": proc.stderr,
+                }
+        if (
+            manifest_data is not None
+            or (work_dir / "deck.manifest.json").is_file()
+            or (work_dir / "slides.md").is_file()
+        ):
+            return _run_stdlib_fallback()
         return {
             "ok": False,
             "code": "MISSING_ARTIFACTS",
@@ -1697,16 +2745,7 @@ def _export_pptx(work_dir: Path, engine: str, slug: str) -> dict[str, Any]:
 
     planned_command = ["node", str(script_path)]
     if shutil.which("node") is None:
-        return {
-            "ok": False,
-            "code": "MISSING_BINARY",
-            "format": "pptx",
-            "engine": engine,
-            "missing_binary": "node",
-            "remediation": _PPTX_REMEDIATION,
-            "script_path": str(script_path),
-            "planned_command": planned_command,
-        }
+        return _run_stdlib_fallback(planned_command=planned_command)
 
     proc = subprocess.run(
         planned_command,
@@ -1717,23 +2756,16 @@ def _export_pptx(work_dir: Path, engine: str, slug: str) -> dict[str, Any]:
     )
     rc = proc.returncode
     if rc != 0 and _is_missing_node_package_stderr(proc.stderr, "pptxgenjs"):
-        return {
-            "ok": False,
-            "code": "MISSING_BINARY",
-            "format": "pptx",
-            "engine": engine,
-            "missing_binary": "pptxgenjs",
-            "remediation": _PPTX_REMEDIATION,
-            "script_path": str(script_path),
-            "planned_command": planned_command,
-            "returncode": rc,
-            "stdout": proc.stdout,
-            "stderr": proc.stderr,
-        }
+        return _run_stdlib_fallback(
+            planned_command=planned_command,
+            stdout=proc.stdout,
+            stderr=proc.stderr,
+        )
 
     res: dict[str, Any] = {
         "ok": rc == 0,
         "format": "pptx",
+        "backend": "pptxgenjs",
         "engine": engine,
         "output_path": str(expected_output) if rc == 0 else None,
         "script_path": str(script_path),
@@ -2021,7 +3053,7 @@ def export_deck(
 
     slug = _resolve_deck_slug(work_dir, manifest_data)
     if fmt_norm == "pptx":
-        return _export_pptx(work_dir, engine, slug)
+        return _export_pptx(work_dir, engine, slug, manifest_data=manifest_data)
     if fmt_norm == "html":
         return _export_html(work_dir, engine)
     return _export_pdf(work_dir, engine, slug)

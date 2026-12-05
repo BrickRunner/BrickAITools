@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import posixpath
 import shutil
 import subprocess
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
+import zipfile
 
 import pytest
 
 from brickai.cli import main as cli_main
 from brickai.studios.deck_builder import (
+    _write_stdlib_pptx,
     build_deck,
     export_deck,
     init_deck,
@@ -248,19 +252,54 @@ def test_export_deck_pptx_pdf_html_and_missing_binaries(
     with pytest.raises(ValueError, match="Unsupported export format"):
         export_deck(manifest_path, fmt="docx", root=tmp_path)
 
-    # 1. Missing `node` returns structured MISSING_BINARY with exact remediation & script_path
+    # 1. Missing `node` automatically falls back to zero-dep `python-stdlib-openxml`
     with patch("brickai.studios.deck_builder.shutil.which", return_value=None):
         no_node = export_deck(manifest_path, fmt="pptx", out_dir="dist-marp", root=tmp_path)
-    assert no_node["ok"] is False
-    assert no_node["code"] == "MISSING_BINARY"
-    assert (
-        no_node["remediation"]
-        == "Install Node.js and pptxgenjs (`npm install pptxgenjs`) then run `node export_pptx.mjs`"
-    )
+    assert no_node["ok"] is True
+    assert no_node["format"] == "pptx"
+    assert no_node["backend"] == "python-stdlib-openxml"
+    pptx_out = Path(no_node["output_path"])
+    assert pptx_out.is_file()
+    assert pptx_out.suffix == ".pptx"
+    assert zipfile.is_zipfile(pptx_out)
     assert no_node["script_path"] == str(tmp_path / "dist-marp" / "export_pptx.mjs")
     assert (tmp_path / "dist-marp" / "export_pptx.mjs").is_file()
 
-    # 2. `node` present but `pptxgenjs` package missing -> MISSING_BINARY
+    with zipfile.ZipFile(pptx_out, "r") as zf:
+        names = set(zf.namelist())
+        expected_parts = {
+            "[Content_Types].xml",
+            "_rels/.rels",
+            "ppt/presentation.xml",
+            "ppt/_rels/presentation.xml.rels",
+            "ppt/theme/theme1.xml",
+            "ppt/slideMasters/slideMaster1.xml",
+            "ppt/slideMasters/_rels/slideMaster1.xml.rels",
+            "ppt/slideLayouts/slideLayout1.xml",
+            "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
+            "ppt/slides/slide1.xml",
+            "ppt/slides/_rels/slide1.xml.rels",
+            "ppt/slides/slide5.xml",
+            "ppt/slides/_rels/slide5.xml.rels",
+            "ppt/notesSlides/notesSlide1.xml",
+        }
+        assert expected_parts <= names
+        for name in names:
+            if name.endswith(".xml") or name.endswith(".rels"):
+                ET.fromstring(zf.read(name))
+        slide1_xml = zf.read("ppt/slides/slide1.xml").decode("utf-8")
+        slide2_xml = zf.read("ppt/slides/slide2.xml").decode("utf-8")
+        slide3_xml = zf.read("ppt/slides/slide3.xml").decode("utf-8")
+        notes1_xml = zf.read("ppt/notesSlides/notesSlide1.xml").decode("utf-8")
+        assert "BrickAITools v2.0" in slide1_xml
+        assert "Config-driven Presentation Studio" in slide1_xml
+        assert "Write one validated deck.manifest.json" in slide2_xml
+        assert "Verification Outcomes" in slide3_xml
+        assert "&lt;=50" in slide3_xml or "<=50" in slide3_xml
+        assert "Introduce the unified manifest workflow." in notes1_xml
+
+    # 2. `node` present but `pptxgenjs` package missing -> falls back to `python-stdlib-openxml`
+    pptx_out.unlink()
     with (
         patch("brickai.studios.deck_builder.shutil.which", return_value="/usr/bin/node"),
         patch("brickai.studios.deck_builder.subprocess.run") as mock_run,
@@ -272,10 +311,11 @@ def test_export_deck_pptx_pdf_html_and_missing_binaries(
             stderr="Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'pptxgenjs'",
         )
         no_pkg = export_deck(tmp_path / "dist-marp", fmt="pptx", root=tmp_path)
-    assert no_pkg["ok"] is False
-    assert no_pkg["code"] == "MISSING_BINARY"
-    assert no_pkg["missing_binary"] == "pptxgenjs"
+    assert no_pkg["ok"] is True
+    assert no_pkg["format"] == "pptx"
+    assert no_pkg["backend"] == "python-stdlib-openxml"
     assert no_pkg["script_path"] == str(tmp_path / "dist-marp" / "export_pptx.mjs")
+    assert zipfile.is_zipfile(Path(no_pkg["output_path"]))
 
     # 3. Mocked `node export_pptx.mjs` success
     with (
@@ -291,6 +331,7 @@ def test_export_deck_pptx_pdf_html_and_missing_binaries(
         ok_pptx = export_deck(tmp_path / "dist-marp", fmt="pptx", root=tmp_path)
     assert ok_pptx["ok"] is True
     assert ok_pptx["format"] == "pptx"
+    assert ok_pptx["backend"] == "pptxgenjs"
     assert ok_pptx["returncode"] == 0
     assert ok_pptx["output_path"].endswith(".pptx")
     assert ok_pptx["script_path"] == str(tmp_path / "dist-marp" / "export_pptx.mjs")
@@ -301,7 +342,7 @@ def test_export_deck_pptx_pdf_html_and_missing_binaries(
     assert ok_html["format"] == "html"
     assert ok_html["output_path"] == str(tmp_path / "dist-marp" / "deck.html")
 
-    # 5. PDF export checks binary and runs subprocess when available
+    # 5. PDF export checks binary and runs subprocess when available (still MISSING_BINARY)
     with patch("brickai.studios.deck_builder.shutil.which", return_value=None):
         no_pdf_bin = export_deck(tmp_path / "dist-marp", fmt="pdf", root=tmp_path)
     assert no_pdf_bin["ok"] is False
@@ -325,3 +366,138 @@ def test_export_deck_pptx_pdf_html_and_missing_binaries(
     assert cli_pdf["ok"] is True
     assert cli_pdf["format"] == "pdf"
     assert cli_pdf["output_path"].endswith(".pdf")
+
+
+def test_deck_escape_hatches_and_stdlib_pptx_custom_slides(tmp_path: Path) -> None:
+    manifest = {
+        "schema_version": "1.0",
+        "title": "Custom & Escape Deck",
+        "author": "Pro User",
+        "engine": "marp",
+        "theme": "light",
+        "aspect_ratio": "4:3",
+        "custom_css": ".custom-callout { border: 2px solid #0284c7; padding: 16px; }",
+        "slides": [
+            {
+                "id": "cover",
+                "layout": "cover-hero",
+                "title": "Escape Hatches & XML <Test>",
+                "subtitle": "R&D \"2026\" Deck",
+                "notes": "Verify & validate XML escaping.",
+            },
+            {
+                "id": "custom-html-slide",
+                "layout": "custom",
+                "title": "Custom HTML Slot",
+                "custom_html": '<div class="custom-callout"><style>.ignored{color:red}</style><p>Custom HTML Panel</p></div>',
+                "notes": "Speaker note for custom HTML slide.",
+            },
+            {
+                "id": "custom-md-slide",
+                "layout": "custom",
+                "custom_markdown": "## Bespoke Markdown\n\n- Alpha item\n- Beta item",
+            },
+        ],
+    }
+
+    val = validate_deck_manifest(manifest)
+    assert val["ok"] is True, val["errors"]
+
+    bad_manifest = dict(manifest, custom_css=99)
+    assert validate_deck_manifest(bad_manifest)["ok"] is False
+
+    # Build across all three engines + export_pptx.mjs
+    for eng in ("slidev", "reveal", "marp"):
+        out_dir = tmp_path / f"custom-{eng}"
+        res = build_deck(manifest, out_dir, engine_override=eng, root=tmp_path)
+        assert res["ok"] is True, res["errors"]
+        pptx_mjs = (out_dir / "export_pptx.mjs").read_text(encoding="utf-8")
+        assert "CUSTOM_CSS" in pptx_mjs
+        assert ".custom-callout" in pptx_mjs
+        assert "Custom HTML Panel" in pptx_mjs
+        assert "Bespoke Markdown" in pptx_mjs
+        if shutil.which("node"):
+            chk = subprocess.run(
+                ["node", "--check", str(out_dir / "export_pptx.mjs")],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert chk.returncode == 0, chk.stderr
+
+        if eng == "slidev":
+            slidev_md = (out_dir / "slides.md").read_text(encoding="utf-8")
+            assert (out_dir / "style.css").is_file()
+            assert ".custom-callout" in (out_dir / "style.css").read_text(encoding="utf-8")
+            assert ".custom-callout" in slidev_md
+            assert "## Bespoke Markdown" in slidev_md
+            assert '<div class="custom-callout">' in slidev_md
+        elif eng == "reveal":
+            rev_html = (out_dir / "index.html").read_text(encoding="utf-8")
+            assert ".custom-callout" in rev_html
+            assert '<div class="custom-callout">' in rev_html
+            assert "<h2>Bespoke Markdown</h2>" in rev_html
+            assert verify_deck(out_dir, root=tmp_path)["ok"] is True
+        elif eng == "marp":
+            marp_md = (out_dir / "slides.md").read_text(encoding="utf-8")
+            marp_html = (out_dir / "deck.html").read_text(encoding="utf-8")
+            assert "  .custom-callout { border: 2px solid #0284c7; padding: 16px; }" in marp_md
+            assert "## Bespoke Markdown" in marp_md
+            assert '<div class="custom-callout">' in marp_html
+            assert ".custom-callout" in marp_html
+            assert verify_deck(out_dir, root=tmp_path)["ok"] is True
+
+    # Direct _write_stdlib_pptx verification (file path + directory path)
+    direct_file = _write_stdlib_pptx(manifest, tmp_path / "direct" / "custom-out.pptx")
+    assert direct_file.is_file()
+    assert zipfile.is_zipfile(direct_file)
+    with zipfile.ZipFile(direct_file, "r") as zf:
+        for name in zf.namelist():
+            if name.endswith(".xml") or name.endswith(".rels"):
+                ET.fromstring(zf.read(name))
+        s1 = zf.read("ppt/slides/slide1.xml").decode("utf-8")
+        s2 = zf.read("ppt/slides/slide2.xml").decode("utf-8")
+        s3 = zf.read("ppt/slides/slide3.xml").decode("utf-8")
+        assert "Escape Hatches &amp; XML &lt;Test&gt;" in s1
+        assert "Custom HTML Panel" in s2
+        assert "Bespoke Markdown" in s3
+
+    dir_out = _write_stdlib_pptx(manifest, tmp_path / "direct-dir")
+    assert dir_out == tmp_path / "direct-dir" / "custom-escape-deck.pptx"
+    assert zipfile.is_zipfile(dir_out)
+
+    with zipfile.ZipFile(dir_out, "r") as zf:
+        names = set(zf.namelist())
+        ct_root = ET.fromstring(zf.read("[Content_Types].xml"))
+        overrides = {
+            el.attrib["PartName"].lstrip("/")
+            for el in ct_root
+            if el.tag.endswith("Override")
+        }
+        for name in names:
+            if name.endswith(".xml") and name != "[Content_Types].xml":
+                assert name in overrides
+            if name.endswith(".rels"):
+                rels_root = ET.fromstring(zf.read(name))
+                base = "" if name == "_rels/.rels" else posixpath.dirname(posixpath.dirname(name))
+                for rel in rels_root:
+                    target = rel.attrib["Target"]
+                    resolved_part = (
+                        posixpath.normpath(posixpath.join(base, target))
+                        if base
+                        else posixpath.normpath(target)
+                    )
+                    assert resolved_part in names
+
+    # Fallback works even if export_pptx.mjs and marp are absent (slides.md only)
+    md_only_dir = tmp_path / "md-only"
+    md_only_dir.mkdir()
+    (md_only_dir / "slides.md").write_text(
+        "---\nmarp: true\n---\n\n# Fallback Title\n\n- Point One\n",
+        encoding="utf-8",
+    )
+    with patch("brickai.studios.deck_builder.shutil.which", return_value=None):
+        md_fallback = export_deck(md_only_dir, fmt="pptx", root=tmp_path)
+    assert md_fallback["ok"] is True
+    assert md_fallback["backend"] == "python-stdlib-openxml"
+    assert zipfile.is_zipfile(Path(md_fallback["output_path"]))

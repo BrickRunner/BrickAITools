@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import textwrap
 from typing import Any
 import wave
 
@@ -29,6 +30,7 @@ ALLOWED_ARCHETYPES: tuple[str, ...] = (
     "code-walkthrough",
     "metric-reveal",
     "outro-cta",
+    "custom",
 )
 
 FPS_MIN = 24
@@ -304,6 +306,8 @@ def validate_video_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
         _validate_theme(manifest["theme"], errors)
     if "audio" in manifest:
         _validate_audio(manifest["audio"], errors)
+    if "custom_css" in manifest and not isinstance(manifest["custom_css"], str):
+        _append_unique(errors, "Field 'custom_css' must be a string.")
 
     scenes = manifest.get("scenes")
     if not isinstance(scenes, list) or not scenes:
@@ -342,9 +346,23 @@ def validate_video_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
                 f"Scene '{scene_label}' has invalid archetype {archetype!r}; allowed: {list(ALLOWED_ARCHETYPES)}.",
             )
 
+        is_custom = archetype == "custom"
         headline = scene.get("headline")
-        if not isinstance(headline, str) or not headline.strip():
-            _append_unique(errors, f"Scene '{scene_label}' is missing a non-empty 'headline'.")
+        if not is_custom:
+            if not isinstance(headline, str) or not headline.strip():
+                _append_unique(errors, f"Scene '{scene_label}' is missing a non-empty 'headline'.")
+        elif "headline" in scene and (not isinstance(headline, str) or not headline.strip()):
+            _append_unique(
+                errors,
+                f"Scene '{scene_label}' field 'headline' must be a non-empty string when provided.",
+            )
+
+        for custom_slot in ("custom_html", "custom_tsx", "custom_python"):
+            if custom_slot in scene and not isinstance(scene[custom_slot], str):
+                _append_unique(
+                    errors,
+                    f"Scene '{scene_label}' field '{custom_slot}' must be a string.",
+                )
 
         duration_raw = scene.get("duration_sec")
         duration_val: float | None = None
@@ -460,6 +478,8 @@ def _render_hyperframes_css(manifest: dict[str, Any], width: int, height: int) -
     font = str(theme["font"])
     orientation = "portrait" if height > width else "landscape"
     aspect = f"{width} / {height}"
+    custom_css = str(manifest.get("custom_css") or "").strip()
+    custom_block = f"\n/* Custom CSS */\n{custom_css}\n" if custom_css else ""
     return f"""/* Hyperframes Video Composition ({width}x{height} {orientation}) */
 :root {{
   --bg: {bg};
@@ -600,7 +620,7 @@ main#stage {{
     transform: none;
   }}
 }}
-"""
+{custom_block}"""
 
 
 def _render_ffmpeg_mux_block(manifest: dict[str, Any]) -> list[str]:
@@ -645,26 +665,31 @@ def _compile_hyperframes(manifest: dict[str, Any], out_path: Path) -> list[Path]
         sid = str(scene["id"])
         archetype = str(scene["archetype"])
         dur = float(scene["duration_sec"])
-        headline = str(scene["headline"])
+        headline = str(scene.get("headline") or "").strip()
         caption = str(scene.get("caption") or "").strip()
         transition = str(scene.get("transition") or "fade")
         heading_tag = "h1" if idx == 0 else "h2"
         active_cls = " is-active" if idx == 0 else ""
 
-        visual_html = _render_visual_html(scene.get("visual"), archetype)
-        caption_html = f'<p class="scene-caption">{html.escape(caption)}</p>' if caption else ""
+        custom_html = scene.get("custom_html")
         parts = [
             f'    <section class="scene archetype-{html.escape(archetype)}{active_cls}" '
             f'id="scene-{html.escape(sid)}" data-scene-id="{html.escape(sid)}" '
             f'data-archetype="{html.escape(archetype)}" data-duration="{dur}" '
             f'data-transition="{html.escape(transition)}" style="--scene-duration: {dur}s;">',
-            f'      <span class="scene-badge">{html.escape(archetype)}</span>',
-            f"      <{heading_tag}>{html.escape(headline)}</{heading_tag}>",
         ]
-        if visual_html:
-            parts.append(f"      {visual_html}")
-        if caption_html:
-            parts.append(f"      {caption_html}")
+        if archetype == "custom" and isinstance(custom_html, str) and custom_html.strip():
+            parts.append(f"      {custom_html.strip()}")
+        else:
+            visual_html = _render_visual_html(scene.get("visual"), archetype)
+            caption_html = f'<p class="scene-caption">{html.escape(caption)}</p>' if caption else ""
+            parts.append(f'      <span class="scene-badge">{html.escape(archetype)}</span>')
+            if headline:
+                parts.append(f"      <{heading_tag}>{html.escape(headline)}</{heading_tag}>")
+            if visual_html:
+                parts.append(f"      {visual_html}")
+            if caption_html:
+                parts.append(f"      {caption_html}")
         parts.append("    </section>")
         scene_blocks.append("\n".join(parts))
         timeline_entries.append(
@@ -767,6 +792,7 @@ def _compile_motion_canvas(manifest: dict[str, Any], out_path: Path) -> list[Pat
     theme = manifest["theme"]
     scenes = manifest["scenes"]
     total_duration = round(sum(float(s["duration_sec"]) for s in scenes), 3)
+    custom_css = str(manifest.get("custom_css") or "").strip()
 
     scenes_dir = out_path / "src" / "scenes"
     scenes_dir.mkdir(parents=True, exist_ok=True)
@@ -776,13 +802,55 @@ def _compile_motion_canvas(manifest: dict[str, Any], out_path: Path) -> list[Pat
             "id": str(s["id"]),
             "archetype": str(s["archetype"]),
             "duration_sec": float(s["duration_sec"]),
-            "headline": str(s["headline"]),
+            "headline": str(s.get("headline") or ""),
             "caption": str(s.get("caption") or ""),
             "visual": s.get("visual"),
             "transition": str(s.get("transition") or "fade"),
+            "custom_tsx": str(s.get("custom_tsx") or ""),
         }
         for s in scenes
     ]
+
+    custom_jsx_entries: list[str] = []
+    custom_imperative_blocks: list[str] = []
+    for s in scenes:
+        if str(s.get("archetype")) != "custom":
+            continue
+        raw_tsx = str(s.get("custom_tsx") or "").strip()
+        if not raw_tsx:
+            continue
+        sid = str(s["id"])
+        if raw_tsx.lstrip().startswith("<"):
+            custom_jsx_entries.append(
+                f"  {json.dumps(sid)}: () => (\n    <>\n      {raw_tsx}\n    </>\n  ),"
+            )
+        else:
+            indented_tsx = "\n".join(
+                f"      {line}" if line.strip() else ""
+                for line in textwrap.dedent(raw_tsx).splitlines()
+            )
+            custom_imperative_blocks.append(
+                f"    if (scene.archetype === 'custom' && scene.id === {json.dumps(sid)}) {{\n"
+                f"{indented_tsx}\n"
+                f"      continue;\n"
+                f"    }}"
+            )
+
+    custom_jsx_block = (
+        "export const CUSTOM_SCENE_JSX: Record<string, () => unknown> = {\n"
+        + "\n".join(custom_jsx_entries)
+        + "\n};"
+        if custom_jsx_entries
+        else "export const CUSTOM_SCENE_JSX: Record<string, () => unknown> = {};"
+    )
+    custom_imperative_str = (
+        "\n" + "\n".join(custom_imperative_blocks) + "\n"
+        if custom_imperative_blocks
+        else ""
+    )
+    custom_css_line = (
+        f"export const CUSTOM_CSS = {json.dumps(custom_css)};\n" if custom_css else ""
+    )
 
     main_tsx = f"""import {{Layout, Rect, Txt, makeScene2D}} from '@motion-canvas/2d';
 import {{all, createRef, waitFor}} from '@motion-canvas/core';
@@ -795,21 +863,24 @@ export interface VideoSceneSpec {{
   caption: string;
   visual: unknown;
   transition: string;
+  custom_tsx?: string;
 }}
 
 export const VIDEO_TITLE = {json.dumps(title)};
 export const RESOLUTION = {{width: {width}, height: {height}}};
 export const FPS = {fps};
 export const THEME = {json.dumps({k: str(theme[k]) for k in REQUIRED_THEME_KEYS}, indent=2)};
-export const SCENES: VideoSceneSpec[] = {json.dumps(scene_payload, indent=2)};
+{custom_css_line}export const SCENES: VideoSceneSpec[] = {json.dumps(scene_payload, indent=2)};
+{custom_jsx_block}
 
 export default makeScene2D(function* (view) {{
   view.fill(THEME.bg);
   for (const scene of SCENES) {{
-    const cardRef = createRef<Rect>();
+{custom_imperative_str}    const cardRef = createRef<Rect>();
     const headlineRef = createRef<Txt>();
     const captionRef = createRef<Txt>();
 
+    const customJsx = scene.archetype === 'custom' ? CUSTOM_SCENE_JSX[scene.id] : undefined;
     const visualSummary =
       typeof scene.visual === 'string'
         ? scene.visual
@@ -833,44 +904,52 @@ export default makeScene2D(function* (view) {{
         opacity={{0}}
         layout
       >
-        <Txt
-          text={{scene.archetype.toUpperCase()}}
-          fill={{THEME.accent}}
-          fontFamily={{THEME.font}}
-          fontSize={{22}}
-          fontWeight={{700}}
-        />
-        <Txt
-          ref={{headlineRef}}
-          text={{scene.headline}}
-          fill={{THEME.fg}}
-          fontFamily={{THEME.font}}
-          fontSize={{56}}
-          fontWeight={{700}}
-          textWrap
-        />
-        {{visualSummary ? (
-          <Layout padding={{[12, 0]}}>
+        {{customJsx ? (
+          customJsx()
+        ) : (
+          <>
             <Txt
-              text={{visualSummary}}
+              text={{scene.archetype.toUpperCase()}}
               fill={{THEME.accent}}
               fontFamily={{THEME.font}}
-              fontSize={{28}}
-              textWrap
+              fontSize={{22}}
+              fontWeight={{700}}
             />
-          </Layout>
-        ) : null}}
-        {{scene.caption ? (
-          <Txt
-            ref={{captionRef}}
-            text={{scene.caption}}
-            fill={{THEME.fg}}
-            fontFamily={{THEME.font}}
-            fontSize={{30}}
-            opacity={{0.9}}
-            textWrap
-          />
-        ) : null}}
+            {{scene.headline ? (
+              <Txt
+                ref={{headlineRef}}
+                text={{scene.headline}}
+                fill={{THEME.fg}}
+                fontFamily={{THEME.font}}
+                fontSize={{56}}
+                fontWeight={{700}}
+                textWrap
+              />
+            ) : null}}
+            {{visualSummary ? (
+              <Layout padding={{[12, 0]}}>
+                <Txt
+                  text={{visualSummary}}
+                  fill={{THEME.accent}}
+                  fontFamily={{THEME.font}}
+                  fontSize={{28}}
+                  textWrap
+                />
+              </Layout>
+            ) : null}}
+            {{scene.caption ? (
+              <Txt
+                ref={{captionRef}}
+                text={{scene.caption}}
+                fill={{THEME.fg}}
+                fontFamily={{THEME.font}}
+                fontSize={{30}}
+                opacity={{0.9}}
+                textWrap
+              />
+            ) : null}}
+          </>
+        )}}
       </Rect>,
     );
 
@@ -943,19 +1022,40 @@ def _compile_manim(manifest: dict[str, Any], out_path: Path) -> list[Path]:
     fps = int(manifest["fps"])
     theme = manifest["theme"]
     scenes = manifest["scenes"]
+    custom_css = str(manifest.get("custom_css") or "").strip()
 
     scene_records = [
         {
             "id": str(s["id"]),
             "archetype": str(s["archetype"]),
             "duration_sec": float(s["duration_sec"]),
-            "headline": str(s["headline"]),
+            "headline": str(s.get("headline") or ""),
             "caption": str(s.get("caption") or ""),
             "visual": s.get("visual"),
             "transition": str(s.get("transition") or "fade"),
         }
         for s in scenes
     ]
+
+    custom_py_blocks: list[str] = []
+    for s in scenes:
+        if str(s.get("archetype")) != "custom":
+            continue
+        raw_py = str(s.get("custom_python") or "")
+        if not raw_py.strip():
+            continue
+        dedented = textwrap.dedent(raw_py).strip("\n")
+        indented = "\n".join(
+            f"                {line}" if line.strip() else ""
+            for line in dedented.splitlines()
+        )
+        custom_py_blocks.append(
+            f'            if scene["id"] == {repr(str(s["id"]))}:\n'
+            f"{indented}\n"
+            f"                continue\n"
+        )
+    custom_py_dispatch = "\n".join(custom_py_blocks)
+    custom_css_const = f"CUSTOM_CSS = {repr(custom_css)}\n" if custom_css else ""
 
     scene_py = f'''"""ManimCommunity scene generated from video.manifest.json."""
 
@@ -971,7 +1071,7 @@ TARGET_WIDTH = {width}
 TARGET_HEIGHT = {height}
 TARGET_FPS = {fps}
 THEME: dict[str, str] = {repr({k: str(theme[k]) for k in REQUIRED_THEME_KEYS})}
-SCENES: list[dict[str, Any]] = {repr(scene_records)}
+{custom_css_const}SCENES: list[dict[str, Any]] = {repr(scene_records)}
 
 config.pixel_width = TARGET_WIDTH
 config.pixel_height = TARGET_HEIGHT
@@ -988,19 +1088,22 @@ class VideoStudioScene(Scene):
         font_name = THEME["font"]
 
         for scene in SCENES:
-            badge = Text(
+{custom_py_dispatch}            badge = Text(
                 str(scene["archetype"]).upper(),
                 font=font_name,
                 font_size=22,
                 color=accent_color,
             )
-            headline = Text(
-                str(scene["headline"]),
-                font=font_name,
-                font_size=42,
-                color=fg_color,
-            )
-            elements = [badge, headline]
+            elements = [badge]
+            headline_text = str(scene.get("headline") or "").strip()
+            if headline_text:
+                headline = Text(
+                    headline_text,
+                    font=font_name,
+                    font_size=42,
+                    color=fg_color,
+                )
+                elements.append(headline)
 
             visual = scene.get("visual")
             if visual is not None and visual != "":
@@ -1089,7 +1192,8 @@ def _render_subtitles_srt(manifest: dict[str, Any]) -> str:
 
         raw_caption = str(scene.get("caption") or "").strip()
         raw_headline = str(scene.get("headline") or "").strip()
-        cue_text = re.sub(r"\s+", " ", raw_caption or raw_headline).strip()
+        raw_id = str(scene.get("id") or "scene").strip()
+        cue_text = re.sub(r"\s+", " ", raw_caption or raw_headline or raw_id).strip()
         blocks.append(f"{idx}\n{start_tc} --> {end_tc}\n{cue_text}")
     return "\n\n".join(blocks) + "\n"
 
@@ -1119,10 +1223,19 @@ def _render_storyboard_html(manifest: dict[str, Any]) -> str:
         end_tc = _format_srt_timestamp(elapsed_ms + dur_ms)
         elapsed_ms += dur_ms
 
-        headline = html.escape(str(scene["headline"]))
+        headline_raw = str(scene.get("headline") or "").strip() or str(scene["id"])
+        headline = html.escape(headline_raw)
         caption = str(scene.get("caption") or "").strip()
         transition = html.escape(str(scene.get("transition") or "fade"))
         visual_html = _render_visual_html(scene.get("visual"), archetype)
+        if not visual_html and archetype == "custom":
+            slot_names = [
+                slot
+                for slot in ("custom_html", "custom_tsx", "custom_python")
+                if isinstance(scene.get(slot), str) and scene[slot].strip()
+            ]
+            if slot_names:
+                visual_html = f'<div class="scene-visual-note">Custom slot: {html.escape(", ".join(slot_names))}</div>'
         caption_html = (
             f'<p class="sb-caption">{html.escape(caption)}</p>'
             if caption

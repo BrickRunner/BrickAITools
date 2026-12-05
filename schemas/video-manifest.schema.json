@@ -41,6 +41,9 @@
       "minimum": 24,
       "maximum": 60
     },
+    "custom_css": {
+      "type": "string"
+    },
     "theme": {
       "type": "object",
       "required": ["bg", "fg", "accent", "font"],
@@ -92,7 +95,19 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "archetype", "duration_sec", "headline"],
+        "required": ["id", "archetype", "duration_sec"],
+        "if": {
+          "properties": {
+            "archetype": {
+              "const": "custom"
+            }
+          },
+          "required": ["archetype"]
+        },
+        "then": {},
+        "else": {
+          "required": ["headline"]
+        },
         "properties": {
           "id": {
             "type": "string",
@@ -107,7 +122,8 @@
               "diagram-flow",
               "code-walkthrough",
               "metric-reveal",
-              "outro-cta"
+              "outro-cta",
+              "custom"
             ]
           },
           "duration_sec": {
@@ -120,6 +136,15 @@
             "minLength": 1
           },
           "caption": {
+            "type": "string"
+          },
+          "custom_html": {
+            "type": "string"
+          },
+          "custom_tsx": {
+            "type": "string"
+          },
+          "custom_python": {
             "type": "string"
           },
           "visual": {

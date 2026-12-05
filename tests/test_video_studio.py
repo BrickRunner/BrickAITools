@@ -809,3 +809,85 @@ def test_cli_video_voiceover_integration(
         assert nosync_payload["auto_sync"] is False
         # Starter manifest original durations: 3 + 5 + 4 + 3 = 15.0s
         assert nosync_payload["total_duration_sec"] == pytest.approx(15.0, abs=0.001)
+
+
+def test_video_studio_escape_hatches_custom_scenes_and_css(tmp_path: Path) -> None:
+    manifest = {
+        "schema_version": "2.1",
+        "title": "Custom Video Slots",
+        "engine": "hyperframes",
+        "resolution": "1920x1080",
+        "fps": 30,
+        "custom_css": ".custom-stage-card { border: 2px solid var(--accent); padding: 24px; }",
+        "theme": {"bg": "#090d16", "fg": "#f8fafc", "accent": "#38bdf8", "font": "Inter"},
+        "scenes": [
+            {
+                "id": "intro",
+                "archetype": "title-card",
+                "duration_sec": 2.0,
+                "headline": "Intro Scene",
+                "caption": "Opening beat.",
+            },
+            {
+                "id": "custom-jsx",
+                "archetype": "custom",
+                "duration_sec": 3.0,
+                "headline": "Custom Slot",
+                "caption": "Custom JSX and HTML.",
+                "custom_html": '<div class="custom-stage-card"><h3>Custom HTML Scene</h3></div>',
+                "custom_tsx": '<Rect fill={THEME.accent} width={480} height={180}><Txt text="Custom JSX" /></Rect>',
+                "custom_python": 'ring = Circle(radius=1.5, color=accent_color)\nself.play(Create(ring))\nself.wait(1.0)',
+            },
+            {
+                "id": "custom-imperative",
+                "archetype": "custom",
+                "duration_sec": 2.5,
+                "custom_tsx": 'const box = createRef<Rect>();\nview.add(<Rect ref={box} width={300} height={120} />);\nyield* waitFor(scene.duration_sec);',
+                "custom_python": 'dot = Dot(color=fg_color)\nself.play(FadeIn(dot))\nself.wait(scene["duration_sec"])',
+            },
+        ],
+    }
+
+    val = validate_video_manifest(manifest)
+    assert val["ok"] is True, val["errors"]
+    assert val["total_duration_sec"] == pytest.approx(7.5)
+
+    assert validate_video_manifest(dict(manifest, custom_css=42))["ok"] is False
+
+    # 1. Hyperframes
+    hf_out = tmp_path / "custom-hf"
+    hf_res = build_video(manifest, hf_out, engine_override="hyperframes", root=tmp_path)
+    assert hf_res["ok"] is True
+    hf_html = (hf_out / "index.html").read_text(encoding="utf-8")
+    hf_css = (hf_out / "styles.css").read_text(encoding="utf-8")
+    assert '<div class="custom-stage-card"><h3>Custom HTML Scene</h3></div>' in hf_html
+    assert ".custom-stage-card { border: 2px solid var(--accent); padding: 24px; }" in hf_css
+    assert verify_video(hf_out, root=tmp_path)["ok"] is True
+
+    # 2. Motion Canvas
+    mc_out = tmp_path / "custom-mc"
+    mc_res = build_video(manifest, mc_out, engine_override="motion-canvas", root=tmp_path)
+    assert mc_res["ok"] is True
+    mc_tsx = (mc_out / "src" / "scenes" / "main.tsx").read_text(encoding="utf-8")
+    assert "CUSTOM_CSS" in mc_tsx
+    assert ".custom-stage-card" in mc_tsx
+    assert "CUSTOM_SCENE_JSX" in mc_tsx
+    assert '<Rect fill={THEME.accent} width={480} height={180}><Txt text="Custom JSX" /></Rect>' in mc_tsx
+    assert "const box = createRef<Rect>();" in mc_tsx
+    assert verify_video(mc_out, root=tmp_path)["ok"] is True
+
+    # 3. Manim
+    manim_out = tmp_path / "custom-manim"
+    manim_res = build_video(manifest, manim_out, engine_override="manim", root=tmp_path)
+    assert manim_res["ok"] is True
+    scene_py = (manim_out / "scene.py").read_text(encoding="utf-8")
+    ast.parse(scene_py)
+    assert "CUSTOM_CSS" in scene_py
+    assert "ring = Circle(radius=1.5, color=accent_color)" in scene_py
+    assert "dot = Dot(color=fg_color)" in scene_py
+    assert verify_video(manim_out, root=tmp_path)["ok"] is True
+
+    srt_text = (hf_out / "subtitles.srt").read_text(encoding="utf-8")
+    assert "custom-imperative" in srt_text
+    sb_html = (hf_out / "storyboard.html").read_text(encoding="utf-8")
+    assert "Custom slot:" in sb_html

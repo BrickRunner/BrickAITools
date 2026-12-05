@@ -719,3 +719,56 @@ h1 {
     assert remote_res["tokens"]["--bg"] == "#09090b"
     assert remote_res["tokens"]["--accent"] == "#ea580c"
     assert remote_res["tokens"]["--radius"] == "2px"
+
+
+def test_web_studio_escape_hatches_custom_code_and_slots(tmp_path: Path) -> None:
+    base = json.loads(CLEAN_MANIFEST_PATH.read_text(encoding="utf-8"))
+    manifest = dict(base)
+    manifest["custom_css"] = ".custom-banner { border: 1px solid var(--accent); padding: 1.5rem; }"
+    manifest["custom_js"] = 'window.__CUSTOM_BOOT__ = "ready";'
+    manifest["sections"] = [
+        *base["sections"],
+        {
+            "id": "custom-widget",
+            "archetype": "custom-code",
+            "headline": "Custom Widget",
+            "custom_html": '<div class="custom-banner" data-slot="html">Bespoke HTML Slot</div>',
+            "custom_tsx": '<div className="custom-banner" data-slot="tsx">Bespoke TSX Slot</div>',
+        },
+        {
+            "id": "custom-html-only",
+            "archetype": "custom-code",
+            "custom_html": '<div class="custom-only">No Headline Needed</div>',
+        },
+    ]
+
+    val = validate_site_manifest(manifest)
+    assert val["ok"] is True, val["errors"]
+
+    bad_custom = dict(manifest, custom_css=123)
+    bad_val = validate_site_manifest(bad_custom)
+    assert bad_val["ok"] is False
+
+    out_dir = tmp_path / "custom-site"
+    res = build_site(manifest, out_dir, root=tmp_path)
+    assert res["ok"] is True
+
+    index_html = (out_dir / "index.html").read_text(encoding="utf-8")
+    styles_css = (out_dir / "styles.css").read_text(encoding="utf-8")
+    app_js = (out_dir / "app.js").read_text(encoding="utf-8")
+    site_tsx = (out_dir / "SiteApp.tsx").read_text(encoding="utf-8")
+
+    assert styles_css.rstrip().endswith(
+        ".custom-banner { border: 1px solid var(--accent); padding: 1.5rem; }"
+    )
+    assert 'window.__CUSTOM_BOOT__ = "ready";' in app_js
+    assert '<div class="custom-banner" data-slot="html">Bespoke HTML Slot</div>' in index_html
+    assert '<div class="custom-only">No Headline Needed</div>' in index_html
+    assert 'data-archetype="custom-code"' in index_html
+    assert '<div className="custom-banner" data-slot="tsx">Bespoke TSX Slot</div>' in site_tsx
+    assert "CUSTOM_SECTION_RENDERERS" in site_tsx
+    assert "dangerouslySetInnerHTML" in site_tsx
+
+    with patch("brickai.studios.web_auditor._try_playwright_audit", return_value=None):
+        audit_res = verify_web_ui(out_dir, root=tmp_path)
+        assert audit_res["ok"] is True, audit_res["defects"]

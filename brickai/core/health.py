@@ -1,21 +1,32 @@
 #!/usr/bin/env python3
 """Offline registry health: paths, review age and admission status."""
+
+from __future__ import annotations
+
 import argparse
 import json
+import os
+import platform
+import shlex
 import shutil
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 try:
     from brickai.core.ecosystem import admitted, load_registry, metadata
+    from brickai.core.policy_guard import validate_command
 except ModuleNotFoundError:  # direct `python3 core/health.py`
     from ecosystem import admitted, load_registry, metadata
+    from policy_guard import validate_command
 
 ROOT = Path(__file__).resolve().parents[2]
 ALLOWED_HOSTS = {"github.com", "docs.github.com", "www.crossref.org"}
+SETUP_TARGET_TOOLS: tuple[str, ...] = ("ruff", "biome", "ast-grep", "playwright", "ffmpeg")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -63,9 +74,7 @@ def check(resources, *, root=ROOT, today=None, max_age_days=180, network=False):
 
 def doctor_report(root=ROOT):
     """Comprehensive v2.0.0 environment & repository diagnostics (`brickai doctor`)."""
-    import platform
     import sqlite3
-    import sys
 
     root = Path(root).resolve()
     optional_tools = {
@@ -75,6 +84,7 @@ def doctor_report(root=ROOT):
         "ast-grep": shutil.which("ast-grep"),
         "ruff": shutil.which("ruff"),
         "biome": shutil.which("biome"),
+        "ffmpeg": shutil.which("ffmpeg"),
         "gitleaks": shutil.which("gitleaks"),
         "semgrep": shutil.which("semgrep"),
         "osv-scanner": shutil.which("osv-scanner"),
@@ -110,6 +120,238 @@ def doctor_report(root=ROOT):
             name: {"installed": bool(path), "path": path}
             for name, path in optional_tools.items()
         },
+    }
+
+
+def _normalized_os() -> str:
+    raw = platform.system().strip().lower()
+    if raw == "darwin":
+        return "darwin"
+    if raw.startswith("win"):
+        return "windows"
+    return "linux"
+
+
+def _quote_executable(executable: str, os_name: str) -> str:
+    if os_name == "windows":
+        return f'"{executable}"' if " " in executable else executable
+    return shlex.quote(executable)
+
+
+def _tool_install_spec(
+    tool: str,
+    *,
+    os_name: str,
+    py_cmd: str,
+    in_venv: bool,
+    has_brew: bool,
+    has_npm: bool,
+    has_sudo: bool,
+) -> dict[str, Any]:
+    if tool == "ruff":
+        pip_cmd = f"{py_cmd} -m pip install ruff"
+        if os_name == "darwin" and has_brew and not in_venv:
+            return {
+                "tool": "ruff",
+                "manager": "brew",
+                "commands": ["brew install ruff"],
+                "alternatives": [pip_cmd],
+                "purpose": "Fast Python linter and formatter for brickai autofix.",
+            }
+        alts = ["brew install ruff"] if os_name == "darwin" else []
+        return {
+            "tool": "ruff",
+            "manager": "pip",
+            "commands": [pip_cmd],
+            "alternatives": alts,
+            "purpose": "Fast Python linter and formatter for brickai autofix.",
+        }
+
+    if tool == "biome":
+        npm_cmd = "npm install -g @biomejs/biome"
+        if os_name == "darwin" and (has_brew or not has_npm):
+            return {
+                "tool": "biome",
+                "manager": "brew",
+                "commands": ["brew install biome"],
+                "alternatives": [npm_cmd],
+                "purpose": "Fast JS/TS/CSS/JSON formatter and linter for brickai autofix.",
+            }
+        alts = ["brew install biome"] if os_name in ("darwin", "linux") else ["winget install --id biomejs.biome -e"]
+        return {
+            "tool": "biome",
+            "manager": "npm",
+            "commands": [npm_cmd],
+            "alternatives": alts,
+            "purpose": "Fast JS/TS/CSS/JSON formatter and linter for brickai autofix.",
+        }
+
+    if tool == "ast-grep":
+        npm_cmd = "npm install -g @ast-grep/cli"
+        pip_cmd = f"{py_cmd} -m pip install ast-grep-cli"
+        if os_name == "darwin" and (has_brew or not has_npm):
+            return {
+                "tool": "ast-grep",
+                "manager": "brew",
+                "commands": ["brew install ast-grep"],
+                "alternatives": [npm_cmd, pip_cmd],
+                "purpose": "Structural AST codemod engine for polyglot brickai patch.",
+            }
+        if has_npm:
+            return {
+                "tool": "ast-grep",
+                "manager": "npm",
+                "commands": [npm_cmd],
+                "alternatives": [pip_cmd],
+                "purpose": "Structural AST codemod engine for polyglot brickai patch.",
+            }
+        return {
+            "tool": "ast-grep",
+            "manager": "pip",
+            "commands": [pip_cmd],
+            "alternatives": [npm_cmd],
+            "purpose": "Structural AST codemod engine for polyglot brickai patch.",
+        }
+
+    if tool == "playwright":
+        return {
+            "tool": "playwright",
+            "manager": "pip",
+            "commands": [
+                f"{py_cmd} -m pip install playwright",
+                f"{py_cmd} -m playwright install chromium",
+            ],
+            "alternatives": [],
+            "purpose": "Headless browser verification for web-verify, web-extract, and deck verify.",
+        }
+
+    if tool == "ffmpeg":
+        if os_name == "darwin":
+            return {
+                "tool": "ffmpeg",
+                "manager": "brew",
+                "commands": ["brew install ffmpeg"],
+                "alternatives": [],
+                "purpose": "Audio/video muxing and MP4 rendering for brickai video render.",
+            }
+        if os_name == "windows":
+            if shutil.which("scoop") and not shutil.which("winget"):
+                return {
+                    "tool": "ffmpeg",
+                    "manager": "scoop",
+                    "commands": ["scoop install ffmpeg"],
+                    "alternatives": ["winget install --id Gyan.FFmpeg -e"],
+                    "purpose": "Audio/video muxing and MP4 rendering for brickai video render.",
+                }
+            if shutil.which("choco") and not shutil.which("winget"):
+                return {
+                    "tool": "ffmpeg",
+                    "manager": "choco",
+                    "commands": ["choco install -y ffmpeg"],
+                    "alternatives": ["winget install --id Gyan.FFmpeg -e"],
+                    "purpose": "Audio/video muxing and MP4 rendering for brickai video render.",
+                }
+            return {
+                "tool": "ffmpeg",
+                "manager": "winget",
+                "commands": ["winget install --id Gyan.FFmpeg -e"],
+                "alternatives": ["scoop install ffmpeg", "choco install -y ffmpeg"],
+                "purpose": "Audio/video muxing and MP4 rendering for brickai video render.",
+            }
+        is_root = getattr(os, "geteuid", lambda: 1000)() == 0
+        sudo_prefix = "sudo " if (has_sudo and not is_root) else ""
+        if shutil.which("apt-get"):
+            mgr, cmd = "apt", f"{sudo_prefix}apt-get install -y ffmpeg"
+        elif shutil.which("dnf"):
+            mgr, cmd = "dnf", f"{sudo_prefix}dnf install -y ffmpeg"
+        elif shutil.which("pacman"):
+            mgr, cmd = "pacman", f"{sudo_prefix}pacman -S --noconfirm ffmpeg"
+        elif shutil.which("apk"):
+            mgr, cmd = "apk", f"{sudo_prefix}apk add ffmpeg"
+        elif has_brew:
+            mgr, cmd = "brew", "brew install ffmpeg"
+        else:
+            mgr, cmd = "apt", f"{sudo_prefix}apt-get install -y ffmpeg"
+        return {
+            "tool": "ffmpeg",
+            "manager": mgr,
+            "commands": [cmd],
+            "alternatives": ["brew install ffmpeg"] if mgr != "brew" else [],
+            "purpose": "Audio/video muxing and MP4 rendering for brickai video render.",
+        }
+
+    raise ValueError(f"Unsupported optional tool: {tool}")
+
+
+def setup_tools_plan(root: str | Path = ROOT) -> dict[str, Any]:
+    """Build a safe, OS-aware install plan for missing optional toolchain binaries."""
+    resolved_root = Path(root).resolve()
+    report = doctor_report(root=resolved_root)
+    optional_tools = report.get("optional_tools", {})
+
+    os_name = _normalized_os()
+    has_brew = shutil.which("brew") is not None
+    has_npm = shutil.which("npm") is not None
+    has_sudo = shutil.which("sudo") is not None
+    in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
+    py_cmd = _quote_executable(sys.executable, os_name)
+
+    installed: list[str] = []
+    missing: list[str] = []
+    plan: list[dict[str, Any]] = []
+    all_commands: list[str] = []
+
+    for tool in SETUP_TARGET_TOOLS:
+        tool_info = optional_tools.get(tool)
+        if isinstance(tool_info, dict):
+            is_present = bool(tool_info.get("installed"))
+        else:
+            is_present = shutil.which(tool) is not None
+
+        if is_present:
+            installed.append(tool)
+            continue
+
+        missing.append(tool)
+        spec = _tool_install_spec(
+            tool,
+            os_name=os_name,
+            py_cmd=py_cmd,
+            in_venv=in_venv,
+            has_brew=has_brew,
+            has_npm=has_npm,
+            has_sudo=has_sudo,
+        )
+        for cmd in spec["commands"]:
+            validate_command(cmd)
+        for alt in spec["alternatives"]:
+            validate_command(alt)
+
+        combined_command = " && ".join(spec["commands"])
+        plan.append(
+            {
+                "tool": spec["tool"],
+                "manager": spec["manager"],
+                "command": combined_command,
+                "commands": list(spec["commands"]),
+                "alternatives": list(spec["alternatives"]),
+                "purpose": spec["purpose"],
+            }
+        )
+        all_commands.extend(spec["commands"])
+
+    return {
+        "ok": True,
+        "root": str(resolved_root),
+        "os": os_name,
+        "platform": platform.platform(),
+        "target_tools": list(SETUP_TARGET_TOOLS),
+        "installed": installed,
+        "missing": missing,
+        "all_installed": len(missing) == 0,
+        "applied": False,
+        "plan": plan,
+        "commands": all_commands,
     }
 
 
