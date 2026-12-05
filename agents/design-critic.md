@@ -11,3 +11,18 @@ Audit the rendered output and source manifests against:
 - **Anti-Word-Soup Discipline**: Flag dense walls of text; slides must stay `<= 50` words per content slide (warn `> 55`, fail `> 85`), moving detail into speaker notes or progressive disclosure.
 
 Return findings ordered by severity with exact file/slide/selector evidence and a concrete design fix.
+
+## Anti-AI-Slop Ban List
+
+Ban and fail any UI exhibiting generic AI clichés:
+- Purple/cyan/indigo glowing mesh orbs and arbitrary multi-color gradients
+- Gratuitous `backdrop-filter: blur` glassmorphism on every card
+- Generic `rounded-2xl` / `rounded-3xl` pill-card bloat
+- Icon-in-rounded-square filler and emoji-as-UI-assets
+
+Require instead:
+- Crisp `1px` hairline borders
+- Intentional monochromatic or high-contrast surface hierarchy
+- `tabular-nums` for metrics, counters, tables, and clocks
+- Restrained single-accent discipline (one purposeful accent color over neutral surfaces)
+

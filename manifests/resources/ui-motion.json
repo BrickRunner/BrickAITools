@@ -1738,6 +1738,495 @@
           "https://github.com/anthropics/skills"
         ]
       }
+    },
+    {
+      "id": "emilkowalski-skills",
+      "kind": "tool",
+      "title": "Emil Kowalski design engineering skills",
+      "description": "Open-source design-engineering skill collection covering tactile interaction polish, spring physics, and interface craft.",
+      "domain": "design-ux",
+      "tags": [
+        "design-engineering",
+        "anti-slop",
+        "animation",
+        "interaction",
+        "skills",
+        "ui"
+      ],
+      "path": "tools/design/emilkowalski-skills.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "skill",
+        "official_url": "https://github.com/emilkowalski/skills",
+        "repository_url": "https://github.com/emilkowalski/skills",
+        "documentation_url": "https://github.com/emilkowalski/skills",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_git_reference",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "anthropic-frontend-design"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "tactile micro-interactions",
+          "design engineering review"
+        ],
+        "limitations": [
+          "Optional external skill reference not bundled by default",
+          "Verify reduced-motion fallbacks and layout integrity in a browser"
+        ],
+        "evidence_urls": [
+          "https://github.com/emilkowalski/skills"
+        ]
+      }
+    },
+    {
+      "id": "ibelick-ui-skills",
+      "kind": "tool",
+      "title": "ibelick UI engineering skills",
+      "description": "Opinionated UI constraints and component engineering guidelines to eliminate generic AI-generated frontend patterns.",
+      "domain": "design-ux",
+      "tags": [
+        "ui-skills",
+        "anti-slop",
+        "design-engineering",
+        "constraints",
+        "frontend",
+        "tailwind"
+      ],
+      "path": "tools/design/ibelick-ui-skills.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "skill",
+        "official_url": "https://github.com/ibelick/ui-skills",
+        "repository_url": "https://github.com/ibelick/ui-skills",
+        "documentation_url": "https://github.com/ibelick/ui-skills",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_git_reference",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "motion-primitives"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "UI constraint enforcement",
+          "component polish"
+        ],
+        "limitations": [
+          "Optional external skill reference not bundled by default",
+          "Adapt rules to local design tokens and WCAG contrast checks"
+        ],
+        "evidence_urls": [
+          "https://github.com/ibelick/ui-skills"
+        ]
+      }
+    },
+    {
+      "id": "antislop-ui",
+      "kind": "tool",
+      "title": "AntiSlopUI design ruleset",
+      "description": "Open-source anti-slop UI ruleset and review checklist targeting generic gradients, glassmorphism, and card bloat.",
+      "domain": "design-ux",
+      "tags": [
+        "anti-slop",
+        "ui",
+        "design-critic",
+        "checklist",
+        "frontend"
+      ],
+      "path": "tools/design/antislop-ui.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "skill",
+        "official_url": "https://github.com/Vanszs/AntiSlopUI",
+        "repository_url": "https://github.com/Vanszs/AntiSlopUI",
+        "documentation_url": "https://github.com/Vanszs/AntiSlopUI",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_git_reference",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "ui-craft-detect"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "anti-AI-slop UI auditing",
+          "surface hierarchy review"
+        ],
+        "limitations": [
+          "Optional external ruleset not bundled by default",
+          "Manual review required alongside browser visual checks"
+        ],
+        "evidence_urls": [
+          "https://github.com/Vanszs/AntiSlopUI"
+        ]
+      }
+    },
+    {
+      "id": "unslop-ui",
+      "kind": "tool",
+      "title": "unslop-ui structural audit reference",
+      "description": "Open-source UI anti-slop reference for stripping decorative filler and enforcing crisp structural hierarchy.",
+      "domain": "design-ux",
+      "tags": [
+        "unslop-ui",
+        "anti-slop",
+        "hierarchy",
+        "ui-audit",
+        "frontend"
+      ],
+      "path": "tools/design/unslop-ui.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "skill",
+        "official_url": "https://github.com/yuwen-lu/unslop-ui",
+        "repository_url": "https://github.com/yuwen-lu/unslop-ui",
+        "documentation_url": "https://github.com/yuwen-lu/unslop-ui",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_git_reference",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "antislop-ui"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "removing decorative UI bloat",
+          "layout alignment audits"
+        ],
+        "limitations": [
+          "Optional external reference not bundled by default",
+          "Verify accessibility and responsive overflow in rendered views"
+        ],
+        "evidence_urls": [
+          "https://github.com/yuwen-lu/unslop-ui"
+        ]
+      }
+    },
+    {
+      "id": "avoid-ai-design",
+      "kind": "tool",
+      "title": "avoid-ai-design pattern catalog",
+      "description": "Catalog of AI-generated UI clichés to ban alongside disciplined border, color-restraint, and numeric typography rules.",
+      "domain": "design-ux",
+      "tags": [
+        "avoid-ai-design",
+        "anti-slop",
+        "design-patterns",
+        "typography",
+        "ui"
+      ],
+      "path": "tools/design/avoid-ai-design.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "knowledge",
+        "official_url": "https://github.com/funboy322/avoid-ai-design",
+        "repository_url": "https://github.com/funboy322/avoid-ai-design",
+        "documentation_url": "https://github.com/funboy322/avoid-ai-design",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "manual_pinned_git_reference",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "antislop-ui"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "AI aesthetic cliché detection",
+          "color and border restraint"
+        ],
+        "limitations": [
+          "Optional external reference not bundled by default",
+          "Align with project site.manifest.json and WCAG requirements"
+        ],
+        "evidence_urls": [
+          "https://github.com/funboy322/avoid-ai-design"
+        ]
+      }
+    },
+    {
+      "id": "origin-ui",
+      "kind": "tool",
+      "title": "Origin UI component collection",
+      "description": "Copy-and-paste Tailwind CSS and React UI component library built for crisp, high-craft product interfaces.",
+      "domain": "design-ux",
+      "tags": [
+        "origin-ui",
+        "tailwind",
+        "react",
+        "components",
+        "ui-registry",
+        "design-engineering"
+      ],
+      "path": "tools/design/origin-ui.md",
+      "version": "2.0.0",
+      "source": "external-oss",
+      "license": "MIT",
+      "owner": "BrickAITools maintainers",
+      "created": "2026-12-05",
+      "updated": "2026-12-05",
+      "reviewed": "2026-12-05",
+      "applicable": "Optional open-source tool; verify host availability and pinned version before running",
+      "compatibility": "Local Markdown reference; external CLI/package execution is optional and separate",
+      "verification": "reviewed",
+      "dependencies": [],
+      "ecosystem": {
+        "category": "design-ux",
+        "resource_type": "library",
+        "official_url": "https://github.com/origin-space/originui",
+        "repository_url": "https://github.com/origin-space/originui",
+        "documentation_url": "https://github.com/origin-space/originui",
+        "supported_agents": [
+          "codex",
+          "claude",
+          "opencode",
+          "gemini"
+        ],
+        "installation_method": "copy_owned_component_registry",
+        "required_secrets": [],
+        "required_permissions": [
+          "read_local"
+        ],
+        "cost_model": "free_local",
+        "software_cost": "free (MIT)",
+        "self_host_cost": "local CPU/disk",
+        "storage_cost": "negligible",
+        "traffic_cost": "none",
+        "inference_cost": "none",
+        "api_key_required": false,
+        "registration_required": false,
+        "card_required": false,
+        "mandatory_paid_dependency": false,
+        "free_limits": "No usage limit for local OSS execution",
+        "hidden_costs": [
+          "Local CPU and disk"
+        ],
+        "local_execution": true,
+        "internet_required": false,
+        "token_cost": "load_on_demand",
+        "security_status": "reviewed",
+        "maintenance_status": "maintained",
+        "last_verified_at": "2026-12-05",
+        "compatibility_status": "Optional local OSS tool; not bundled in default environment",
+        "health_status": "unknown",
+        "alternatives": [
+          "shadcn-ui"
+        ],
+        "integration_status": "optional",
+        "use_cases": [
+          "crisp form and table primitives",
+          "product UI scaffolding"
+        ],
+        "limitations": [
+          "Optional component collection not bundled by default",
+          "Audit copied snippets, pinned dependencies, and keyboard accessibility"
+        ],
+        "evidence_urls": [
+          "https://github.com/origin-space/originui"
+        ]
+      }
     }
   ]
 }
