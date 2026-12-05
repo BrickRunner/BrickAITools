@@ -55,8 +55,8 @@ def test_initialize_notifications_ping_and_tools_list() -> None:
     list_resp = handle_request({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
     assert list_resp is not None
     listed = list_resp["result"]["tools"]
-    assert len(listed) == 13
-    assert len(TOOLS) == 13
+    assert len(listed) == 14
+    assert len(TOOLS) == 14
 
     expected_names = {
         "brickai_detect_stack",
@@ -72,9 +72,11 @@ def test_initialize_notifications_ping_and_tools_list() -> None:
         "brickai_build_presentation",
         "brickai_build_video",
         "brickai_checkpoint",
+        "brickai_ingest",
     }
     listed_names = {tool["name"] for tool in listed}
     assert "brickai_build_video" in listed_names
+    assert "brickai_ingest" in listed_names
     assert listed_names == expected_names
     for tool in listed:
         assert isinstance(tool["description"], str) and tool["description"]
@@ -304,6 +306,34 @@ def test_route_memory_audit_checkpoint_and_studio_modules(tmp_path: Path) -> Non
     _, cp_list = _call_tool("brickai_checkpoint", {"action": "list"}, root=tmp_path)
     assert cp_list["count"] == 1
 
+    # Content ingestion (local HTML -> MD + out_path + SSRF rejection)
+    (tmp_path / "sample.html").write_text(
+        "<html><head><title>MCP Ingest</title></head>"
+        "<body><nav>Menu</nav><h1>Hello MCP</h1><p>Token sk-proj-1234567890abcdef123456</p></body></html>",
+        encoding="utf-8",
+    )
+    ing_res, ing_payload = _call_tool(
+        "brickai_ingest",
+        {"source": "sample.html", "out_path": "docs/sample.md", "max_chars": 500},
+        root=tmp_path,
+    )
+    assert ing_res["isError"] is False
+    assert ing_payload["ok"] is True
+    assert ing_payload["backend"] == "stdlib-html"
+    assert "# Hello MCP" in ing_payload["markdown"]
+    assert "Menu" not in ing_payload["markdown"]
+    assert "sk-proj-1234567890abcdef123456" not in ing_payload["markdown"]
+    assert (tmp_path / "docs" / "sample.md").is_file()
+
+    ssrf_res, ssrf_payload = _call_tool(
+        "brickai_ingest",
+        {"source": "http://127.0.0.1/admin"},
+        root=tmp_path,
+    )
+    assert ssrf_res["isError"] is True
+    assert ssrf_payload["ok"] is False
+    assert ssrf_payload["code"] == "BLOCKED_IP_ADDRESS"
+
     # Phase 3/4 modules absent -> structured NOT_AVAILABLE error
     with patch.dict(
         sys.modules,
@@ -368,7 +398,7 @@ def test_serve_stdio_content_length_framing(tmp_path: Path) -> None:
         pos = body_start + length
 
     assert [resp["id"] for resp in parsed_responses] == [1, 2]
-    assert len(parsed_responses[1]["result"]["tools"]) == 13
+    assert len(parsed_responses[1]["result"]["tools"]) == 14
 
 
 def test_stdio_subprocess_smoke(tmp_path: Path) -> None:
@@ -404,7 +434,7 @@ def test_stdio_subprocess_smoke(tmp_path: Path) -> None:
     assert len(lines) == 4  # notification produced no output
     responses = [json.loads(line) for line in lines]
     assert [r["id"] for r in responses] == [1, 2, 3, 4]
-    assert len(responses[2]["result"]["tools"]) == 13
+    assert len(responses[2]["result"]["tools"]) == 14
     stack_payload = json.loads(responses[3]["result"]["content"][0]["text"])
     assert stack_payload["ok"] is True
     assert "python" in stack_payload["languages"]

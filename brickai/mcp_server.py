@@ -15,6 +15,7 @@ from typing import Any, BinaryIO, Callable
 from brickai import __version__
 from brickai.core.checkpoint import list_checkpoints, load_checkpoint, save_checkpoint
 from brickai.core.context_ast import build_symbol_map
+from brickai.core.ingest import ingest_source
 from brickai.core.memory import VALID_KINDS, memory_prune, memory_query, memory_record
 from brickai.core.model_selection import AGENTS, load_profiles, route_cascading_models
 from brickai.core.patcher import apply_patch
@@ -796,6 +797,25 @@ def _tool_checkpoint(arguments: dict[str, Any], server_root: Path | None) -> dic
     }
 
 
+def _tool_ingest(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    source = arguments.get("source")
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("source must be a non-empty URL or file path")
+    out_path = arguments.get("out_path")
+    if out_path is not None and not isinstance(out_path, str):
+        raise ValueError("out_path must be a string path")
+    max_chars = arguments.get("max_chars", 24000)
+    if isinstance(max_chars, bool) or not isinstance(max_chars, int) or max_chars < 1:
+        raise ValueError("max_chars must be a positive integer")
+    return ingest_source(
+        source=source,
+        out_path=out_path,
+        max_chars=max_chars,
+        root=effective_root,
+    )
+
+
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "brickai_detect_stack",
@@ -1056,6 +1076,34 @@ TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "brickai_ingest",
+        "description": (
+            "Ingest a public http(s) URL or local workspace document "
+            "(.pdf/.docx/.xlsx/.pptx/.html/.md/.txt/.json/.csv/.py) into secret-redacted, bounded Markdown."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "source": {
+                    "type": "string",
+                    "description": "Public http(s) URL or local file path inside workspace root.",
+                },
+                "out_path": {
+                    "type": "string",
+                    "description": "Optional output Markdown file path inside workspace root.",
+                },
+                "max_chars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 24000,
+                },
+                "root": {"type": "string", "description": "Workspace root directory path."},
+            },
+            "required": ["source"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any], Path | None], dict[str, Any]]] = {
@@ -1073,6 +1121,7 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any], Path | None], dict[str, Any]
     "brickai_build_presentation": _tool_build_presentation,
     "brickai_build_video": _tool_build_video,
     "brickai_checkpoint": _tool_checkpoint,
+    "brickai_ingest": _tool_ingest,
 }
 
 

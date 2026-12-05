@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 import pytest
 
-from brickai.core.memory import VALID_KINDS, memory_prune, memory_query, memory_record
+from brickai.core.memory import VALID_KINDS, memory_prune, memory_query, memory_record, record_instinct
 
 
 def test_memory_record_redacts_secrets_and_creates_db(tmp_path: Path) -> None:
@@ -223,3 +224,61 @@ def test_global_memory_record_query_merge_and_prune(
         include_global=True,
     )
     assert any(item["id"] == home_rec["id"] and item["origin"] == "global" for item in home_hits)
+
+
+def test_record_instinct_deduplicates_and_updates_fts(tmp_path: Path) -> None:
+    local_root = tmp_path / "repo"
+    global_root = tmp_path / "home"
+    local_root.mkdir()
+    global_root.mkdir()
+
+    first = record_instinct(
+        title="Prefer surgical patching",
+        content="Always apply bounded edits via patcher obsoleteterm.",
+        tags=["patch", "workflow"],
+        global_root=global_root,
+    )
+    assert first["kind"] == "design_decision"
+    assert first["scope"] == "global"
+    assert first["tags"] == ["patch", "workflow"]
+
+    second = record_instinct(
+        title="Prefer surgical patching",
+        content="Use AST codemods or SEARCH/REPLACE with sk-proj-1234567890abcdef123456 redacted.",
+        tags=["patch", "ast", "clean"],
+        global_root=global_root,
+    )
+    assert second["id"] == first["id"]
+    assert second["tags"] == ["patch", "ast", "clean"]
+    assert "sk-proj-1234567890abcdef123456" not in second["content"]
+    assert "[REDACTED]" in second["content"]
+    assert second["created_at"] >= first["created_at"]
+
+    # Different scope creates a separate instinct entry
+    scoped = record_instinct(
+        title="Prefer surgical patching",
+        content="Scoped python rule.",
+        scope="python",
+        tags=["python"],
+        global_root=global_root,
+    )
+    assert scoped["id"] != first["id"]
+    assert scoped["scope"] == "python"
+
+    # Verify global DB contains exactly 2 rows (deduped first + scoped)
+    db_path = global_root / ".brickai" / "memory.db"
+    conn = sqlite3.connect(db_path)
+    try:
+        total_rows = conn.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
+    finally:
+        conn.close()
+    assert total_rows == 2
+
+    # Verify FTS5 index reflects updated content and removes stale terms
+    new_hits = memory_query("codemods", root=local_root, include_global=True, global_root=global_root)
+    assert len(new_hits) == 1
+    assert new_hits[0]["id"] == first["id"]
+    assert new_hits[0]["origin"] == "global"
+
+    stale_hits = memory_query("obsoleteterm", root=local_root, include_global=True, global_root=global_root)
+    assert stale_hits == []

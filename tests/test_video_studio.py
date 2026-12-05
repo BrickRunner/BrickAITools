@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
+import wave
 
 import pytest
 import yaml
@@ -22,6 +23,7 @@ from brickai.studios.video_builder import (
     build_video,
     init_video,
     render_video,
+    synthesize_voiceover,
     validate_video_manifest,
     verify_video,
 )
@@ -391,11 +393,11 @@ def test_cli_and_mcp_video_integration(tmp_path: Path, capsys: pytest.CaptureFix
     assert bad_payload["ok"] is False
     assert bad_payload["defects"]
 
-    # Expose 13 tools including brickai_build_video
+    # Expose 14 tools including brickai_build_video and brickai_ingest
     list_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     assert list_resp is not None
-    assert len(list_resp["result"]["tools"]) == 13
-    assert len(TOOLS) == 13
+    assert len(list_resp["result"]["tools"]) == 14
+    assert len(TOOLS) == 14
     assert "brickai_build_video" in {tool["name"] for tool in list_resp["result"]["tools"]}
 
     # Dispatch brickai_build_video via tools/call
@@ -541,3 +543,269 @@ def test_render_video_missing_binaries_and_mocked_success(
         cli_payload = json.loads(capsys.readouterr().out)
         assert cli_payload["ok"] is True
         assert cli_payload["output_path"] == str(tmp_path / "cli-dist" / "output.mp4")
+
+
+def _inspect_wav_duration(wav_path: Path) -> float:
+    with wave.open(str(wav_path), "rb") as wf:
+        assert wf.getnchannels() == 1
+        assert wf.getsampwidth() == 2
+        assert wf.getframerate() > 0
+        return wf.getnframes() / float(wf.getframerate())
+
+
+def _write_test_wav(wav_path: Path, duration_sec: float, sample_rate: int = 8000) -> None:
+    wav_path.parent.mkdir(parents=True, exist_ok=True)
+    nframes = max(1, int(round(duration_sec * sample_rate)))
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(b"\x00\x00" * nframes)
+
+
+def test_synthesize_voiceover_mock_durations_and_auto_sync(tmp_path: Path) -> None:
+    manifest = {
+        "schema_version": "2.1",
+        "title": "Voiceover Sync Demo",
+        "engine": "hyperframes",
+        "resolution": "1920x1080",
+        "fps": 30,
+        "theme": {"bg": "#090d16", "fg": "#f8fafc", "accent": "#38bdf8", "font": "Inter"},
+        "audio": {"voiceover": None, "music": "audio/bg.mp3", "volume": 0.25},
+        "scenes": [
+            {
+                "id": "intro",
+                "archetype": "title-card",
+                "duration_sec": 3.0,
+                "headline": "Voiceover Sync Demo",
+                "caption": "Opening narration clip.",
+            },
+            {
+                "id": "snap",
+                "archetype": "metric-reveal",
+                "duration_sec": 4.0,
+                "headline": "Short Clip Clamp",
+                "caption": "Fast beat.",
+            },
+            {
+                "id": "outro",
+                "archetype": "outro-cta",
+                "duration_sec": 3.0,
+                "headline": "Ship Clean Video",
+                "caption": "Closing narration line.",
+            },
+        ],
+    }
+
+    with pytest.raises(ValueError):
+        synthesize_voiceover(manifest, "../escape", mock_durations={"intro": 2.0}, root=tmp_path)
+
+    broken_copy = tmp_path / "broken.manifest.json"
+    broken_copy.write_text(BROKEN_FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+    broken_res = synthesize_voiceover(
+        broken_copy, tmp_path / "broken-vo", mock_durations={"s1": 2.0}, root=tmp_path
+    )
+    assert broken_res["ok"] is False
+    assert broken_res["code"] == "INVALID_MANIFEST"
+
+    vo_out = tmp_path / "vo-synced"
+    mock_durs = {"intro": 2.1, "snap": 0.7, "outro": 4.25}
+    res = synthesize_voiceover(
+        manifest,
+        vo_out,
+        auto_sync=True,
+        mock_durations=mock_durs,
+        root=tmp_path,
+    )
+    assert res["ok"] is True
+    assert res["provider"] == "mock"
+    assert res["auto_sync"] is True
+    # Expected synced durations: max(1.5, round(dur + 0.4, 2))
+    # intro: 2.5, snap: max(1.5, 1.1) -> 1.5, outro: 4.65 => total 8.65
+    assert res["total_duration_sec"] == pytest.approx(8.65, abs=0.001)
+    assert [s["duration_sec"] for s in res["synced_scenes"]] == [2.5, 1.5, 4.65]
+
+    for sid, expected_audio_dur in mock_durs.items():
+        wav_file = vo_out / "audio" / f"{sid}.wav"
+        assert wav_file.is_file()
+        assert str(wav_file) in res["files"]
+        assert _inspect_wav_duration(wav_file) == pytest.approx(expected_audio_dur, abs=0.01)
+
+    # Verify combined voiceover track, updated manifest, subtitles.srt, and storyboard.html
+    rebuilt_manifest = json.loads((vo_out / "video.manifest.json").read_text(encoding="utf-8"))
+    assert [s["duration_sec"] for s in rebuilt_manifest["scenes"]] == [2.5, 1.5, 4.65]
+    assert rebuilt_manifest["audio"]["voiceover"] == "audio/voiceover.wav"
+    assert rebuilt_manifest["audio"]["music"] == "audio/bg.mp3"
+    assert rebuilt_manifest["audio"]["volume"] == 0.25
+    assert _inspect_wav_duration(vo_out / "audio" / "voiceover.wav") == pytest.approx(8.65, abs=0.02)
+
+    srt_text = (vo_out / "subtitles.srt").read_text(encoding="utf-8")
+    assert "1\n00:00:00,000 --> 00:00:02,500\nOpening narration clip." in srt_text
+    assert "2\n00:00:02,500 --> 00:00:04,000\nFast beat." in srt_text
+    assert "3\n00:00:04,000 --> 00:00:08,650\nClosing narration line." in srt_text
+
+    storyboard = (vo_out / "storyboard.html").read_text(encoding="utf-8")
+    assert "Total: 8.65s" in storyboard
+    assert "00:00:04,000 &rarr; 00:00:08,650" in storyboard
+    assert "2.5s" in storyboard
+    assert "4.65s" in storyboard
+    assert verify_video(vo_out, root=tmp_path)["ok"] is True
+
+    # auto_sync=False preserves original manifest durations while still generating real WAVs
+    nosync_out = tmp_path / "vo-nosync"
+    nosync_res = synthesize_voiceover(
+        manifest,
+        nosync_out,
+        auto_sync=False,
+        mock_durations=mock_durs,
+        root=tmp_path,
+    )
+    assert nosync_res["ok"] is True
+    assert nosync_res["auto_sync"] is False
+    assert nosync_res["total_duration_sec"] == pytest.approx(10.0, abs=0.001)
+    assert [s["duration_sec"] for s in nosync_res["synced_scenes"]] == [3.0, 4.0, 3.0]
+    nosync_srt = (nosync_out / "subtitles.srt").read_text(encoding="utf-8")
+    assert "1\n00:00:00,000 --> 00:00:03,000\nOpening narration clip." in nosync_srt
+
+
+def test_synthesize_voiceover_missing_binary_and_backend_selection(tmp_path: Path) -> None:
+    manifest_file = tmp_path / "proj" / "video.manifest.json"
+    manifest_file.parent.mkdir(parents=True)
+    manifest_file.write_text(CLEAN_FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+
+    # 1. All backends mocked absent -> MISSING_BINARY without creating fake audio files
+    out_missing = tmp_path / "missing-vo"
+    with patch("brickai.studios.video_builder.shutil.which", return_value=None):
+        res_missing = synthesize_voiceover(manifest_file, out_missing, root=tmp_path)
+    assert res_missing["ok"] is False
+    assert res_missing["code"] == "MISSING_BINARY"
+    assert (
+        res_missing["remediation"]
+        == "Install piper-tts, kokoro, or espeak-ng (or use macOS say) to synthesize local voiceover."
+    )
+    assert len(res_missing["scenes"]) == 7
+    assert not (out_missing / "audio").exists()
+
+    # 2. Requesting specific absent provider fails even if another backend is installed
+    with patch(
+        "brickai.studios.video_builder.shutil.which",
+        side_effect=lambda name: "/usr/bin/say" if name == "say" else None,
+    ):
+        res_piper_missing = synthesize_voiceover(
+            manifest_file, out_missing, provider="piper", root=tmp_path
+        )
+    assert res_piper_missing["ok"] is False
+    assert res_piper_missing["code"] == "MISSING_BINARY"
+    assert res_piper_missing["missing_binary"] == "piper"
+
+    # 3. Backend preference order + mocked subprocess writing real WAVs
+    def _fake_tts_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        out_idx = cmd.index("-o") + 1
+        _write_test_wav(Path(cmd[out_idx]), 1.8)
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
+
+    with (
+        patch(
+            "brickai.studios.video_builder.shutil.which",
+            side_effect=lambda name: f"/usr/bin/{name}" if name in {"say", "espeak-ng"} else None,
+        ),
+        patch("brickai.studios.video_builder.subprocess.run", side_effect=_fake_tts_run) as mock_run,
+    ):
+        res_say = synthesize_voiceover(manifest_file, tmp_path / "say-vo", root=tmp_path)
+    assert res_say["ok"] is True
+    assert res_say["provider"] == "say"
+    assert mock_run.call_count == 7
+    assert all(s["duration_sec"] == 2.2 for s in res_say["synced_scenes"])
+
+
+def test_cli_video_voiceover_integration(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc_init = cli_main(
+        ["video", "init", "--out-dir", "cli-vo", "--title", "CLI Voiceover", "--root", str(tmp_path), "--json"]
+    )
+    assert rc_init == 0
+    capsys.readouterr()
+
+    # 1. Missing binary via CLI returns exit code 1 with MISSING_BINARY payload
+    with patch("brickai.studios.video_builder.shutil.which", return_value=None):
+        rc_missing = cli_main(
+            [
+                "video",
+                "voiceover",
+                "--manifest",
+                "cli-vo/video.manifest.json",
+                "--out-dir",
+                "cli-vo-missing",
+                "--root",
+                str(tmp_path),
+                "--json",
+            ]
+        )
+    assert rc_missing == 1
+    missing_payload = json.loads(capsys.readouterr().out)
+    assert missing_payload["ok"] is False
+    assert missing_payload["code"] == "MISSING_BINARY"
+
+    # 2. Mocked espeak-ng via CLI with auto-sync (default) and --no-sync
+    def _fake_espeak_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        out_idx = cmd.index("-w") + 1
+        _write_test_wav(Path(cmd[out_idx]), 2.6)
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
+
+    with (
+        patch(
+            "brickai.studios.video_builder.shutil.which",
+            side_effect=lambda name: "/usr/bin/espeak-ng" if name == "espeak-ng" else None,
+        ),
+        patch("brickai.studios.video_builder.subprocess.run", side_effect=_fake_espeak_run),
+    ):
+        rc_sync = cli_main(
+            [
+                "video",
+                "voiceover",
+                "--manifest",
+                "cli-vo/video.manifest.json",
+                "--out-dir",
+                "cli-vo-dist",
+                "--provider",
+                "espeak-ng",
+                "--root",
+                str(tmp_path),
+                "--json",
+            ]
+        )
+        assert rc_sync == 0
+        sync_payload = json.loads(capsys.readouterr().out)
+        assert sync_payload["ok"] is True
+        assert sync_payload["provider"] == "espeak-ng"
+        assert sync_payload["auto_sync"] is True
+        # 4 starter scenes, each 2.6s audio -> 3.0s duration_sec => 12.0s total
+        assert sync_payload["total_duration_sec"] == pytest.approx(12.0, abs=0.001)
+        assert (tmp_path / "cli-vo-dist" / "audio" / "intro.wav").is_file()
+        assert (tmp_path / "cli-vo-dist" / "subtitles.srt").is_file()
+        assert (tmp_path / "cli-vo-dist" / "storyboard.html").is_file()
+        assert (tmp_path / "cli-vo-dist" / "video.manifest.json").is_file()
+
+        rc_nosync = cli_main(
+            [
+                "video",
+                "voiceover",
+                "--manifest",
+                "cli-vo/video.manifest.json",
+                "--out-dir",
+                "cli-vo-nosync",
+                "--provider",
+                "espeak-ng",
+                "--no-sync",
+                "--root",
+                str(tmp_path),
+                "--json",
+            ]
+        )
+        assert rc_nosync == 0
+        nosync_payload = json.loads(capsys.readouterr().out)
+        assert nosync_payload["ok"] is True
+        assert nosync_payload["auto_sync"] is False
+        # Starter manifest original durations: 3 + 5 + 4 + 3 = 15.0s
+        assert nosync_payload["total_duration_sec"] == pytest.approx(15.0, abs=0.001)

@@ -6,11 +6,13 @@ import ast
 import html
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 from typing import Any
+import wave
 
 try:
     from brickai.core.paths import repo_root, resolve_within_root
@@ -2103,3 +2105,374 @@ def render_video(
             f"Render command exited with code {rc}. Review stderr and run `{' '.join(planned_command)}` manually."
         )
     return result
+
+
+ALLOWED_TTS_PROVIDERS: tuple[str, ...] = ("auto", "kokoro", "piper", "say", "espeak-ng")
+_TTS_BACKEND_CANDIDATES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("kokoro", ("kokoro", "kokoro-tts")),
+    ("piper", ("piper", "piper-tts")),
+    ("say", ("say",)),
+    ("espeak-ng", ("espeak-ng", "espeak")),
+)
+_TTS_MISSING_REMEDIATION = (
+    "Install piper-tts, kokoro, or espeak-ng (or use macOS say) to synthesize local voiceover."
+)
+_MOCK_WAV_SAMPLE_RATE = 8000
+
+
+def _scene_speech_text(scene: dict[str, Any]) -> str:
+    narration = str(scene.get("narration") or "").strip()
+    caption = str(scene.get("caption") or "").strip()
+    headline = str(scene.get("headline") or "").strip()
+    return re.sub(r"\s+", " ", narration or caption or headline).strip()
+
+
+def _safe_audio_stem(scene_id: str, index: int) -> str:
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", scene_id).strip("._")
+    return stem or f"scene-{index + 1}"
+
+
+def _detect_tts_backend(provider: str) -> tuple[str | None, str | None, list[str]]:
+    """Detect an installed local TTS binary for ``provider``."""
+    if provider == "auto":
+        for name, candidates in _TTS_BACKEND_CANDIDATES:
+            for binary in candidates:
+                resolved = shutil.which(binary)
+                if resolved:
+                    return name, resolved, []
+        return None, None, [name for name, _ in _TTS_BACKEND_CANDIDATES]
+
+    for name, candidates in _TTS_BACKEND_CANDIDATES:
+        if name == provider:
+            for binary in candidates:
+                resolved = shutil.which(binary)
+                if resolved:
+                    return name, resolved, []
+            return None, None, [provider]
+
+    return None, None, [provider]
+
+
+def _build_tts_command(
+    backend: str,
+    binary_path: str,
+    text: str,
+    wav_path: Path,
+    voice: str | None,
+) -> tuple[list[str], str | None]:
+    """Construct subprocess command and optional stdin payload for a local TTS backend."""
+    if backend == "say":
+        cmd = [
+            binary_path,
+            "-o",
+            str(wav_path),
+            "--file-format=WAVE",
+            "--data-format=LEI16@22050",
+        ]
+        if voice:
+            cmd.extend(["-v", voice])
+        cmd.extend(["--", text])
+        return cmd, None
+
+    if backend == "espeak-ng":
+        cmd = [binary_path, "-w", str(wav_path)]
+        if voice:
+            cmd.extend(["-v", voice])
+        cmd.extend(["--", text])
+        return cmd, None
+
+    if backend == "piper":
+        cmd = [binary_path, "--output_file", str(wav_path)]
+        model_path = voice or os.environ.get("PIPER_MODEL")
+        if model_path:
+            cmd.extend(["--model", model_path])
+        return cmd, text
+
+    if backend == "kokoro":
+        cmd = [binary_path, "--text", text, "--output", str(wav_path)]
+        if voice:
+            cmd.extend(["--voice", voice])
+        return cmd, None
+
+    raise ValueError(f"Unsupported TTS backend {backend!r}.")
+
+
+def _write_silent_wav(path: Path, duration_sec: float, sample_rate: int = _MOCK_WAV_SAMPLE_RATE) -> None:
+    """Write a minimal valid 16-bit mono PCM WAV file matching ``duration_sec``."""
+    clamped = max(0.05, float(duration_sec))
+    num_frames = max(1, int(round(clamped * sample_rate)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(b"\x00\x00" * num_frames)
+
+
+def _read_wav_duration(path: Path) -> float:
+    """Inspect real duration in seconds from a WAV file using stdlib ``wave``."""
+    with wave.open(str(path), "rb") as wf:
+        framerate = wf.getframerate()
+        nframes = wf.getnframes()
+        if framerate <= 0:
+            raise ValueError(f"Invalid WAV framerate {framerate} in {path}")
+        return nframes / float(framerate)
+
+
+def _write_combined_voiceover_wav(
+    segments: list[tuple[Path, float]],
+    dest_wav: Path,
+) -> bool:
+    """Concatenate per-scene WAV files (with trailing scene padding) into one track."""
+    if not segments:
+        return False
+
+    params: tuple[int, int, int] | None = None
+    chunks: list[bytes] = []
+    for wav_path, target_duration_sec in segments:
+        with wave.open(str(wav_path), "rb") as wf:
+            seg_params = (wf.getnchannels(), wf.getsampwidth(), wf.getframerate())
+            if seg_params[0] <= 0 or seg_params[1] <= 0 or seg_params[2] <= 0:
+                return False
+            if params is None:
+                params = seg_params
+            elif seg_params != params:
+                return False
+            nframes = wf.getnframes()
+            frames = wf.readframes(nframes)
+
+        nchannels, sampwidth, framerate = params
+        target_frames = max(nframes, int(round(float(target_duration_sec) * framerate)))
+        pad_frames = max(0, target_frames - nframes)
+        chunks.append(frames)
+        if pad_frames > 0:
+            chunks.append(b"\x00" * (pad_frames * nchannels * sampwidth))
+
+    assert params is not None
+    dest_wav.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(dest_wav), "wb") as out_wf:
+        out_wf.setnchannels(params[0])
+        out_wf.setsampwidth(params[1])
+        out_wf.setframerate(params[2])
+        for chunk in chunks:
+            out_wf.writeframes(chunk)
+    return True
+
+
+def synthesize_voiceover(
+    manifest_path_or_dict: str | Path | dict[str, Any] | None,
+    out_dir: str | Path | None = None,
+    *,
+    auto_sync: bool = True,
+    provider: str = "auto",
+    voice: str | None = None,
+    mock_durations: dict[str, float] | None = None,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Synthesize per-scene local TTS voiceover WAVs and optionally auto-sync scene timings."""
+    if provider not in ALLOWED_TTS_PROVIDERS:
+        raise ValueError(
+            f"Unsupported TTS provider {provider!r}. Choose from {ALLOWED_TTS_PROVIDERS}."
+        )
+
+    source: str | Path | dict[str, Any] | None = manifest_path_or_dict
+    if source is None and root is not None:
+        default_manifest = Path(root).resolve() / "video.manifest.json"
+        if default_manifest.is_file():
+            source = default_manifest
+
+    manifest, source_path = _load_manifest_arg(source, root)
+    if out_dir is None:
+        out_path = (
+            _resolve_path(source_path.parent / "dist", root)
+            if source_path is not None
+            else _resolve_path("dist", root)
+        )
+    else:
+        out_path = _resolve_path(out_dir, root)
+
+    validation = validate_video_manifest(manifest)
+    if not validation["ok"]:
+        return {
+            "ok": False,
+            "code": "INVALID_MANIFEST",
+            "engine": str(manifest.get("engine", "hyperframes")),
+            "files": [],
+            "total_duration_sec": validation["total_duration_sec"],
+            "warnings": validation["warnings"],
+            "errors": validation["errors"],
+            "scenes": [],
+        }
+
+    scenes = manifest["scenes"]
+    planned_scenes = [
+        {
+            "id": str(scene["id"]),
+            "text": _scene_speech_text(scene),
+            "duration_sec": float(scene["duration_sec"]),
+            "status": "pending",
+        }
+        for scene in scenes
+    ]
+
+    selected_provider: str
+    binary_path: str | None = None
+    if mock_durations is not None:
+        if not isinstance(mock_durations, dict):
+            raise ValueError("mock_durations must be a mapping of scene_id to duration in seconds.")
+        for sid, raw_dur in mock_durations.items():
+            if not _is_number(raw_dur) or float(raw_dur) <= 0:
+                raise ValueError(f"mock_durations[{sid!r}] must be a positive number; got {raw_dur!r}.")
+        selected_provider = "mock" if provider == "auto" else provider
+    else:
+        detected, binary_path, missing_backends = _detect_tts_backend(provider)
+        if detected is None or binary_path is None:
+            return {
+                "ok": False,
+                "code": "MISSING_BINARY",
+                "provider": provider,
+                "missing_binary": missing_backends[0],
+                "missing_binaries": missing_backends,
+                "remediation": _TTS_MISSING_REMEDIATION,
+                "scenes": [
+                    {**entry, "status": "missing_backend"} for entry in planned_scenes
+                ],
+            }
+        selected_provider = detected
+
+    audio_dir = out_path / "audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    audio_dir_resolved = audio_dir.resolve()
+
+    used_stems: set[str] = set()
+    scene_audio_files: list[str] = []
+    wav_segments: list[tuple[Path, float]] = []
+    synced_scenes: list[dict[str, Any]] = []
+
+    for idx, scene in enumerate(scenes):
+        scene_id = str(scene["id"])
+        speech_text = _scene_speech_text(scene)
+        prev_duration = float(scene["duration_sec"])
+
+        base_stem = _safe_audio_stem(scene_id, idx)
+        stem = base_stem
+        suffix_num = 2
+        while stem in used_stems:
+            stem = f"{base_stem}_{suffix_num}"
+            suffix_num += 1
+        used_stems.add(stem)
+
+        wav_path = (audio_dir / f"{stem}.wav").resolve()
+        if not wav_path.is_relative_to(audio_dir_resolved):
+            raise ValueError(f"Scene audio path escapes audio directory: {wav_path}")
+
+        if mock_durations is not None:
+            mock_dur = float(mock_durations[scene_id]) if scene_id in mock_durations else prev_duration
+            _write_silent_wav(wav_path, mock_dur)
+        else:
+            assert binary_path is not None
+            cmd, stdin_text = _build_tts_command(
+                selected_provider,
+                binary_path,
+                speech_text,
+                wav_path,
+                voice,
+            )
+            proc = subprocess.run(
+                cmd,
+                input=stdin_text,
+                cwd=str(out_path),
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if proc.returncode != 0:
+                return {
+                    "ok": False,
+                    "code": "TTS_FAILED",
+                    "provider": selected_provider,
+                    "scene_id": scene_id,
+                    "returncode": proc.returncode,
+                    "stderr": proc.stderr,
+                    "remediation": (
+                        f"TTS backend '{selected_provider}' failed on scene '{scene_id}' "
+                        f"(exit code {proc.returncode})."
+                    ),
+                    "scenes": synced_scenes,
+                }
+            if not wav_path.is_file():
+                return {
+                    "ok": False,
+                    "code": "TTS_FAILED",
+                    "provider": selected_provider,
+                    "scene_id": scene_id,
+                    "remediation": (
+                        f"TTS backend '{selected_provider}' exited 0 without creating {wav_path.name}."
+                    ),
+                    "scenes": synced_scenes,
+                }
+
+        audio_dur = _read_wav_duration(wav_path)
+        new_duration = max(1.5, round(audio_dur + 0.4, 2)) if auto_sync else prev_duration
+        if auto_sync:
+            scene["duration_sec"] = new_duration
+
+        scene_audio_files.append(str(wav_path))
+        wav_segments.append((wav_path, new_duration))
+        synced_scenes.append(
+            {
+                "id": scene_id,
+                "text": speech_text,
+                "audio_path": str(wav_path),
+                "audio_duration_sec": round(audio_dur, 3),
+                "previous_duration_sec": prev_duration,
+                "duration_sec": new_duration,
+                "synced": bool(auto_sync),
+            }
+        )
+
+    combined_name = "_combined_voiceover.wav" if "voiceover" in used_stems else "voiceover.wav"
+    combined_wav = (audio_dir / combined_name).resolve()
+    combined_created = _write_combined_voiceover_wav(wav_segments, combined_wav)
+    if combined_created:
+        raw_audio = manifest.get("audio")
+        audio_cfg = dict(raw_audio) if isinstance(raw_audio, dict) else {"music": None, "volume": 0.35}
+        audio_cfg["voiceover"] = f"audio/{combined_name}"
+        manifest["audio"] = audio_cfg
+
+    build_res = build_video(manifest, out_dir=out_path, root=root)
+    if not build_res.get("ok"):
+        return {
+            **build_res,
+            "provider": selected_provider,
+            "synced_scenes": synced_scenes,
+        }
+
+    manifest_out = out_path / "video.manifest.json"
+    manifest_out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    all_files = list(
+        dict.fromkeys(
+            [
+                *scene_audio_files,
+                *([str(combined_wav)] if combined_created else []),
+                str(manifest_out),
+                *build_res["files"],
+            ]
+        )
+    )
+
+    return {
+        "ok": True,
+        "provider": selected_provider,
+        "engine": build_res["engine"],
+        "auto_sync": bool(auto_sync),
+        "out_dir": str(out_path),
+        "manifest_path": str(manifest_out),
+        "voiceover_path": str(combined_wav) if combined_created else None,
+        "total_duration_sec": build_res["total_duration_sec"],
+        "synced_scenes": synced_scenes,
+        "files": all_files,
+        "warnings": build_res.get("warnings", []),
+        "errors": [],
+    }

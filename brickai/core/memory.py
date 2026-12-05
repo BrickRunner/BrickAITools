@@ -231,6 +231,67 @@ def memory_record(
     }
 
 
+def record_instinct(
+    title: str,
+    content: str,
+    kind: str = "design_decision",
+    tags: list[str] | None = None,
+    scope: str = "global",
+    global_root: str | Path | None = None,
+) -> dict:
+    """Record or deduplicate a global instinct by (title, kind, scope) in the global DB."""
+    if kind not in VALID_KINDS:
+        raise ValueError(f"Invalid memory kind {kind!r}; expected one of {sorted(VALID_KINDS)}")
+
+    clean_title = _redact_text(title)
+    clean_content = _redact_text(content)
+    clean_tags = _normalize_tags(tags)
+    tags_str = ", ".join(clean_tags)
+    db_path = _global_db_path(global_root, create_dir=True)
+
+    conn = _connect_db(db_path)
+    try:
+        existing = conn.execute(
+            """
+            SELECT id
+            FROM memories
+            WHERE title = ? AND kind = ? AND scope = ?
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (clean_title, kind, scope),
+        ).fetchone()
+        if existing is not None:
+            now_iso = _utc_now().isoformat()
+            with conn:
+                conn.execute(
+                    """
+                    UPDATE memories
+                    SET content = ?, tags = ?, created_at = ?
+                    WHERE id = ?
+                    """,
+                    (clean_content, tags_str, now_iso, existing["id"]),
+                )
+            updated_row = conn.execute(
+                "SELECT * FROM memories WHERE id = ?",
+                (existing["id"],),
+            ).fetchone()
+            assert updated_row is not None
+            return _row_to_dict(updated_row)
+    finally:
+        conn.close()
+
+    return memory_record(
+        kind=kind,
+        title=title,
+        content=content,
+        scope=scope,
+        tags=tags,
+        global_scope=True,
+        global_root=global_root,
+    )
+
+
 def _query_db(
     db_path: Path,
     fts_query: str,

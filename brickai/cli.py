@@ -23,6 +23,7 @@ from brickai.core.autofix import (
 from brickai.core.checkpoint import list_checkpoints, load_checkpoint, save_checkpoint
 from brickai.core.context_ast import ALWAYS_EXCLUDED_DIRS, ALWAYS_EXCLUDED_PREFIXES, build_symbol_map
 from brickai.core.health import doctor_report
+from brickai.core.ingest import ingest_source
 from brickai.core.manifest_compiler import compile_manifests
 from brickai.core.memory import VALID_KINDS, memory_prune, memory_query, memory_record
 from brickai.core.patcher import apply_patch
@@ -518,6 +519,25 @@ def _cmd_eval_gc(args: argparse.Namespace, use_json: bool) -> int:
     return 0
 
 
+def _cmd_ingest(args: argparse.Namespace, use_json: bool) -> int:
+    workspace = _resolve_workspace(args.root)
+    res = ingest_source(
+        source=args.source,
+        out_path=args.out,
+        max_chars=args.max_chars,
+        root=workspace,
+    )
+    summary = f"Ingested {res['source']} via {res['backend']} ({res['chars']} chars"
+    if res.get("truncated"):
+        summary += ", truncated"
+    summary += ")"
+    if res.get("out_path"):
+        summary += f" -> {res['out_path']}"
+    text = summary if res.get("out_path") else f"{summary}\n\n{res['markdown']}"
+    _emit(res, use_json, text)
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     json_parent = argparse.ArgumentParser(add_help=False)
     json_parent.add_argument(
@@ -677,14 +697,23 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Config-driven video studio commands (Hyperframes, Motion Canvas, Manim).",
     )
     video_sub = p_video.add_subparsers(dest="video_cmd", required=True)
-    for action in ("init", "build", "verify", "render"):
+    for action in ("init", "build", "verify", "render", "voiceover"):
         p_v = video_sub.add_parser(action, parents=[json_parent])
         p_v.add_argument("target", nargs="?", default=None)
         p_v.add_argument("--manifest", default=None)
-        p_v.add_argument("--out-dir", default=None if action == "render" else ".")
-        p_v.add_argument("--engine", choices=("hyperframes", "motion-canvas", "manim"), default=None)
-        p_v.add_argument("--title", default=None)
-        p_v.add_argument("--max-iterations", type=int, default=3)
+        p_v.add_argument("--out-dir", default=None if action in ("render", "voiceover") else ".")
+        if action == "voiceover":
+            p_v.add_argument(
+                "--provider",
+                choices=("auto", "kokoro", "piper", "say", "espeak-ng"),
+                default="auto",
+            )
+            p_v.add_argument("--voice", default=None)
+            p_v.add_argument("--no-sync", action="store_true")
+        else:
+            p_v.add_argument("--engine", choices=("hyperframes", "motion-canvas", "manim"), default=None)
+            p_v.add_argument("--title", default=None)
+            p_v.add_argument("--max-iterations", type=int, default=3)
         p_v.add_argument("--root", type=Path, default=None)
 
     # workflow
@@ -726,6 +755,17 @@ def _build_parser() -> argparse.ArgumentParser:
     p_egc.add_argument("--max-age-days", type=float, default=14.0)
     p_egc.add_argument("--dry-run", action="store_true")
     p_egc.add_argument("--root", type=Path, default=None)
+
+    # ingest
+    p_ingest = subparsers.add_parser(
+        "ingest",
+        parents=[json_parent],
+        help="Ingest a public http(s) URL or local document into secret-redacted Markdown.",
+    )
+    p_ingest.add_argument("source", help="Public http(s) URL or local file path within workspace.")
+    p_ingest.add_argument("--out", default=None, help="Optional output .md file path inside workspace.")
+    p_ingest.add_argument("--max-chars", type=int, default=24000, help="Maximum output Markdown characters.")
+    p_ingest.add_argument("--root", type=Path, default=None)
 
     return parser
 
@@ -824,6 +864,7 @@ def main(argv: list[str] | None = None) -> int:
                 "build": ("build_video", "main"),
                 "verify": ("verify_video", "main"),
                 "render": ("render_video", "main"),
+                "voiceover": ("synthesize_voiceover", "main"),
             }
             manifest_arg = args.target or args.manifest
             effective_out_dir = (
@@ -834,8 +875,8 @@ def main(argv: list[str] | None = None) -> int:
             video_kwargs: dict[str, Any] = {
                 "action": args.video_cmd,
                 "out_dir": effective_out_dir,
-                "engine": args.engine,
-                "title": args.title,
+                "engine": getattr(args, "engine", None),
+                "title": getattr(args, "title", None),
                 "root": workspace,
             }
             if args.video_cmd == "build":
@@ -850,6 +891,13 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     video_kwargs["target_dir_or_manifest"] = args.out_dir or "."
                     video_kwargs["out_dir"] = None
+            elif args.video_cmd == "voiceover":
+                video_kwargs["manifest_path_or_dict"] = (
+                    manifest_arg if manifest_arg is not None else (args.out_dir or ".")
+                )
+                video_kwargs["auto_sync"] = not bool(args.no_sync)
+                video_kwargs["provider"] = args.provider
+                video_kwargs["voice"] = args.voice
             return _delegate_optional_module(
                 "brickai.studios.video_builder",
                 action_map[args.video_cmd],
@@ -879,6 +927,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_checkpoint(args, use_json)
         if cmd == "eval-gc":
             return _cmd_eval_gc(args, use_json)
+        if cmd == "ingest":
+            return _cmd_ingest(args, use_json)
     except PolicyViolation as exc:
         payload = {
             "ok": False,

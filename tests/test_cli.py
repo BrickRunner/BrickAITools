@@ -41,6 +41,7 @@ def test_cli_help_and_version(capsys: pytest.CaptureFixture[str]) -> None:
         "workflow",
         "checkpoint",
         "eval-gc",
+        "ingest",
     ):
         assert sub in out
 
@@ -511,3 +512,39 @@ def test_cli_web_extract_video_render_and_deck_export(
     d_html_payload = json.loads(capsys.readouterr().out)
     assert d_html_payload["ok"] is True
     assert d_html_payload["output_path"] == str(tmp_path / "dproj" / "dist" / "deck.html")
+
+
+def test_cli_ingest(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    html_file = tmp_path / "page.html"
+    html_file.write_text(
+        "<html><head><title>CLI Page</title></head>"
+        "<body><nav>Nav</nav><h1>Title</h1><p>Link <a href='https://example.com'>Ex</a></p></body></html>",
+        encoding="utf-8",
+    )
+    rc_ok = main(
+        [
+            "ingest",
+            "page.html",
+            "--out",
+            "out/page.md",
+            "--max-chars",
+            "1000",
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_ok == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["backend"] == "stdlib-html"
+    assert "# Title" in payload["markdown"]
+    assert "[Ex](https://example.com)" in payload["markdown"]
+    assert "Nav" not in payload["markdown"]
+    assert (tmp_path / "out" / "page.md").is_file()
+
+    rc_ssrf = main(["ingest", "http://127.0.0.1/secret", "--root", str(tmp_path), "--json"])
+    assert rc_ssrf == 1
+    err_payload = json.loads(capsys.readouterr().out)
+    assert err_payload["ok"] is False
+    assert err_payload["code"] == "BLOCKED_IP_ADDRESS"
