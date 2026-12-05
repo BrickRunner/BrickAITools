@@ -42,6 +42,7 @@ def test_cli_help_and_version(capsys: pytest.CaptureFixture[str]) -> None:
         "checkpoint",
         "eval-gc",
         "ingest",
+        "ui",
     ):
         assert sub in out
 

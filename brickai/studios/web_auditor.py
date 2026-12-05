@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 import ipaddress
+import os
 from pathlib import Path
 import re
 import time
@@ -1032,6 +1033,49 @@ def _deduplicate_defects(defects: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return unique
 
 
+def _run_vision_critic(
+    *,
+    screenshots: list[str],
+    local_html_path: Path | None,
+    parsed_viewports: tuple[tuple[str, int, int], ...],
+    effective_max: int,
+    root: Path | str | None,
+    critic_fn: Callable[[dict[str, Any]], dict[str, Any]] | None,
+) -> dict[str, Any]:
+    try:
+        from brickai.core.vision_critic import critique_visual_artifacts
+    except ModuleNotFoundError:  # direct script execution fallback
+        from vision_critic import critique_visual_artifacts  # type: ignore[no-redef]
+
+    artifact_paths: list[str | Path]
+    if screenshots:
+        artifact_paths = list(screenshots)
+    elif local_html_path is not None:
+        artifact_paths = [local_html_path]
+    else:
+        artifact_paths = []
+
+    if root is not None:
+        critic_root: Path | str | None = root
+    elif screenshots:
+        critic_root = Path(
+            os.path.commonpath([str(Path(s).resolve().parent) for s in screenshots])
+        )
+    elif local_html_path is not None:
+        critic_root = local_html_path.parent
+    else:
+        critic_root = None
+
+    return critique_visual_artifacts(
+        artifact_paths,
+        studio="web",
+        expected_viewports=[(w, h) for _, w, h in parsed_viewports],
+        critic_fn=critic_fn,
+        max_iterations=effective_max,
+        root=critic_root,
+    )
+
+
 def verify_web_ui(
     target: str | Path | None = None,
     out_dir: str | Path | None = None,
@@ -1044,6 +1088,8 @@ def verify_web_ui(
     run_id: str | None = None,
     fix_callback: Callable[[list[dict[str, Any]], int], bool] | None = None,
     strict_design: bool = False,
+    vision_critic: bool = False,
+    critic_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Audit a web UI via Playwright Chromium (desktop + mobile) or static fallback (max_iterations <= 3)."""
     if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations < 1:
@@ -1104,7 +1150,7 @@ def verify_web_ui(
     )
     has_errors = any(d.get("severity", "error") == "error" for d in defects)
 
-    return {
+    result: dict[str, Any] = {
         "ok": not has_errors,
         "mode": mode,
         "target": str(local_html_path) if local_html_path is not None else target_url,
@@ -1115,3 +1161,16 @@ def verify_web_ui(
         "defects": defects,
         "remediation": remediation,
     }
+    if vision_critic:
+        critique = _run_vision_critic(
+            screenshots=screenshots,
+            local_html_path=local_html_path,
+            parsed_viewports=parsed_viewports,
+            effective_max=effective_max,
+            root=root,
+            critic_fn=critic_fn,
+        )
+        result["vision_critique"] = critique
+        if not critique.get("ok", False):
+            result["ok"] = False
+    return result

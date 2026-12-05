@@ -1,4 +1,4 @@
-"""Unified BrickAITools v2.0.0 CLI entrypoint."""
+"""Unified BrickAITools v3.0.0 CLI entrypoint."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from brickai.core.policy_guard import PolicyViolation
 from brickai.core.scaffolder import list_scaffolds, run_scaffold
 from brickai.core.security_audit import audit_project
 from brickai.mcp_server import serve_stdio
+from brickai.ui_server import render_control_plane_html, serve_ui
 
 AUTOFIX_SUPPORTED_EXTS = PYTHON_EXTS | JS_WEB_EXTS | GO_EXTS
 
@@ -538,6 +539,23 @@ def _cmd_ingest(args: argparse.Namespace, use_json: bool) -> int:
     return 0
 
 
+def _cmd_ui(args: argparse.Namespace, use_json: bool) -> int:
+    if isinstance(args.port, bool) or not (0 <= args.port <= 65535):
+        raise ValueError("port must be an integer between 0 and 65535")
+    if args.dump_html:
+        html_doc = render_control_plane_html()
+        payload = {"ok": True, "version": __version__, "html": html_doc}
+        _emit(payload, use_json, html_doc)
+        return 0
+    workspace = _resolve_workspace(args.root)
+    return serve_ui(
+        host=args.host,
+        port=args.port,
+        open_browser=not bool(args.no_open),
+        root=workspace,
+    )
+
+
 def _build_parser() -> argparse.ArgumentParser:
     json_parent = argparse.ArgumentParser(add_help=False)
     json_parent.add_argument(
@@ -549,7 +567,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="brickai",
-        description="BrickAITools v2.0.0 — AI Engineering & Creative Studio OS",
+        description="BrickAITools v3.0.0 — AI Engineering & Creative Studio OS",
         parents=[json_parent],
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -767,6 +785,18 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ingest.add_argument("--max-chars", type=int, default=24000, help="Maximum output Markdown characters.")
     p_ingest.add_argument("--root", type=Path, default=None)
 
+    # ui
+    p_ui = subparsers.add_parser(
+        "ui",
+        parents=[json_parent],
+        help="Launch the local Web UI Control Plane server or dump its self-contained HTML.",
+    )
+    p_ui.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1).")
+    p_ui.add_argument("--port", type=int, default=8765, help="Port to bind (default: 8765).")
+    p_ui.add_argument("--no-open", action="store_true", help="Do not open a browser window automatically.")
+    p_ui.add_argument("--dump-html", action="store_true", help="Print Control Plane HTML and exit 0.")
+    p_ui.add_argument("--root", type=Path, default=None, help="Workspace root directory.")
+
     return parser
 
 
@@ -929,6 +959,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_eval_gc(args, use_json)
         if cmd == "ingest":
             return _cmd_ingest(args, use_json)
+        if cmd == "ui":
+            return _cmd_ui(args, use_json)
     except PolicyViolation as exc:
         payload = {
             "ok": False,
