@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brickai"
-version = "3.0.0"
+version = "3.3.0"
 description = "BrickAITools v3.0.0 — AI Engineering & Creative Studio OS (CLI + MCP Control Plane + Local Web UI)"
 readme = "README.md"
 requires-python = ">=3.9"

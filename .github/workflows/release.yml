@@ -1,0 +1,56 @@
+name: BrickAITools Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install build and dev dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -e ".[dev]" build
+
+      - name: Verify compiled manifests
+        run: python3 -m brickai.core.manifest_compiler --check
+
+      - name: Validate repository and schemas
+        run: python3 tests/validate.py --require-schema
+
+      - name: Verify Homebrew formula syntax
+        run: ruby -c Formula/brickai.rb
+
+      - name: Check create-brickai CLI syntax
+        run: node --check packages/create-brickai/bin/create-brickai.mjs
+
+      - name: Run pytest suite
+        run: pytest -q
+
+      - name: Build wheel and sdist
+        run: python3 -m build --sdist --wheel --outdir dist
+
+      - name: Compute SHA-256 checksums
+        run: sha256sum dist/*.whl dist/*.tar.gz | tee dist/SHA256SUMS.txt
+
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: brickai-dist-${{ github.ref_name }}
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt

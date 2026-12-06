@@ -1,0 +1,23 @@
+{
+  "name": "create-brickai",
+  "version": "3.3.0",
+  "description": "Bootstrap BrickAITools instructions, domain profiles, and MCP configuration in any repository.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "create-brickai": "./bin/create-brickai.mjs"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "brickai",
+    "brickaitools",
+    "mcp",
+    "ai-coding",
+    "cli"
+  ]
+}

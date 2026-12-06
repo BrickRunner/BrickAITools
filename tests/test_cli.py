@@ -709,3 +709,63 @@ def test_setup_tools_plan_and_cli(tmp_path: Path, capsys: pytest.CaptureFixture[
     blocked_payload = json.loads(capsys.readouterr().out)
     assert blocked_payload["ok"] is False
     assert blocked_payload["code"] == "REMOTE_SCRIPT_EXECUTION"
+
+
+def test_cli_v3_profile_preview_deploy_and_bridge(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # 1. `init --profile creative --dry-run`
+    rc_init = main(["init", "--target", str(tmp_path), "--profile", "creative", "--dry-run", "--json"])
+    assert rc_init == 0
+    init_payload = json.loads(capsys.readouterr().out)
+    assert init_payload["profile"] == "creative"
+    assert "video-studio" in init_payload["activated_domain_packs"]
+
+    # 2. `preview --dump-script`
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    rc_prev = main(["preview", str(dist_dir), "--dump-script", "--root", str(tmp_path), "--json"])
+    assert rc_prev == 0
+    prev_payload = json.loads(capsys.readouterr().out)
+    assert prev_payload["ok"] is True
+    assert "__brickai_mtime" in prev_payload["script"]
+
+    # 3. `deploy docker --dry-run`
+    rc_dep = main(["deploy", "docker", "--target", ".", "--dry-run", "--root", str(tmp_path), "--json"])
+    assert rc_dep == 0
+    dep_payload = json.loads(capsys.readouterr().out)
+    assert dep_payload["ok"] is True
+    assert dep_payload["platform"] == "docker"
+
+    # 4. `bridge figma` + `bridge blender`
+    tokens_path = tmp_path / "figma.json"
+    tokens_path.write_text(json.dumps({"color": {"bg": {"$value": "#09090b"}, "accent": {"$value": "#ea580c"}}}), encoding="utf-8")
+    rc_bf = main(["bridge", "figma", "--source", "figma.json", "--name", "custom-figma", "--out-dir", "presets", "--root", str(tmp_path), "--json"])
+    assert rc_bf == 0
+    bf_payload = json.loads(capsys.readouterr().out)
+    assert bf_payload["ok"] is True
+    assert (tmp_path / "presets" / "custom-figma.json").is_file()
+
+    glb_path = tmp_path / "hero.glb"
+    glb_path.write_bytes(b"glTF\x02\x00\x00\x00\x0c\x00\x00\x00")
+    site_path = tmp_path / "site.manifest.json"
+    site_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "2.0",
+                "project_name": "demo",
+                "design_preset": "spatial-3d-dark",
+                "smooth_scroll": True,
+                "motion_engine": "gsap",
+                "hero_3d": {"enabled": False, "engine": "none", "scene": "none"},
+                "sections": [{"id": "hero", "archetype": "split-3d-hero", "headline": "Hi"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    rc_bb = main(["bridge", "blender", "--manifest", "site.manifest.json", "--glb", "hero.glb", "--scene", "robot-arm", "--root", str(tmp_path), "--json"])
+    assert rc_bb == 0
+    bb_payload = json.loads(capsys.readouterr().out)
+    assert bb_payload["ok"] is True
+    updated_site = json.loads(site_path.read_text(encoding="utf-8"))
+    assert updated_site["hero_3d"]["model_url"] == "hero.glb"
+    assert updated_site["hero_3d"]["scene"] == "robot-arm"
+

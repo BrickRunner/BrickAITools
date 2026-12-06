@@ -102,6 +102,10 @@
           "type": "string",
           "minLength": 1
         },
+        "model_url": {
+          "type": "string",
+          "minLength": 1
+        },
         "reduced_motion_fallback": {
           "oneOf": [
             {

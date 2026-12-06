@@ -120,7 +120,9 @@ def test_ui_server_endpoints_and_confinement(
         assert status == 200
         status_payload = json.loads(status_raw)
         assert status_payload["ok"] is True
-        assert status_payload["version"] == "3.0.0"
+        from brickai import __version__
+
+        assert status_payload["version"] == __version__
         assert status_payload["resource_count"] > 0
         assert isinstance(status_payload["doctor"], dict)
         assert status_payload["doctor"]["python"]["supported"] is True
@@ -231,7 +233,9 @@ def test_cli_ui_dump_html_and_version(capsys: pytest.CaptureFixture[str]) -> Non
     assert rc_json == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is True
-    assert payload["version"] == "3.0.0"
+    from brickai import __version__
+
+    assert payload["version"] == __version__
     assert "<main" in payload["html"]
 
     env = dict(os.environ)
@@ -244,7 +248,9 @@ def test_cli_ui_dump_html_and_version(capsys: pytest.CaptureFixture[str]) -> Non
         text=True,
         check=True,
     )
-    assert proc.stdout.strip() == "brickai 3.0.0"
+    from brickai import __version__
+
+    assert proc.stdout.strip() == f"brickai {__version__}"
 
 
 def test_serve_ui_clean_lifecycle(tmp_path: Path) -> None:

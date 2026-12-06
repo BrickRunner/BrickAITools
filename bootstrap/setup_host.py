@@ -18,6 +18,29 @@ AGENT_ENTRY = {"codex": "AGENTS.md", "opencode": "AGENTS.md", "claude": "CLAUDE.
 BEGIN = "<!-- BEGIN BrickAITools -->"
 END = "<!-- END BrickAITools -->"
 
+INIT_PROFILES: dict[str, list[str]] = {
+    "minimal": [],
+    "fullstack": [
+        "backend-distributed",
+        "database-migrations",
+        "auth-and-payments",
+        "qa-automation",
+        "appsec-hardening",
+    ],
+    "creative": [
+        "frontend-motion-3d",
+        "presentation-studio",
+        "video-studio",
+        "content-ingestion",
+    ],
+    "ai-app": [
+        "ai-llm-agents",
+        "content-ingestion",
+        "data-ai-engineering",
+        "appsec-hardening",
+    ],
+}
+
 
 def _detect_stack(target: Path) -> dict[str, Any]:
     if str(TOOLKIT) not in sys.path:
@@ -242,6 +265,7 @@ def init_host(
     dry_run: bool = False,
     toolkit_dir: str | None = None,
     full_index: bool = False,
+    profile: str = "auto",
 ) -> dict[str, Any]:
     """Detect workspace stack, activate matching domain packs, and generate host + MCP configs."""
     host_path = Path(target).resolve()
@@ -249,6 +273,8 @@ def init_host(
         raise ValueError("target must be an existing directory")
     if host not in (*AGENT_ENTRY, "all"):
         raise ValueError(f"unknown host: {host}")
+    if profile not in ("auto", *INIT_PROFILES):
+        raise ValueError(f"unknown profile: {profile}")
 
     effective_apply = bool(apply and not dry_run)
 
@@ -271,7 +297,10 @@ def init_host(
         resolved_toolkit_dir = TOOLKIT.as_posix()
 
     stack = _detect_stack(host_path)
-    activated_domains = list(stack.get("recommended_domain_packs", ["software-engineering"]))
+    if profile != "auto":
+        activated_domains = list(INIT_PROFILES[profile])
+    else:
+        activated_domains = list(stack.get("recommended_domain_packs", ["software-engineering"]))
     instruction = render_entry(resolved_toolkit_dir, full_index=full_index)
     entry_bytes = len(instruction.encode("utf-8"))
 
@@ -296,6 +325,7 @@ def init_host(
     def _update_brickai_cfg(cfg: dict[str, Any]) -> None:
         cfg["schema_version"] = "2.0"
         cfg["host"] = host
+        cfg["profile"] = profile
         cfg["activated_domain_packs"] = activated_domains
         cfg["detected_stack"] = {
             "languages": stack["languages"],
@@ -376,6 +406,7 @@ def init_host(
         "ok": True,
         "target": str(host_path),
         "host": host,
+        "profile": profile,
         "dry_run": not effective_apply,
         "standalone": standalone,
         "toolkit_dir": resolved_toolkit_dir,

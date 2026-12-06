@@ -54,6 +54,7 @@ def init_host(
     dry_run: bool = False,
     toolkit_dir: str | None = None,
     full_index: bool = False,
+    profile: str = "auto",
 ) -> dict[str, Any]:
     """Delegate host initialization to bootstrap.setup_host.init_host."""
     root_dir = repo_root()
@@ -68,6 +69,7 @@ def init_host(
         dry_run=dry_run,
         toolkit_dir=toolkit_dir,
         full_index=full_index,
+        profile=profile,
     )
 
 
@@ -251,6 +253,7 @@ def _cmd_init(args: argparse.Namespace, use_json: bool) -> int:
         dry_run=args.dry_run,
         toolkit_dir=args.toolkit_dir,
         full_index=args.full_index,
+        profile=args.profile,
     )
     lines = [
         f"Target: {res['target']} (host={res['host']}, dry_run={res['dry_run']})",
@@ -675,6 +678,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--target", default=".", help="Target host project directory.")
     p_init.add_argument("--toolkit-dir", default=None, help="Optional BrickAITools path relative to target.")
     p_init.add_argument("--full-index", action="store_true", help="Use expanded host instruction index.")
+    p_init.add_argument(
+        "--profile",
+        choices=("auto", "minimal", "fullstack", "creative", "ai-app"),
+        default="auto",
+        help="Domain pack activation profile (default: auto).",
+    )
 
     # mcp
     p_mcp = subparsers.add_parser("mcp", parents=[json_parent], help="MCP stdio server commands.")
@@ -903,6 +912,49 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ui.add_argument("--dump-html", action="store_true", help="Print Control Plane HTML and exit 0.")
     p_ui.add_argument("--root", type=Path, default=None, help="Workspace root directory.")
 
+    p_preview = subparsers.add_parser(
+        "preview",
+        parents=[json_parent],
+        help="Serve a built studio directory with hot-reload.",
+    )
+    p_preview.add_argument("directory", help="Built studio directory (e.g. ./dist, ./deck, ./video).")
+    p_preview.add_argument("--host", default="127.0.0.1")
+    p_preview.add_argument("--port", type=int, default=4173)
+    p_preview.add_argument("--manifest", default=None, help="Optional manifest path to watch.")
+    p_preview.add_argument("--no-open", action="store_true", help="Do not open a browser automatically.")
+    p_preview.add_argument("--dump-script", action="store_true", help="Print hot-reload script snippet and exit 0.")
+    p_preview.add_argument("--root", type=Path, default=None)
+
+    p_deploy = subparsers.add_parser(
+        "deploy",
+        parents=[json_parent],
+        help="Run deploy security preflight and generate platform configs.",
+    )
+    p_deploy.add_argument("platform", choices=("cloudflare", "vercel", "docker", "fly"))
+    p_deploy.add_argument("--target", default=".")
+    p_deploy.add_argument("--name", default=None, help="Optional project name.")
+    p_deploy.add_argument("--dry-run", action="store_true")
+    p_deploy.add_argument("--apply", action="store_true")
+    p_deploy.add_argument("--root", type=Path, default=None)
+
+    p_bridge = subparsers.add_parser(
+        "bridge",
+        parents=[json_parent],
+        help="Figma design-token and Blender GLB asset bridges.",
+    )
+    bridge_sub = p_bridge.add_subparsers(dest="bridge_cmd", required=True)
+    p_bf = bridge_sub.add_parser("figma", parents=[json_parent], help="Import Figma/DTCG tokens into a preset.")
+    p_bf.add_argument("--source", required=True, help="Path to Figma/DTCG JSON file.")
+    p_bf.add_argument("--name", default="figma-theme")
+    p_bf.add_argument("--out-dir", default=None)
+    p_bf.add_argument("--root", type=Path, default=None)
+
+    p_bb = bridge_sub.add_parser("blender", parents=[json_parent], help="Attach a Blender .glb asset to a manifest.")
+    p_bb.add_argument("--manifest", required=True, help="Path to site.manifest.json or video.manifest.json.")
+    p_bb.add_argument("--glb", required=True, help="Path to .glb asset file.")
+    p_bb.add_argument("--scene", default=None, help="Optional scene name.")
+    p_bb.add_argument("--root", type=Path, default=None)
+
     return parser
 
 
@@ -1069,6 +1121,60 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_ingest(args, use_json)
         if cmd == "ui":
             return _cmd_ui(args, use_json)
+        if cmd == "preview":
+            workspace = _resolve_workspace(args.root)
+            if args.dump_script:
+                from brickai.preview_server import inject_hot_reload_script
+
+                snippet = inject_hot_reload_script("")
+                _emit({"ok": True, "script": snippet}, use_json, snippet)
+                return 0
+            from brickai.preview_server import serve_preview
+
+            return int(
+                serve_preview(
+                    args.directory,
+                    host=args.host,
+                    port=args.port,
+                    open_browser=not bool(args.no_open),
+                    manifest_path=args.manifest,
+                    root=workspace,
+                )
+            )
+        if cmd == "deploy":
+            from brickai.core.deployer import deploy_preflight
+
+            workspace = _resolve_workspace(args.root)
+            res = deploy_preflight(
+                args.platform,
+                target=args.target,
+                apply=bool(args.apply),
+                dry_run=bool(args.dry_run),
+                project_name=args.name,
+                root=workspace,
+            )
+            _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "bridge":
+            from brickai.studios.asset_bridges import attach_blender_glb, import_figma_tokens
+
+            workspace = _resolve_workspace(args.root)
+            if args.bridge_cmd == "figma":
+                res = import_figma_tokens(
+                    args.source,
+                    name=args.name,
+                    out_dir=args.out_dir,
+                    root=workspace,
+                )
+            else:
+                res = attach_blender_glb(
+                    args.manifest,
+                    args.glb,
+                    scene_name=args.scene,
+                    root=workspace,
+                )
+            _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
     except PolicyViolation as exc:
         payload = {
             "ok": False,

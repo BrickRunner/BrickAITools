@@ -227,6 +227,54 @@ class HostSetupTests(unittest.TestCase):
         self.assertFalse(res_self["standalone"])
         self.assertEqual(res_self["toolkit_dir"], ".")
 
+    def test_init_host_profiles(self):
+        expected_profiles = {
+            "minimal": [],
+            "fullstack": [
+                "backend-distributed",
+                "database-migrations",
+                "auth-and-payments",
+                "qa-automation",
+                "appsec-hardening",
+            ],
+            "creative": [
+                "frontend-motion-3d",
+                "presentation-studio",
+                "video-studio",
+                "content-ingestion",
+            ],
+            "ai-app": [
+                "ai-llm-agents",
+                "content-ingestion",
+                "data-ai-engineering",
+                "appsec-hardening",
+            ],
+        }
+        self.assertEqual(setup_host.INIT_PROFILES, expected_profiles)
+
+        for profile_name, expected_packs in expected_profiles.items():
+            with tempfile.TemporaryDirectory() as directory:
+                host = Path(directory)
+                (host / "pyproject.toml").write_text('[project]\nname="demo"\n', encoding="utf-8")
+                res = setup_host.init_host(host, host="claude", apply=True, profile=profile_name)
+                self.assertEqual(res["profile"], profile_name)
+                self.assertEqual(res["activated_domain_packs"], expected_packs)
+                cfg = json.loads((host / ".brickai" / "config.json").read_text(encoding="utf-8"))
+                self.assertEqual(cfg["profile"], profile_name)
+                self.assertEqual(cfg["activated_domain_packs"], expected_packs)
+
+        with tempfile.TemporaryDirectory() as directory:
+            host = Path(directory)
+            (host / "pyproject.toml").write_text('[project]\nname="demo"\n', encoding="utf-8")
+            res_auto = setup_host.init_host(host, host="claude", apply=True)
+            self.assertEqual(res_auto["profile"], "auto")
+            self.assertEqual(res_auto["activated_domain_packs"], res_auto["detected_stack"]["recommended_domain_packs"])
+            cfg_auto = json.loads((host / ".brickai" / "config.json").read_text(encoding="utf-8"))
+            self.assertEqual(cfg_auto["profile"], "auto")
+
+            with self.assertRaisesRegex(ValueError, "unknown profile"):
+                setup_host.init_host(host, host="claude", apply=True, profile="invalid-profile")
+
 
 if __name__ == "__main__":
     unittest.main()
