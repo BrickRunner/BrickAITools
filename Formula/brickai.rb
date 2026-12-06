@@ -4,8 +4,7 @@ class Brickai < Formula
   desc "AI Engineering & Creative Studio OS (CLI, MCP Control Plane, Local Web UI)"
   homepage "https://github.com/BrickRunner/BrickAITools"
   url "https://github.com/BrickRunner/BrickAITools/archive/refs/tags/v5.0.0.tar.gz"
-  # Placeholder sha256: update with `curl -sL <url> | shasum -a 256` after tagging v5.0.0.
-  sha256 "1489b451d78fefcfdcc7d5dbf0f132e15c49e0d75001cdf9161fa729c388d032"
+  sha256 "79f81653f927b39732aef9fb6cd0c370ff7ed0a71bb80480ef40e4b10ca0381d"
   license "MIT"
   head "https://github.com/BrickRunner/BrickAITools.git", branch: "main"
 
