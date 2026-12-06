@@ -4,12 +4,45 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brickai"
-version = "3.3.0"
-description = "BrickAITools v3.0.0 — AI Engineering & Creative Studio OS (CLI + MCP Control Plane + Local Web UI)"
+version = "4.0.0"
+description = "BrickAITools v4.0.0 — AI Engineering & Creative Studio OS (CLI + MCP Control Plane + Local Web UI)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
+authors = [
+    { name = "BrickAITools Contributors" },
+]
+keywords = [
+    "ai",
+    "mcp",
+    "cli",
+    "coding-agent",
+    "developer-tools",
+    "creative-studio",
+    "figma",
+    "blender",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Software Development :: Code Generators",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/BrickRunner/BrickAITools"
+Repository = "https://github.com/BrickRunner/BrickAITools"
+Issues = "https://github.com/BrickRunner/BrickAITools/issues"
 
 [project.optional-dependencies]
 full = [

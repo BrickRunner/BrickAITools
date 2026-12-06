@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import math
 import re
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 from brickai.core.paths import repo_root
 
@@ -421,3 +424,134 @@ def memory_prune(
         conn.close()
 
     return {"deleted": deleted}
+
+
+DESIGN_DNA_TITLE = "personal-design-dna"
+DESIGN_DNA_SCOPE = "design-dna"
+DESIGN_DNA_TAGS: tuple[str, ...] = ("design-dna", "preferences")
+_DNA_SENSITIVE_KEY_RE = re.compile(
+    r"(?i)^(?:api[_-]?key|secret|password|passwd|pwd|access[_-]?token|"
+    r"auth[_-]?token|refresh[_-]?token|private[_-]?key)$"
+)
+
+
+def _sanitize_dna_value(value: Any, *, key_hint: str | None = None) -> Any:
+    if isinstance(value, str):
+        if key_hint is not None and _DNA_SENSITIVE_KEY_RE.fullmatch(key_hint):
+            return "[REDACTED]"
+        return _redact_text(value)
+    if value is None or isinstance(value, (bool, int)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("Design-DNA float values must be finite.")
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_dna_value(item) for item in value]
+    if isinstance(value, dict):
+        cleaned: dict[str, Any] = {}
+        for k, v in value.items():
+            if not isinstance(k, str) or not k.strip():
+                raise ValueError("Design-DNA mapping keys must be non-empty strings.")
+            clean_key = _redact_text(k)
+            cleaned[clean_key] = _sanitize_dna_value(v, key_hint=k)
+        return cleaned
+    raise ValueError(f"Unsupported value type {type(value).__name__!r} in Design-DNA profile.")
+
+
+def _validate_design_dna_profile(profile: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(profile, dict) or not profile:
+        raise ValueError("Design-DNA profile must be a non-empty dictionary.")
+
+    if "preferred_theme" in profile and profile["preferred_theme"] is not None:
+        theme = profile["preferred_theme"]
+        if not isinstance(theme, str) or not theme.strip():
+            raise ValueError("Design-DNA 'preferred_theme' must be a non-empty string.")
+
+    if "palette" in profile and profile["palette"] is not None:
+        palette = profile["palette"]
+        if not isinstance(palette, (dict, list, str)):
+            raise ValueError("Design-DNA 'palette' must be a dict, list, or string.")
+
+    if "fonts" in profile and profile["fonts"] is not None:
+        fonts = profile["fonts"]
+        if not isinstance(fonts, (dict, list, str)):
+            raise ValueError("Design-DNA 'fonts' must be a dict, list, or string.")
+
+    if "banned_patterns" in profile and profile["banned_patterns"] is not None:
+        banned = profile["banned_patterns"]
+        if isinstance(banned, (list, tuple)):
+            if not all(isinstance(item, str) for item in banned):
+                raise ValueError("Design-DNA 'banned_patterns' items must be strings.")
+        elif not isinstance(banned, str):
+            raise ValueError("Design-DNA 'banned_patterns' must be a list of strings or string.")
+
+    if "notes" in profile and profile["notes"] is not None:
+        if not isinstance(profile["notes"], str):
+            raise ValueError("Design-DNA 'notes' must be a string.")
+
+    sanitized = _sanitize_dna_value(profile)
+    assert isinstance(sanitized, dict)
+    return sanitized
+
+
+def save_design_dna(
+    profile: dict[str, Any],
+    *,
+    global_root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Validate, redact secrets from, and store personal Design-DNA in the global memory DB."""
+    clean_profile = _validate_design_dna_profile(profile)
+    record = record_instinct(
+        title=DESIGN_DNA_TITLE,
+        content=json.dumps(clean_profile, allow_nan=False),
+        kind="design_decision",
+        tags=list(DESIGN_DNA_TAGS),
+        scope=DESIGN_DNA_SCOPE,
+        global_root=global_root,
+    )
+    result = dict(record)
+    try:
+        stored_profile = json.loads(record["content"])
+        if isinstance(stored_profile, dict):
+            result["profile"] = stored_profile
+        else:
+            result["profile"] = clean_profile
+    except (TypeError, json.JSONDecodeError):
+        result["profile"] = clean_profile
+    return result
+
+
+def load_design_dna(*, global_root: str | Path | None = None) -> dict[str, Any] | None:
+    """Load personal Design-DNA from the global memory DB, or return None if absent."""
+    db_path = _global_db_path(global_root, create_dir=False)
+    if not db_path.is_file():
+        return None
+
+    now_iso = _utc_now().isoformat()
+    conn = _connect_db(db_path)
+    try:
+        row = conn.execute(
+            """
+            SELECT content
+            FROM memories
+            WHERE title = ? AND scope = ?
+              AND (expires_at IS NULL OR expires_at > ?)
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (DESIGN_DNA_TITLE, DESIGN_DNA_SCOPE, now_iso),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if row is None:
+        return None
+
+    try:
+        parsed = json.loads(row["content"])
+    except (TypeError, json.JSONDecodeError):
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    return parsed

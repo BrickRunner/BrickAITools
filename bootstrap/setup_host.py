@@ -50,6 +50,14 @@ def _detect_stack(target: Path) -> dict[str, Any]:
     return detect_stack(target)
 
 
+def _load_design_dna(global_root: str | Path | None = None) -> dict[str, Any] | None:
+    if str(TOOLKIT) not in sys.path:
+        sys.path.insert(0, str(TOOLKIT))
+    from brickai.core.memory import load_design_dna
+
+    return load_design_dna(global_root=global_root)
+
+
 def _plan_entry_update(path: Path, instruction: str) -> tuple[str, str]:
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise ValueError(f"refusing to change nonregular entry: {path}")
@@ -266,6 +274,7 @@ def init_host(
     toolkit_dir: str | None = None,
     full_index: bool = False,
     profile: str = "auto",
+    global_root: str | Path | None = None,
 ) -> dict[str, Any]:
     """Detect workspace stack, activate matching domain packs, and generate host + MCP configs."""
     host_path = Path(target).resolve()
@@ -297,6 +306,7 @@ def init_host(
         resolved_toolkit_dir = TOOLKIT.as_posix()
 
     stack = _detect_stack(host_path)
+    design_dna = _load_design_dna(global_root=global_root)
     if profile != "auto":
         activated_domains = list(INIT_PROFILES[profile])
     else:
@@ -333,6 +343,8 @@ def init_host(
             "infra": stack["infra"],
         }
         cfg["mcp_server"] = {"command": mcp_cmd, "args": mcp_args, "env": mcp_env}
+        if design_dna is not None:
+            cfg["design_dna"] = design_dna
 
     cfg_path = host_path / ".brickai" / "config.json"
     cfg_action, cfg_content = _merge_json_file(cfg_path, host_path, _update_brickai_cfg)
@@ -402,7 +414,7 @@ def init_host(
             }
         )
 
-    return {
+    result: dict[str, Any] = {
         "ok": True,
         "target": str(host_path),
         "host": host,
@@ -417,6 +429,9 @@ def init_host(
         "mcp_config": mcp_entry,
         "planned_files": planned_files,
     }
+    if design_dna is not None:
+        result["design_dna"] = design_dna
+    return result
 
 
 def main() -> None:

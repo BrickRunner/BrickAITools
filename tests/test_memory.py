@@ -7,7 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from brickai.core.memory import VALID_KINDS, memory_prune, memory_query, memory_record, record_instinct
+from brickai.core.memory import (
+    VALID_KINDS,
+    load_design_dna,
+    memory_prune,
+    memory_query,
+    memory_record,
+    record_instinct,
+    save_design_dna,
+)
 
 
 def test_memory_record_redacts_secrets_and_creates_db(tmp_path: Path) -> None:
@@ -282,3 +290,77 @@ def test_record_instinct_deduplicates_and_updates_fts(tmp_path: Path) -> None:
 
     stale_hits = memory_query("obsoleteterm", root=local_root, include_global=True, global_root=global_root)
     assert stale_hits == []
+
+
+def test_save_and_load_design_dna_validation_redaction_and_dedup(tmp_path: Path) -> None:
+    global_root = tmp_path / "global_home"
+    global_root.mkdir()
+
+    # Absent DB returns None without creating memory.db
+    assert load_design_dna(global_root=global_root) is None
+    assert not (global_root / ".brickai" / "memory.db").exists()
+
+    # Validation errors
+    with pytest.raises(ValueError):
+        save_design_dna({}, global_root=global_root)
+    with pytest.raises(ValueError):
+        save_design_dna({"palette": 123}, global_root=global_root)
+    with pytest.raises(ValueError):
+        save_design_dna({"banned_patterns": ["ok", 42]}, global_root=global_root)  # type: ignore[list-item]
+    with pytest.raises(ValueError):
+        save_design_dna({"preferred_theme": ""}, global_root=global_root)
+    with pytest.raises(ValueError):
+        save_design_dna({"notes": 999}, global_root=global_root)
+
+    first = save_design_dna(
+        {
+            "preferred_theme": "editorial-minimal",
+            "palette": {"bg": "#fafaf9", "accent": "#ea580c"},
+            "fonts": {"heading": "Instrument Serif", "body": "Inter"},
+            "banned_patterns": ["purple-gradient-hero", "generic-card-grid"],
+            "notes": "Keep whitespace generous; ignore sk-proj-1234567890abcdef123456.",
+        },
+        global_root=global_root,
+    )
+    assert first["title"] == "personal-design-dna"
+    assert first["scope"] == "design-dna"
+    assert first["kind"] == "design_decision"
+    assert first["tags"] == ["design-dna", "preferences"]
+    assert "sk-proj-1234567890abcdef123456" not in first["content"]
+    assert "[REDACTED]" in first["content"]
+
+    loaded = load_design_dna(global_root=global_root)
+    assert loaded is not None
+    assert loaded["preferred_theme"] == "editorial-minimal"
+    assert loaded["palette"] == {"bg": "#fafaf9", "accent": "#ea580c"}
+    assert loaded["fonts"] == {"heading": "Instrument Serif", "body": "Inter"}
+    assert loaded["banned_patterns"] == ["purple-gradient-hero", "generic-card-grid"]
+    assert "sk-proj-1234567890abcdef123456" not in loaded["notes"]
+    assert "[REDACTED]" in loaded["notes"]
+
+    # Updating overwrites in place via record_instinct deduplication
+    second = save_design_dna(
+        {
+            "preferred_theme": "brutalist-mono",
+            "palette": ["#09090b", "#f4f4f5"],
+            "fonts": ["JetBrains Mono", "Inter"],
+            "banned_patterns": ["glassmorphism"],
+            "notes": "Bearer secret_token_value_12345 must redact.",
+        },
+        global_root=global_root,
+    )
+    assert second["id"] == first["id"]
+
+    loaded_updated = load_design_dna(global_root=global_root)
+    assert loaded_updated is not None
+    assert loaded_updated["preferred_theme"] == "brutalist-mono"
+    assert loaded_updated["palette"] == ["#09090b", "#f4f4f5"]
+    assert "secret_token_value_12345" not in loaded_updated["notes"]
+    assert "[REDACTED]" in loaded_updated["notes"]
+
+    conn = sqlite3.connect(global_root / ".brickai" / "memory.db")
+    try:
+        row_count = conn.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
+    finally:
+        conn.close()
+    assert row_count == 1

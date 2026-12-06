@@ -446,6 +446,26 @@ def _cmd_memory(args: argparse.Namespace, use_json: bool) -> int:
         _emit(payload, use_json, "\n".join(lines))
         return 0
 
+    if args.memory_cmd == "design-dna":
+        from brickai.core.memory import load_design_dna, save_design_dna
+
+        g_root = getattr(args, "global_root", None)
+        if args.save_json is not None:
+            raw_cfg = str(args.save_json)
+            if raw_cfg.lstrip().startswith("{"):
+                profile = json.loads(raw_cfg)
+            else:
+                cfg_path, _ = resolve_within_root(raw_cfg, workspace)
+                profile = json.loads(cfg_path.read_text(encoding="utf-8"))
+            saved = save_design_dna(profile, global_root=g_root)
+            payload = {"ok": True, "action": "save", "design_dna": saved}
+            _emit(payload, use_json, json.dumps(payload, indent=2))
+            return 0
+        dna = load_design_dna(global_root=g_root)
+        payload = {"ok": True, "action": "show", "found": dna is not None, "design_dna": dna}
+        _emit(payload, use_json, json.dumps(payload, indent=2))
+        return 0
+
     if args.memory_cmd == "prune":
         res = memory_prune(root=workspace)
         payload = {"ok": True, "action": "prune", **res}
@@ -746,6 +766,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_mem_prune = mem_sub.add_parser("prune", parents=[json_parent], help="Prune expired memory entries.")
     p_mem_prune.add_argument("--root", type=Path, default=None)
 
+    p_mem_dna = mem_sub.add_parser("design-dna", parents=[json_parent], help="Save or show global Design-DNA preferences.")
+    p_mem_dna.add_argument("--save-json", default=None, help="JSON string or path to Design-DNA profile.")
+    p_mem_dna.add_argument("--show", action="store_true", help="Show current global Design-DNA.")
+    p_mem_dna.add_argument("--global-root", type=Path, default=None)
+    p_mem_dna.add_argument("--root", type=Path, default=None)
+
     # scaffold
     p_scaf = subparsers.add_parser("scaffold", parents=[json_parent], help="Generate project/component boilerplate from templates.")
     p_scaf.add_argument("template_id", nargs="?", default=None)
@@ -858,6 +884,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_wf_run.add_argument("--dry-run", action="store_true")
     p_wf_run.add_argument("--root", type=Path, default=None)
 
+    p_wf_par = wf_sub.add_parser("parallel", parents=[json_parent], help="Run or dry-run parallel git worktree tasks.")
+    p_wf_par.add_argument("--tasks", required=True, help="JSON array string or path to tasks JSON file.")
+    p_wf_par.add_argument("--max-workers", type=int, default=4)
+    p_wf_par.add_argument("--dry-run", action="store_true")
+    p_wf_par.add_argument("--root", type=Path, default=None)
+
     # checkpoint
     p_cp = subparsers.add_parser("checkpoint", parents=[json_parent], help="Manage task checkpoints.")
     cp_sub = p_cp.add_subparsers(dest="checkpoint_cmd", required=True)
@@ -954,6 +986,18 @@ def _build_parser() -> argparse.ArgumentParser:
     p_bb.add_argument("--glb", required=True, help="Path to .glb asset file.")
     p_bb.add_argument("--scene", default=None, help="Optional scene name.")
     p_bb.add_argument("--root", type=Path, default=None)
+
+    p_bf_mcp = bridge_sub.add_parser("figma-mcp", parents=[json_parent], help="Sync talk-to-figma-mcp payload into a preset.")
+    p_bf_mcp.add_argument("--source", required=True, help="Path to Figma MCP JSON response file.")
+    p_bf_mcp.add_argument("--name", default="figma-mcp-theme")
+    p_bf_mcp.add_argument("--out-dir", default=None)
+    p_bf_mcp.add_argument("--root", type=Path, default=None)
+
+    p_bb_scr = bridge_sub.add_parser("blender-script", parents=[json_parent], help="Generate a bpy GLB export script for blender-mcp.")
+    p_bb_scr.add_argument("--prompt", required=True, help="3D scene description.")
+    p_bb_scr.add_argument("--out-glb", required=True, help="Target .glb path.")
+    p_bb_scr.add_argument("--out-script", default=None, help="Optional output .py path.")
+    p_bb_scr.add_argument("--root", type=Path, default=None)
 
     return parser
 
@@ -1096,6 +1140,23 @@ def main(argv: list[str] | None = None) -> int:
             )
         if cmd == "workflow":
             workspace = _resolve_workspace(args.root)
+            if args.workflow_cmd == "parallel":
+                from brickai.core.workflow_engine import run_parallel_worktrees
+
+                raw_tasks = str(args.tasks)
+                if raw_tasks.lstrip().startswith("["):
+                    tasks = json.loads(raw_tasks)
+                else:
+                    tasks_path, _ = resolve_within_root(raw_tasks, workspace)
+                    tasks = json.loads(tasks_path.read_text(encoding="utf-8"))
+                res = run_parallel_worktrees(
+                    tasks,
+                    root=workspace,
+                    dry_run=bool(args.dry_run),
+                    max_workers=args.max_workers,
+                )
+                _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+                return 0 if res.get("ok", False) else 1
             safe_wf, _ = resolve_within_root(args.workflow_file, workspace)
             if not safe_wf.is_file() and not Path(args.workflow_file).is_absolute():
                 tk_wf, _ = resolve_within_root(args.workflow_file, repo_root())
@@ -1156,7 +1217,12 @@ def main(argv: list[str] | None = None) -> int:
             _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
             return 0 if res.get("ok", False) else 1
         if cmd == "bridge":
-            from brickai.studios.asset_bridges import attach_blender_glb, import_figma_tokens
+            from brickai.studios.asset_bridges import (
+                attach_blender_glb,
+                generate_blender_export_script,
+                import_figma_tokens,
+                sync_figma_mcp_variables,
+            )
 
             workspace = _resolve_workspace(args.root)
             if args.bridge_cmd == "figma":
@@ -1164,6 +1230,20 @@ def main(argv: list[str] | None = None) -> int:
                     args.source,
                     name=args.name,
                     out_dir=args.out_dir,
+                    root=workspace,
+                )
+            elif args.bridge_cmd == "figma-mcp":
+                res = sync_figma_mcp_variables(
+                    args.source,
+                    name=args.name,
+                    out_dir=args.out_dir,
+                    root=workspace,
+                )
+            elif args.bridge_cmd == "blender-script":
+                res = generate_blender_export_script(
+                    args.prompt,
+                    args.out_glb,
+                    script_out_path=args.out_script,
                     root=workspace,
                 )
             else:

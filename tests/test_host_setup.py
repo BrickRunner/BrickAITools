@@ -275,6 +275,49 @@ class HostSetupTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unknown profile"):
                 setup_host.init_host(host, host="claude", apply=True, profile="invalid-profile")
 
+    def test_init_host_injects_design_dna_when_present(self):
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from brickai.core.memory import save_design_dna
+
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            global_root = base / "global_home"
+            host = base / "project"
+            global_root.mkdir()
+            host.mkdir()
+            (host / "pyproject.toml").write_text('[project]\nname="demo"\n', encoding="utf-8")
+
+            # Without saved Design-DNA, config omits design_dna and DB is not created
+            res_empty = setup_host.init_host(
+                host, host="claude", apply=True, global_root=global_root
+            )
+            self.assertNotIn("design_dna", res_empty)
+            self.assertFalse((global_root / ".brickai" / "memory.db").exists())
+            cfg_empty = json.loads((host / ".brickai" / "config.json").read_text(encoding="utf-8"))
+            self.assertNotIn("design_dna", cfg_empty)
+
+            expected_dna = {
+                "preferred_theme": "swiss-editorial",
+                "palette": {"bg": "#ffffff", "accent": "#111827"},
+                "fonts": {"heading": "Space Grotesk", "body": "Inter"},
+                "banned_patterns": ["neon-glow"],
+                "notes": "High contrast typography.",
+            }
+            save_design_dna(expected_dna, global_root=global_root)
+
+            res_dry = setup_host.init_host(
+                host, host="claude", dry_run=True, global_root=global_root
+            )
+            self.assertEqual(res_dry["design_dna"], expected_dna)
+
+            res_apply = setup_host.init_host(
+                host, host="claude", apply=True, global_root=global_root
+            )
+            self.assertEqual(res_apply["design_dna"], expected_dna)
+            cfg_with_dna = json.loads((host / ".brickai" / "config.json").read_text(encoding="utf-8"))
+            self.assertEqual(cfg_with_dna["design_dna"], expected_dna)
+
 
 if __name__ == "__main__":
     unittest.main()

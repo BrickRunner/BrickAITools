@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 from pathlib import Path
@@ -238,6 +239,18 @@ def _pick_mode_value(
     return None
 
 
+def _collection_default_mode(col_obj: dict[str, Any]) -> str | None:
+    default_mode = col_obj.get("defaultModeId")
+    if isinstance(default_mode, str) and default_mode:
+        return default_mode
+    modes = col_obj.get("modes")
+    if isinstance(modes, list) and modes and isinstance(modes[0], dict):
+        mode_id = modes[0].get("modeId")
+        if isinstance(mode_id, str) and mode_id:
+            return mode_id
+    return None
+
+
 def _extract_figma_variables(
     raw: dict[str, Any],
 ) -> list[tuple[list[str], str, Any]]:
@@ -246,20 +259,26 @@ def _extract_figma_variables(
     var_index: dict[str, tuple[dict[str, Any], str | None]] = {}
     collection_default_mode: dict[str, str] = {}
 
-    meta = raw.get("meta")
-    if isinstance(meta, dict):
-        collections = meta.get("variableCollections")
+    def _index_collection_map(collections: Any) -> None:
         if isinstance(collections, dict):
             for col_id, col_obj in collections.items():
                 if not isinstance(col_obj, dict):
                     continue
-                default_mode = col_obj.get("defaultModeId")
-                if not isinstance(default_mode, str) and isinstance(col_obj.get("modes"), list):
-                    modes = col_obj["modes"]
-                    if modes and isinstance(modes[0], dict) and isinstance(modes[0].get("modeId"), str):
-                        default_mode = modes[0]["modeId"]
-                if isinstance(default_mode, str):
+                default_mode = _collection_default_mode(col_obj)
+                if default_mode is not None:
                     collection_default_mode[str(col_id)] = default_mode
+        elif isinstance(collections, list):
+            for col_obj in collections:
+                if not isinstance(col_obj, dict):
+                    continue
+                col_id = col_obj.get("id")
+                default_mode = _collection_default_mode(col_obj)
+                if isinstance(col_id, str) and col_id and default_mode is not None:
+                    collection_default_mode[col_id] = default_mode
+
+    meta = raw.get("meta")
+    if isinstance(meta, dict):
+        _index_collection_map(meta.get("variableCollections"))
         variables = meta.get("variables")
         if isinstance(variables, dict):
             for var_id, var_obj in variables.items():
@@ -267,41 +286,38 @@ def _extract_figma_variables(
                     col_id = str(var_obj.get("variableCollectionId", ""))
                     var_index[str(var_id)] = (var_obj, collection_default_mode.get(col_id))
 
+    _index_collection_map(raw.get("variableCollections"))
+
     top_collections = raw.get("collections")
     if isinstance(top_collections, list):
         for col in top_collections:
             if not isinstance(col, dict):
                 continue
-            default_mode = col.get("defaultModeId")
-            if not isinstance(default_mode, str) and isinstance(col.get("modes"), list):
-                modes = col["modes"]
-                if modes and isinstance(modes[0], dict) and isinstance(modes[0].get("modeId"), str):
-                    default_mode = modes[0]["modeId"]
+            default_mode = _collection_default_mode(col)
             col_vars = col.get("variables")
             col_prefix = str(col.get("name", "")).strip()
             if isinstance(col_vars, list):
                 for idx, var_obj in enumerate(col_vars):
                     if isinstance(var_obj, dict):
                         vid = str(var_obj.get("id") or f"{col_prefix}:{idx}:{var_obj.get('name', '')}")
-                        var_index[vid] = (var_obj, default_mode if isinstance(default_mode, str) else None)
+                        var_index[vid] = (var_obj, default_mode)
             elif isinstance(col_vars, dict):
                 for vid, var_obj in col_vars.items():
                     if isinstance(var_obj, dict):
-                        var_index[str(vid)] = (
-                            var_obj,
-                            default_mode if isinstance(default_mode, str) else None,
-                        )
+                        var_index[str(vid)] = (var_obj, default_mode)
 
     top_variables = raw.get("variables")
     if isinstance(top_variables, list):
         for idx, var_obj in enumerate(top_variables):
             if isinstance(var_obj, dict):
                 vid = str(var_obj.get("id") or f"var:{idx}:{var_obj.get('name', '')}")
-                var_index.setdefault(vid, (var_obj, None))
+                col_id = str(var_obj.get("variableCollectionId", ""))
+                var_index.setdefault(vid, (var_obj, collection_default_mode.get(col_id)))
     elif isinstance(top_variables, dict):
         for vid, var_obj in top_variables.items():
             if isinstance(var_obj, dict):
-                var_index.setdefault(str(vid), (var_obj, None))
+                col_id = str(var_obj.get("variableCollectionId", ""))
+                var_index.setdefault(str(vid), (var_obj, collection_default_mode.get(col_id)))
 
     def _resolve_var_value(val: Any, depth: int = 0) -> Any:
         if depth >= 8:
@@ -384,7 +400,7 @@ def _walk_token_tree(
                 continue
             if key.startswith("$"):
                 continue
-            if not prefix and key in {"collections", "variables", "meta"}:
+            if not prefix and key in {"collections", "variables", "variableCollections", "meta"}:
                 continue
             key_parts = [p for p in re.split(r"[./]+", key.strip()) if p]
             _walk_token_tree(child, [*prefix, *key_parts], group_type, out)
@@ -865,3 +881,317 @@ def attach_blender_glb(
         "scene": target_scene_label,
         "manifest": manifest,
     }
+
+
+def _extract_json_from_text(text: str) -> Any | None:
+    stripped = text.strip()
+    if not stripped:
+        return None
+    try:
+        return json.loads(stripped)
+    except json.JSONDecodeError:
+        pass
+
+    fence_match = re.search(r"```(?:json)?\s*\n(.*?)\n```", stripped, re.DOTALL | re.IGNORECASE)
+    if fence_match:
+        try:
+            return json.loads(fence_match.group(1).strip())
+        except json.JSONDecodeError:
+            pass
+
+    decoder = json.JSONDecoder()
+    for idx, ch in enumerate(stripped):
+        if ch in "{[":
+            try:
+                parsed, _ = decoder.raw_decode(stripped, idx)
+                return parsed
+            except json.JSONDecodeError:
+                continue
+    return None
+
+
+def _has_direct_figma_tokens(node: dict[str, Any]) -> bool:
+    return any(
+        key in node
+        for key in (
+            "variables",
+            "collections",
+            "variableCollections",
+            "meta",
+            "color",
+            "colors",
+            "palette",
+            "fontFamily",
+            "typography",
+            "borderRadius",
+        )
+    )
+
+
+def _normalize_figma_list(items: list[Any]) -> dict[str, Any]:
+    if not items:
+        raise ValueError("MCP Figma response list is empty.")
+    if all(isinstance(item, dict) and ("text" in item or item.get("type") == "resource") for item in items):
+        return {"content": items}
+    if any(isinstance(item, dict) and isinstance(item.get("variables"), (list, dict)) for item in items):
+        return {"collections": items}
+    if any(isinstance(item, dict) and isinstance(item.get("name"), str) for item in items):
+        return {"variables": items}
+    raise ValueError("Unsupported list payload in MCP Figma response.")
+
+
+def _unwrap_figma_mcp_payload(payload: Any) -> tuple[dict[str, Any], bool]:
+    """Unwrap common ``talk-to-figma-mcp`` / MCP envelopes into a token/variable dict."""
+    current = payload
+    unwrapped_envelope = False
+
+    for _ in range(6):
+        if isinstance(current, list):
+            unwrapped_envelope = True
+            current = _normalize_figma_list(current)
+            continue
+
+        if not isinstance(current, dict):
+            raise ValueError("MCP Figma response must unwrap to a JSON object or variable array.")
+
+        if current.get("isError") is True:
+            err_parts: list[str] = []
+            content = current.get("content")
+            if isinstance(content, list):
+                for item in content:
+                    if isinstance(item, dict) and isinstance(item.get("text"), str):
+                        err_parts.append(item["text"].strip())
+            detail = " ".join(p for p in err_parts if p) or "unknown MCP error"
+            raise ValueError(f"MCP tool returned an error: {detail}")
+
+        if isinstance(current.get("error"), dict) and "result" not in current:
+            err_msg = current["error"].get("message") or json.dumps(current["error"])
+            raise ValueError(f"MCP JSON-RPC error: {err_msg}")
+
+        if isinstance(current.get("result"), (dict, list)) and not _has_direct_figma_tokens(current):
+            unwrapped_envelope = True
+            current = current["result"]
+            continue
+
+        if isinstance(current.get("structuredContent"), (dict, list)) and not _has_direct_figma_tokens(current):
+            unwrapped_envelope = True
+            current = current["structuredContent"]
+            continue
+
+        content = current.get("content")
+        if isinstance(content, list) and not _has_direct_figma_tokens(current):
+            candidates: list[Any] = []
+            for item in content:
+                if not isinstance(item, dict):
+                    continue
+                raw_text: str | None = None
+                if isinstance(item.get("text"), str):
+                    raw_text = item["text"]
+                elif item.get("type") == "resource" and isinstance(item.get("resource"), dict):
+                    res_text = item["resource"].get("text")
+                    if isinstance(res_text, str):
+                        raw_text = res_text
+                if raw_text is None:
+                    continue
+                parsed = _extract_json_from_text(raw_text)
+                if isinstance(parsed, (dict, list)):
+                    candidates.append(parsed)
+
+            if not candidates:
+                raise ValueError("MCP response 'content' did not contain valid JSON Figma tokens or variables.")
+
+            chosen = candidates[0]
+            for cand in candidates:
+                if isinstance(cand, dict) and _has_direct_figma_tokens(cand):
+                    chosen = cand
+                    break
+            unwrapped_envelope = True
+            current = chosen
+            continue
+
+        unwrapped_nested = False
+        if not _has_direct_figma_tokens(current):
+            for wrapper_key in ("data", "payload", "response"):
+                inner = current.get(wrapper_key)
+                if isinstance(inner, dict) and (
+                    _has_direct_figma_tokens(inner)
+                    or "content" in inner
+                    or "result" in inner
+                    or "structuredContent" in inner
+                ):
+                    unwrapped_envelope = True
+                    current = inner
+                    unwrapped_nested = True
+                    break
+        if unwrapped_nested:
+            continue
+
+        return current, unwrapped_envelope
+
+    if not isinstance(current, dict):
+        raise ValueError("Exceeded maximum MCP envelope unwrapping depth.")
+    return current, unwrapped_envelope
+
+
+def sync_figma_mcp_variables(
+    mcp_response: dict[str, Any] | str | Path,
+    name: str = "figma-mcp-theme",
+    out_dir: str | Path | None = None,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Unwrap a ``talk-to-figma-mcp`` or Figma MCP tool response and import design tokens."""
+    source_label = "mcp-dict"
+    raw_payload: Any
+
+    if isinstance(mcp_response, dict):
+        raw_payload = mcp_response
+    elif isinstance(mcp_response, (str, Path)):
+        if isinstance(mcp_response, str) and mcp_response.lstrip().startswith(("{", "[", "```")):
+            parsed = _extract_json_from_text(mcp_response)
+            if parsed is None:
+                raise ValueError("MCP response string did not contain valid JSON.")
+            raw_payload = parsed
+            source_label = "mcp-json"
+        else:
+            resolved_src, _ = _resolve_bounded_path(mcp_response, root)
+            if not resolved_src.exists():
+                raise FileNotFoundError(f"Figma MCP response file not found: {resolved_src}")
+            if not resolved_src.is_file():
+                raise ValueError(f"Figma MCP response path must be a file: {resolved_src}")
+            raw_payload = json.loads(resolved_src.read_text(encoding="utf-8"))
+            source_label = str(resolved_src)
+    else:
+        raise ValueError("mcp_response must be a dict, JSON string, or file path.")
+
+    normalized_payload, unwrapped_envelope = _unwrap_figma_mcp_payload(raw_payload)
+    result = import_figma_tokens(
+        normalized_payload,
+        name=name,
+        out_dir=out_dir,
+        root=root,
+    )
+    if source_label != "mcp-dict":
+        result["source"] = source_label
+    elif unwrapped_envelope:
+        result["source"] = "mcp-envelope"
+    result["mcp_bridge"] = "talk-to-figma-mcp"
+    result["unwrapped_envelope"] = unwrapped_envelope
+    return result
+
+
+def generate_blender_export_script(
+    scene_prompt: str,
+    out_glb_path: str | Path,
+    *,
+    script_out_path: str | Path | None = None,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Generate a confined Blender ``bpy`` script ready for ``blender-mcp`` ``execute_blender_code``."""
+    if not isinstance(scene_prompt, str) or not scene_prompt.strip():
+        raise ValueError("scene_prompt must be a non-empty string.")
+    if not isinstance(out_glb_path, (str, Path)) or not str(out_glb_path).strip():
+        raise ValueError("out_glb_path must be a non-empty path.")
+
+    clean_prompt = scene_prompt.strip()
+    resolved_glb, _ = _resolve_bounded_path(out_glb_path, root)
+    if resolved_glb.is_symlink():
+        raise ValueError(f"Refusing to target GLB export through symlink: {resolved_glb}")
+    if resolved_glb.exists() and resolved_glb.is_dir():
+        raise ValueError(f"out_glb_path must be a file path, not a directory: {resolved_glb}")
+
+    resolved_script: Path | None = None
+    if script_out_path is not None:
+        if not isinstance(script_out_path, (str, Path)) or not str(script_out_path).strip():
+            raise ValueError("script_out_path must be a non-empty path when provided.")
+        resolved_script, _ = _resolve_bounded_path(script_out_path, root)
+        if resolved_script.is_symlink():
+            raise ValueError(f"Refusing to write Blender script through symlink: {resolved_script}")
+        if resolved_script.exists() and resolved_script.is_dir():
+            raise ValueError(f"script_out_path must be a file path, not a directory: {resolved_script}")
+
+    comment_lines = "\n".join(f"# {line}" if line else "#" for line in clean_prompt.splitlines())
+    inline_prompt_comment = " ".join(clean_prompt.split())
+    prompt_literal = json.dumps(clean_prompt)
+    glb_literal = json.dumps(str(resolved_glb))
+
+    script = (
+        "# BrickAITools Blender MCP export script\n"
+        "# Target tool: blender-mcp -> execute_blender_code\n"
+        "# Scene prompt:\n"
+        f"{comment_lines}\n\n"
+        "import math\n"
+        "from pathlib import Path\n\n"
+        "import bpy\n\n"
+        f"SCENE_PROMPT = {prompt_literal}\n"
+        f"OUT_GLB_PATH = Path({glb_literal})\n\n\n"
+        "def build_scene() -> None:\n"
+        "    bpy.ops.wm.read_factory_settings(use_empty=True)\n"
+        "    scene = bpy.context.scene\n"
+        '    scene.unit_settings.system = "METRIC"\n\n'
+        f"    # Procedural centerpiece setup for: {inline_prompt_comment}\n"
+        "    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.0, location=(0.0, 0.0, 1.0))\n"
+        "    hero_obj = bpy.context.active_object\n"
+        '    hero_obj.name = "HeroAsset"\n'
+        '    hero_obj["brickai_scene_prompt"] = SCENE_PROMPT\n'
+        "    bpy.ops.object.shade_smooth()\n\n"
+        "    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1.6, depth=0.14, location=(0.0, 0.0, 0.07))\n"
+        "    pedestal = bpy.context.active_object\n"
+        '    pedestal.name = "StagePedestal"\n\n'
+        '    mat = bpy.data.materials.new(name="StudioHeroMaterial")\n'
+        "    mat.use_nodes = True\n"
+        '    bsdf = mat.node_tree.nodes.get("Principled BSDF")\n'
+        "    if bsdf is not None:\n"
+        '        bsdf.inputs["Base Color"].default_value = (0.14, 0.56, 0.92, 1.0)\n'
+        '        bsdf.inputs["Metallic"].default_value = 0.35\n'
+        '        bsdf.inputs["Roughness"].default_value = 0.28\n'
+        "    hero_obj.data.materials.append(mat)\n\n"
+        "    # Studio key + rim lighting\n"
+        '    bpy.ops.object.light_add(type="AREA", location=(4.0, -3.5, 4.5))\n'
+        "    key_light = bpy.context.active_object\n"
+        '    key_light.name = "StudioKeyLight"\n'
+        "    key_light.data.energy = 350.0\n"
+        "    key_light.data.size = 3.0\n\n"
+        '    bpy.ops.object.light_add(type="AREA", location=(-3.5, 3.5, 3.0))\n'
+        "    rim_light = bpy.context.active_object\n"
+        '    rim_light.name = "StudioRimLight"\n'
+        "    rim_light.data.energy = 180.0\n"
+        "    rim_light.data.size = 2.5\n\n"
+        "    # Camera framed on the centerpiece\n"
+        "    bpy.ops.object.camera_add(\n"
+        "        location=(4.2, -4.2, 2.8),\n"
+        "        rotation=(math.radians(66.0), 0.0, math.radians(45.0)),\n"
+        "    )\n"
+        "    camera = bpy.context.active_object\n"
+        '    camera.name = "StudioCamera"\n'
+        "    scene.camera = camera\n\n\n"
+        "def export_glb(filepath: Path) -> None:\n"
+        "    filepath.parent.mkdir(parents=True, exist_ok=True)\n"
+        "    bpy.ops.export_scene.gltf(\n"
+        "        filepath=str(filepath),\n"
+        "        export_format='GLB',\n"
+        "        export_apply=True,\n"
+        "    )\n\n\n"
+        "build_scene()\n"
+        "export_glb(OUT_GLB_PATH)\n"
+    )
+
+    ast.parse(script)
+
+    result: dict[str, Any] = {
+        "ok": True,
+        "scene_prompt": clean_prompt,
+        "out_glb_path": str(resolved_glb),
+        "mcp_server": "blender-mcp",
+        "mcp_tool": "execute_blender_code",
+        "mcp_arguments": {"code": script},
+        "script": script,
+        "syntax_valid": True,
+    }
+
+    if resolved_script is not None:
+        resolved_script.parent.mkdir(parents=True, exist_ok=True)
+        resolved_script.write_text(script, encoding="utf-8")
+        ast.parse(resolved_script.read_text(encoding="utf-8"), filename=str(resolved_script))
+        result["script_out_path"] = str(resolved_script)
+
+    return result

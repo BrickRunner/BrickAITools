@@ -1,14 +1,15 @@
 {
   "name": "create-brickai",
-  "version": "3.3.0",
-  "description": "Bootstrap BrickAITools instructions, domain profiles, and MCP configuration in any repository.",
+  "version": "4.0.0",
+  "description": "Bootstrap BrickAITools instructions, domain profiles, and MCP server configuration in any repository.",
   "type": "module",
   "license": "MIT",
   "bin": {
     "create-brickai": "./bin/create-brickai.mjs"
   },
   "files": [
-    "bin"
+    "bin",
+    "README.md"
   ],
   "engines": {
     "node": ">=18"
@@ -18,6 +19,18 @@
     "brickaitools",
     "mcp",
     "ai-coding",
-    "cli"
-  ]
+    "cli",
+    "scaffolding",
+    "figma",
+    "blender"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BrickRunner/BrickAITools.git",
+    "directory": "packages/create-brickai"
+  },
+  "homepage": "https://github.com/BrickRunner/BrickAITools#readme",
+  "bugs": {
+    "url": "https://github.com/BrickRunner/BrickAITools/issues"
+  }
 }

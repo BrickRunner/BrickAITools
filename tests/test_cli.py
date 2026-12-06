@@ -769,3 +769,91 @@ def test_cli_v3_profile_preview_deploy_and_bridge(tmp_path: Path, capsys: pytest
     assert updated_site["hero_3d"]["model_url"] == "hero.glb"
     assert updated_site["hero_3d"]["scene"] == "robot-arm"
 
+
+def test_cli_v4_design_dna_parallel_and_live_mcp_bridges(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 1. `memory design-dna`
+    rc_dna_save = main(
+        [
+            "memory",
+            "design-dna",
+            "--save-json",
+            json.dumps({"preferred_theme": "obsidian", "fonts": ["Geist", "Inter"]}),
+            "--global-root",
+            str(tmp_path),
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_dna_save == 0
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+
+    rc_dna_show = main(
+        [
+            "memory",
+            "design-dna",
+            "--show",
+            "--global-root",
+            str(tmp_path),
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_dna_show == 0
+    dna_payload = json.loads(capsys.readouterr().out)
+    assert dna_payload["found"] is True
+    assert dna_payload["design_dna"]["preferred_theme"] == "obsidian"
+
+    # 2. `workflow parallel --dry-run`
+    rc_par = main(
+        [
+            "workflow",
+            "parallel",
+            "--tasks",
+            json.dumps([{"id": "api-1", "title": "Build API"}, {"id": "ui-1", "title": "Build UI"}]),
+            "--dry-run",
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_par == 0
+    par_payload = json.loads(capsys.readouterr().out)
+    assert par_payload["ok"] is True
+    assert par_payload["dry_run"] is True
+    assert len(par_payload["tasks"]) == 2
+
+    # 3. `bridge figma-mcp` + `bridge blender-script`
+    mcp_fig = tmp_path / "figma_mcp.json"
+    mcp_fig.write_text(
+        json.dumps({"content": [{"type": "text", "text": json.dumps({"color": {"bg": {"$value": "#09090b"}}})}]}),
+        encoding="utf-8",
+    )
+    rc_fm = main(["bridge", "figma-mcp", "--source", "figma_mcp.json", "--root", str(tmp_path), "--json"])
+    assert rc_fm == 0
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+
+    rc_bs = main(
+        [
+            "bridge",
+            "blender-script",
+            "--prompt",
+            "Minimalist brushed aluminum cube",
+            "--out-glb",
+            "assets/cube.glb",
+            "--out-script",
+            "scripts/export_cube.py",
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_bs == 0
+    bs_payload = json.loads(capsys.readouterr().out)
+    assert bs_payload["ok"] is True
+    assert bs_payload["syntax_valid"] is True
+    assert (tmp_path / "scripts" / "export_cube.py").is_file()
+

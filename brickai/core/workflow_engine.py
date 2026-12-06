@@ -8,18 +8,20 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
 
 try:
     from brickai.core.autofix import GO_EXTS, JS_WEB_EXTS, PYTHON_EXTS, autofix_files
     from brickai.core.checkpoint import load_checkpoint
-    from brickai.core.paths import repo_root
+    from brickai.core.paths import repo_root, resolve_within_root
     from brickai.core.security_audit import audit_project
 except ModuleNotFoundError:  # direct script execution fallback
     from autofix import GO_EXTS, JS_WEB_EXTS, PYTHON_EXTS, autofix_files  # type: ignore[no-redef]
     from checkpoint import load_checkpoint  # type: ignore[no-redef]
-    from paths import repo_root  # type: ignore[no-redef]
+    from paths import repo_root, resolve_within_root  # type: ignore[no-redef]
     from security_audit import audit_project  # type: ignore[no-redef]
 
 SEVERITY_ORDER: dict[str, int] = {
@@ -43,6 +45,7 @@ SEVERITY_ALIASES: dict[str, str] = {
     "NOTE": "LOW",
 }
 STAGE_ID_RE = re.compile(r"^[a-z0-9]+(?:[_-][a-z0-9]+)*$")
+TASK_ID_RE = re.compile(r"^[a-zA-Z0-9_-]+$")
 _INT_RE = re.compile(r"^-?\d+$")
 _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
 _SKIP_DIRS = frozenset(
@@ -959,4 +962,211 @@ def run_workflow(
         "resolved_reviewers": validation["resolved_reviewers"],
         "stages": stage_results,
         "review_summary": review_summary,
+    }
+
+
+def _validate_worktree_tasks(
+    tasks: list[dict[str, Any]],
+    workspace_root: Path,
+) -> list[dict[str, Any]]:
+    if not isinstance(tasks, list):
+        raise ValueError("tasks must be a list of task mappings.")
+
+    worktrees_base, resolved_root = resolve_within_root(
+        Path(".brickai") / "worktrees", workspace_root
+    )
+    validated: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    for idx, task in enumerate(tasks):
+        if not isinstance(task, Mapping):
+            raise ValueError(f"Task at index {idx} must be a mapping.")
+        task_id = task.get("id")
+        if not isinstance(task_id, str) or not TASK_ID_RE.fullmatch(task_id):
+            raise ValueError(
+                f"Task at index {idx} has invalid id {task_id!r}; must match ^[a-zA-Z0-9_-]+$."
+            )
+        if task_id in seen_ids:
+            raise ValueError(f"Duplicate task id {task_id!r}.")
+        seen_ids.add(task_id)
+
+        title = task.get("title")
+        prompt = task.get("prompt")
+        if title is not None and not isinstance(title, str):
+            raise ValueError(f"Task {task_id!r} field 'title' must be a string.")
+        if prompt is not None and not isinstance(prompt, str):
+            raise ValueError(f"Task {task_id!r} field 'prompt' must be a string.")
+        has_title = isinstance(title, str) and bool(title.strip())
+        has_prompt = isinstance(prompt, str) and bool(prompt.strip())
+        if not (has_title or has_prompt):
+            raise ValueError(
+                f"Task {task_id!r} must include a non-empty 'title' or 'prompt'."
+            )
+
+        wt_path, _ = resolve_within_root(
+            Path(".brickai") / "worktrees" / task_id, resolved_root
+        )
+        if wt_path.parent != worktrees_base:
+            raise ValueError(
+                f"Worktree path for {task_id!r} escaped '{worktrees_base}'."
+            )
+
+        validated.append(
+            {
+                "id": task_id,
+                "title": title,
+                "prompt": prompt,
+                "task": dict(task),
+                "wt_path": wt_path,
+            }
+        )
+
+    return validated
+
+
+def _cleanup_worktrees(
+    created_worktrees: list[Path],
+    workspace_root: Path,
+    *,
+    prune: bool,
+) -> None:
+    for wt_path in reversed(created_worktrees):
+        subprocess.run(
+            ["git", "worktree", "remove", "--force", str(wt_path)],
+            cwd=str(workspace_root),
+            capture_output=True,
+            text=True,
+            shell=False,
+            check=False,
+        )
+    if prune:
+        subprocess.run(
+            ["git", "worktree", "prune"],
+            cwd=str(workspace_root),
+            capture_output=True,
+            text=True,
+            shell=False,
+            check=False,
+        )
+
+
+def run_parallel_worktrees(
+    tasks: list[dict[str, Any]],
+    *,
+    root: str | Path | None = None,
+    dry_run: bool = False,
+    worker_fn: Callable[[dict[str, Any], Path], dict[str, Any]] | None = None,
+    max_workers: int = 4,
+) -> dict[str, Any]:
+    """Run task workers concurrently in isolated detached git worktrees and aggregate findings."""
+    if isinstance(max_workers, bool) or not isinstance(max_workers, int) or max_workers < 1:
+        raise ValueError("max_workers must be a positive integer.")
+
+    workspace_root = Path(root).resolve() if root is not None else repo_root()
+    validated = _validate_worktree_tasks(tasks, workspace_root)
+
+    if dry_run:
+        planned = []
+        for item in validated:
+            entry: dict[str, Any] = {
+                "id": item["id"],
+                "worktree_path": str(item["wt_path"]),
+                "status": "planned",
+            }
+            if item["title"] is not None:
+                entry["title"] = item["title"]
+            if item["prompt"] is not None:
+                entry["prompt"] = item["prompt"]
+            planned.append(entry)
+        return {
+            "ok": True,
+            "dry_run": True,
+            "tasks": planned,
+            "aggregated_review": {"total": 0, "findings": []},
+        }
+
+    if not validated:
+        return {
+            "ok": True,
+            "dry_run": False,
+            "tasks": [],
+            "aggregated_review": aggregate_reviews([]),
+        }
+
+    worktrees_base, workspace_root = resolve_within_root(
+        Path(".brickai") / "worktrees", workspace_root
+    )
+    worktrees_base.mkdir(parents=True, exist_ok=True)
+
+    created_worktrees: list[Path] = []
+    git_attempted = False
+    all_findings: list[dict[str, Any]] = []
+    task_results: list[dict[str, Any]] = []
+    overall_ok = True
+
+    def _run_one(task_copy: dict[str, Any], wt_path: Path) -> dict[str, Any]:
+        if worker_fn is None:
+            return {"ok": True, "status": "ready"}
+        out = worker_fn(task_copy, wt_path)
+        if not isinstance(out, dict):
+            raise TypeError(f"worker_fn must return a dict, got {type(out).__name__}")
+        return out
+
+    try:
+        for item in validated:
+            wt_path = item["wt_path"]
+            if wt_path.exists():
+                raise RuntimeError(f"Worktree path already exists: {wt_path}")
+            git_attempted = True
+            proc = subprocess.run(
+                ["git", "worktree", "add", "--detach", str(wt_path), "HEAD"],
+                cwd=str(workspace_root),
+                capture_output=True,
+                text=True,
+                shell=False,
+                check=False,
+            )
+            if proc.returncode != 0:
+                detail = (proc.stderr or proc.stdout or "git worktree add failed").strip()
+                raise RuntimeError(
+                    f"Failed to create git worktree for {item['id']!r}: {detail}"
+                )
+            created_worktrees.append(wt_path)
+
+        effective_workers = min(max_workers, len(validated))
+        futures = []
+        with ThreadPoolExecutor(max_workers=effective_workers) as executor:
+            for item in validated:
+                fut = executor.submit(_run_one, dict(item["task"]), item["wt_path"])
+                futures.append((item, fut))
+            for item, fut in futures:
+                worker_out = fut.result()
+                task_ok = bool(worker_out.get("ok", True))
+                if not task_ok:
+                    overall_ok = False
+                findings = worker_out.get("findings")
+                if isinstance(findings, list):
+                    all_findings.extend(findings)
+                task_entry: dict[str, Any] = {
+                    "id": item["id"],
+                    "worktree_path": str(item["wt_path"]),
+                    "ok": task_ok,
+                    "status": str(
+                        worker_out.get("status", "completed" if task_ok else "failed")
+                    ),
+                    "result": worker_out,
+                }
+                if item["title"] is not None:
+                    task_entry["title"] = item["title"]
+                if item["prompt"] is not None:
+                    task_entry["prompt"] = item["prompt"]
+                task_results.append(task_entry)
+    finally:
+        _cleanup_worktrees(created_worktrees, workspace_root, prune=git_attempted)
+
+    return {
+        "ok": overall_ok,
+        "dry_run": False,
+        "tasks": task_results,
+        "aggregated_review": aggregate_reviews(all_findings),
     }

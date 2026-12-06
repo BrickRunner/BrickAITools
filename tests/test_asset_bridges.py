@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import struct
 from pathlib import Path
 
 import pytest
 
-from brickai.studios.asset_bridges import attach_blender_glb, import_figma_tokens
+from brickai.studios.asset_bridges import (
+    attach_blender_glb,
+    generate_blender_export_script,
+    import_figma_tokens,
+    sync_figma_mcp_variables,
+)
 from brickai.studios.video_builder import validate_video_manifest
 from brickai.studios.web_builder import REQUIRED_PRESET_TOKENS, validate_site_manifest
 
@@ -334,3 +340,205 @@ def test_attach_blender_glb_to_video_manifest_and_escape_rejection(tmp_path: Pat
             attach_blender_glb("../outside_manifest.json", glb_file, root=tmp_path)
     finally:
         outside_glb.unlink(missing_ok=True)
+
+
+def test_generate_blender_export_script_valid_ast_and_writes_file(tmp_path: Path) -> None:
+    prompt = 'Minimalist "Orbital" ring\nwith brushed titanium finish'
+    res = generate_blender_export_script(
+        prompt,
+        "assets/orbital-ring.glb",
+        script_out_path="scripts/export_orbital.py",
+        root=tmp_path,
+    )
+
+    assert res["ok"] is True
+    assert res["syntax_valid"] is True
+    assert res["mcp_server"] == "blender-mcp"
+    assert res["mcp_tool"] == "execute_blender_code"
+    assert res["mcp_arguments"] == {"code": res["script"]}
+
+    expected_glb = (tmp_path / "assets" / "orbital-ring.glb").resolve()
+    expected_script = (tmp_path / "scripts" / "export_orbital.py").resolve()
+    assert res["out_glb_path"] == str(expected_glb)
+    assert res["script_out_path"] == str(expected_script)
+    assert expected_script.is_file()
+
+    script_text = expected_script.read_text(encoding="utf-8")
+    assert script_text == res["script"]
+    ast.parse(script_text)
+
+    assert "bpy.ops.wm.read_factory_settings" in script_text
+    assert "bpy.ops.export_scene.gltf" in script_text
+    assert "export_format='GLB'" in script_text
+    assert str(expected_glb) in script_text
+
+    # In-memory mode without writing a script file
+    mem_res = generate_blender_export_script(
+        "Brutalist monolith pedestal",
+        "models/monolith.glb",
+        root=tmp_path,
+    )
+    assert mem_res["ok"] is True
+    assert "script_out_path" not in mem_res
+    ast.parse(mem_res["script"])
+
+
+def test_generate_blender_export_script_rejects_escapes_and_bad_inputs(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+
+    with pytest.raises(ValueError, match="outside workspace root"):
+        generate_blender_export_script("Hero cube", "../outside/evil.glb", root=workspace)
+
+    with pytest.raises(ValueError, match="outside workspace root"):
+        generate_blender_export_script(
+            "Hero cube",
+            "assets/hero.glb",
+            script_out_path="../outside/evil.py",
+            root=workspace,
+        )
+
+    outside_script = outside / "target.py"
+    outside_script.write_text("# untouched\n", encoding="utf-8")
+    sym_script = workspace / "link_script.py"
+    sym_script.symlink_to(outside_script)
+    with pytest.raises(ValueError, match="outside workspace root"):
+        generate_blender_export_script(
+            "Hero cube",
+            "assets/hero.glb",
+            script_out_path=sym_script,
+            root=workspace,
+        )
+
+    with pytest.raises(ValueError, match="scene_prompt"):
+        generate_blender_export_script("   ", "assets/hero.glb", root=workspace)
+
+
+def test_sync_figma_mcp_variables_unwraps_envelopes_and_writes_preset(tmp_path: Path) -> None:
+    figma_payload = {
+        "variableCollections": [
+            {
+                "id": "col-dark",
+                "name": "Studio Dark",
+                "defaultModeId": "dark",
+                "modes": [{"modeId": "dark", "name": "Dark"}],
+            }
+        ],
+        "variables": [
+            {
+                "id": "v-bg",
+                "variableCollectionId": "col-dark",
+                "name": "color/bg",
+                "resolvedType": "COLOR",
+                "valuesByMode": {"dark": {"r": 0.035, "g": 0.05, "b": 0.086, "a": 1}},
+            },
+            {
+                "id": "v-surface",
+                "variableCollectionId": "col-dark",
+                "name": "color/surface",
+                "resolvedType": "COLOR",
+                "valuesByMode": {"dark": {"r": 0.08, "g": 0.11, "b": 0.16, "a": 1}},
+            },
+            {
+                "id": "v-fg",
+                "variableCollectionId": "col-dark",
+                "name": "color/fg",
+                "resolvedType": "COLOR",
+                "valuesByMode": {"dark": {"r": 0.95, "g": 0.97, "b": 1.0, "a": 1}},
+            },
+            {
+                "id": "v-accent",
+                "variableCollectionId": "col-dark",
+                "name": "color/accent",
+                "resolvedType": "COLOR",
+                "valuesByMode": {"dark": {"type": "VARIABLE_ALIAS", "id": "v-cyan"}},
+            },
+            {
+                "id": "v-cyan",
+                "variableCollectionId": "col-dark",
+                "name": "palette/cyan",
+                "resolvedType": "COLOR",
+                "valuesByMode": {"dark": {"r": 0.22, "g": 0.74, "b": 0.97, "a": 1}},
+            },
+            {
+                "id": "v-font",
+                "variableCollectionId": "col-dark",
+                "name": "fontFamily/display",
+                "resolvedType": "STRING",
+                "valuesByMode": {"dark": "Space Grotesk"},
+            },
+            {
+                "id": "v-radius",
+                "variableCollectionId": "col-dark",
+                "name": "radius/md",
+                "resolvedType": "FLOAT",
+                "valuesByMode": {"dark": 12},
+            },
+        ],
+    }
+
+    # 1. Standard talk-to-figma-mcp content envelope
+    mcp_envelope = {
+        "content": [
+            {"type": "text", "text": json.dumps(figma_payload)},
+        ]
+    }
+    res = sync_figma_mcp_variables(
+        mcp_envelope,
+        name="mcp-studio-dark",
+        out_dir="presets",
+        root=tmp_path,
+    )
+    assert res["ok"] is True
+    assert res["theme"] == "dark"
+    assert res["unwrapped_envelope"] is True
+    assert res["mcp_bridge"] == "talk-to-figma-mcp"
+    for req_key in REQUIRED_PRESET_TOKENS:
+        assert req_key in res["tokens"] and str(res["tokens"][req_key]).strip()
+    assert res["tokens"]["--accent"] == "#38bdf7"
+    assert res["tokens"]["--radius"] == "12px"
+    assert "Space Grotesk" in res["tokens"]["--font-display"]
+    out_file = Path(res["out_path"])
+    assert out_file == (tmp_path / "presets" / "mcp-studio-dark.json").resolve()
+    assert out_file.is_file()
+
+    # 2. JSON-RPC wrapper with markdown-fenced JSON text content
+    rpc_envelope = {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": {
+            "content": [
+                {"type": "text", "text": "Local Figma variables:\n```json\n" + json.dumps(figma_payload) + "\n```"}
+            ]
+        },
+    }
+    res_rpc = sync_figma_mcp_variables(rpc_envelope, name="rpc-theme", root=tmp_path)
+    assert res_rpc["ok"] is True
+    assert res_rpc["tokens"]["--accent"] == "#38bdf7"
+
+    # 3. Direct {"variables": ...} payload without content envelope
+    res_direct = sync_figma_mcp_variables({"variables": figma_payload["variables"]}, name="direct-vars", root=tmp_path)
+    assert res_direct["ok"] is True
+    assert res_direct["unwrapped_envelope"] is False
+    assert res_direct["tokens"]["--radius"] == "12px"
+
+    # 4. Error envelopes and path escape rejection
+    with pytest.raises(ValueError, match="MCP tool returned an error"):
+        sync_figma_mcp_variables(
+            {"isError": True, "content": [{"type": "text", "text": "Figma plugin disconnected"}]},
+            root=tmp_path,
+        )
+
+    with pytest.raises(ValueError, match="did not contain valid JSON"):
+        sync_figma_mcp_variables(
+            {"content": [{"type": "text", "text": "plain status message only"}]},
+            root=tmp_path,
+        )
+
+    with pytest.raises(ValueError, match="outside workspace root"):
+        sync_figma_mcp_variables(mcp_envelope, name="bad", out_dir="../escape", root=tmp_path)
+
+    with pytest.raises(ValueError, match="outside workspace root"):
+        sync_figma_mcp_variables("../outside-mcp.json", name="bad", root=tmp_path)
