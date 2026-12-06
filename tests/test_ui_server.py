@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -20,7 +21,7 @@ from brickai.cli import main
 from brickai.core.checkpoint import load_checkpoint
 from brickai.core.memory import memory_record, record_instinct
 from brickai.studios.web_auditor import detect_ai_slop, verify_web_ui
-from brickai.ui_server import create_ui_server, render_control_plane_html, serve_ui
+from brickai.ui_server import I18N, create_ui_server, render_control_plane_html, serve_ui
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -261,3 +262,66 @@ def test_serve_ui_clean_lifecycle(tmp_path: Path) -> None:
         rc = serve_ui(host="127.0.0.1", port=0, open_browser=False, root=tmp_path)
     assert rc == 0
     mock_open.assert_not_called()
+
+
+def test_control_plane_bilingual_en_ru_i18n_and_no_ai_slop() -> None:
+    html_doc = render_control_plane_html()
+
+    # Zero AI-slop gate
+    assert detect_ai_slop(html_doc, strict_design=True) == []
+
+    # Topbar language toggle + localStorage persistence key
+    assert 'id="lang-toggle"' in html_doc
+    assert "EN" in html_doc and "RU" in html_doc
+    assert "brickai_ui_lang" in html_doc
+    assert "localStorage" in html_doc
+
+    # I18N dict parity between EN and RU and required tabs/panels
+    assert set(I18N.keys()) == {"en", "ru"}
+    assert set(I18N["en"].keys()) == set(I18N["ru"].keys())
+    expected_tabs = {
+        "tabs.overview": ("Overview", "Обзор"),
+        "tabs.doctor": ("Doctor", "Диагностика"),
+        "tabs.catalog": ("Catalog", "Каталог"),
+        "tabs.memory": ("Memory", "Память"),
+        "tabs.checkpoints": ("Checkpoints", "Чекпоинты"),
+        "tabs.studios": ("Studios", "Студии"),
+    }
+    for key, (en_val, ru_val) in expected_tabs.items():
+        assert I18N["en"][key] == en_val
+        assert I18N["ru"][key] == ru_val
+        assert f'data-i18n="{key}"' in html_doc
+
+    # Inline I18N JSON embedded in <script> matches module I18N
+    match = re.search(r"const\s+I18N\s*=\s*(\{[\s\S]*?\})\s*;", html_doc)
+    assert match is not None
+    embedded_i18n = json.loads(match.group(1))
+    assert embedded_i18n == I18N
+
+    # Every data-i18n* attribute in rendered HTML resolves to non-empty EN and RU strings
+    bound_keys = set(re.findall(r'data-i18n(?:-[a-z-]+)?="([^"]+)"', html_doc))
+    assert len(bound_keys) >= 40
+    for key in bound_keys:
+        assert key in I18N["en"] and I18N["en"][key].strip()
+        assert key in I18N["ru"] and I18N["ru"][key].strip()
+
+    # Key form labels, buttons, headings, and empty states are translated
+    for key in (
+        "brand.title",
+        "action.refresh",
+        "action.copy",
+        "panel.doctor.title",
+        "panel.catalog.title",
+        "panel.checkpoints.title",
+        "panel.memory.title",
+        "panel.studios.title",
+        "checkpoints.form.task_id",
+        "checkpoints.form.summary",
+        "checkpoints.form.submit",
+        "checkpoints.empty",
+        "catalog.loading",
+        "catalog.empty",
+        "memory.empty_initial",
+        "memory.empty_no_match",
+    ):
+        assert I18N["en"][key] != I18N["ru"][key]

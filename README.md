@@ -1,130 +1,141 @@
-# BrickAITools v3.0.0
+# BrickAITools v4.0.0
 
-AI Engineering & Creative Studio OS — unified CLI, native stdio MCP Control Plane, AST context & SQLite FTS5 episodic memory, deterministic Policy & Sandbox Guard, Config-Driven Web / Deck / Video Studios, and a zero-dependency Local Web UI Control Plane.
+[English](README.md) · [Русский](README.ru.md)
+
+**AI Engineering & Creative Studio OS** — a zero-runtime-dependency Python CLI (`brickai`), native 14-tool stdio MCP Control Plane, polyglot AST symbol mapper & SQLite FTS5 episodic memory, deterministic Policy & Sandbox Guard, parallel `git worktree` workflow runner, and three config-driven Creative Studios (Web/3D, Presentation Decks, and Video) backed by a local Web UI Control Plane.
+
+---
+
+## 10-Second Install
+
+Requires **Python 3.9+** (zero required third-party runtime dependencies). Node.js >= 18 is optional for `create-brickai`.
+
+```sh
+# 1. Isolated CLI via pipx (from PyPI when published, or directly from GitHub)
+pipx install brickai
+# Or from repository / local clone:
+pipx install git+https://github.com/BrickRunner/BrickAITools.git
+
+# 2. Zero-dependency Node ESM bootstrapper (initializes host instructions & MCP config)
+npx create-brickai --apply
+
+# 3. Homebrew (see Formula/brickai.rb)
+brew install --HEAD Formula/brickai.rb
+
+# 4. Editable development install with test extras
+pip install -e ".[dev]"
+```
+
+---
 
 ## Quickstart
 
-Requires **Python 3.9+** with zero required third-party runtime dependencies.
-
-### 1. Install
-
 ```sh
-# Recommended isolated CLI install via pipx
-pipx install git+https://github.com/BrickRunner/BrickAITools.git
+# Initialize compact host instructions (AGENTS.md, CLAUDE.md, GEMINI.md),
+# auto-detected domain packs, and MCP server wiring (.mcp.json, .gemini/settings.json,
+# .codex/config.toml, opencode.json) with a domain profile
+brickai init --host all --profile auto --dry-run --target .
+brickai init --host all --profile auto --apply --target .
 
-# Or install from a local clone
-git clone https://github.com/BrickRunner/BrickAITools.git
-cd BrickAITools
-pipx install .
+# Scaffold boilerplate deterministically instead of burning LLM output tokens
+brickai scaffold --list
+brickai scaffold fastapi-service --out-dir ./services/api
 
-# Or install editable for development & tests
-pip install -e ".[dev]"
+# Create a brand-new project from a starter template (saas-fullstack, creative-landing, deck-keynote, video-explainer, ai-rag-app)
+brickai new creative-landing ./my-landing
 
-# Or install via Homebrew (see Formula/brickai.rb)
-brew install --HEAD Formula/brickai.rb
-```
-
-### 2. Initialize a Host Project
-
-Generate compact agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), auto-detected domain packs, and MCP server wiring (`.mcp.json`, `.gemini/settings.json`, `.codex/config.toml`, `opencode.json`, `.brickai/config.json`):
-
-```sh
-brickai init --host all --dry-run --target .
-brickai init --host all --apply --target .
-```
-
-### 3. Launch the Local Web UI Control Plane
-
-Inspect runtime health (`doctor`), browse the compiled Resource Catalog (`manifests/resources.bundle.json`), manage Spec-Gate task checkpoints, search local & global FTS5 memory, and copy Studio quick-commands:
-
-```sh
+# Launch the bilingual (EN / RU) local Web UI Control Plane (Obsidian / Paper theme, doctor, catalog, Spec-Gate, memory)
 brickai ui
-# Custom bind / headless flags
-brickai ui --host 127.0.0.1 --port 8765 --no-open
-# Print self-contained Control Plane HTML and exit 0
+# Or dump the self-contained Control Plane HTML:
 brickai ui --dump-html
-```
 
-### 4. Start the Native MCP Server
+# Sync team memory & Design-DNA via Git:
+brickai memory sync export --file .brickai/team_memory.json
 
-Run the JSON-RPC 2.0 MCP server over stdio, confined to the target workspace root:
+# Preview any built Web, Deck, or Video studio directory with live hot-reload
+brickai preview ./dist
 
-```sh
+# Start the workspace-confined JSON-RPC 2.0 MCP stdio server & inspect environment health
 brickai mcp serve --root .
-```
-
-### 5. Run Environment Diagnostics
-
-```sh
 brickai doctor --json
 ```
 
----
-
-## Creative & Verification Studios
-
-### Web Studio (`web-build`, `web-verify`, `web-extract`)
-
-Config-driven motion & 3D web site compiler (`editorial-swiss`, `spatial-3d-dark`, `neo-brutalist-craft`, `minimal-luxury` presets), design-token extractor, and Playwright + deterministic static fallback auditor with built-in Anti-AI-Slop checks:
-
-```sh
-brickai web-build --spec site.manifest.json --out-dir dist
-brickai web-verify --path dist --json
-brickai web-extract --source https://example.com --name brand-tokens --out-dir tokens
-```
-
-### Presentation Deck Studio (`deck`)
-
-Compile and verify `deck.manifest.json` across `slidev`, `reveal`, and `marp` engines with `1280x720` layout-alternation & word-budget checks, and export to `pptx`, `pdf`, or `html`:
-
-```sh
-brickai deck init --engine slidev --out-dir deck
-brickai deck build --manifest deck/deck.manifest.json --out-dir deck/dist
-brickai deck verify --manifest deck/deck.manifest.json
-brickai deck export deck/dist --format pptx
-```
-
-### Video Studio (`video`)
-
-Compile, verify, render, and synthesize local TTS voiceovers (`kokoro`, `piper`, `say`, `espeak-ng`) for `hyperframes`, `motion-canvas`, and `manim`:
-
-```sh
-brickai video init --engine hyperframes --out-dir video
-brickai video build --manifest video/video.manifest.json --out-dir video/dist
-brickai video verify video/dist
-brickai video render video/dist
-brickai video voiceover video/video.manifest.json --provider auto
-```
+Supported `--profile` values for `brickai init` and `npx create-brickai`: `auto`, `minimal`, `fullstack`, `creative`, `ai-app`.
 
 ---
 
-## Core Engineering Engine
+## Key Capabilities
 
-- **AST Symbol Map (`brickai context map`)**: Token-budgeted AST context map (`--max-tokens 4000`).
-- **Episodic & Global Memory (`brickai memory`)**: SQLite FTS5 BM25 search with secret redaction and TTL pruning (`record`, `query`, `prune`).
-- **Scaffolder & Surgical Patcher (`brickai scaffold`, `brickai patch`, `brickai autofix`)**: Template scaffolding, bounded `SEARCH/REPLACE` and AST codemod edits, and formatting.
-- **Checkpoints & Spec-Gate (`brickai checkpoint`, `brickai workflow run`)**: Atomic `.brickai/checkpoints/*.json` persistence with `spec_approved` enforcement.
-- **Content Ingestion (`brickai ingest`)**: SSRF-guarded URL & local document conversion into secret-redacted Markdown.
-- **Security Audit (`brickai audit`)**: Built-in secret/AST scan plus optional `gitleaks`, `semgrep`, and `osv-scanner` integration.
+### ADR-0015 Zero-Boilerplate & Surgical Edits
+- **Polyglot AST Symbol Map (`brickai context map`)**: Token-budgeted AST map (`--max-tokens 4000`) reducing discovery input by **-92.3%** (`100,190 -> 7,716` tokens on `brickai/core/`).
+- **Deterministic Scaffolder (`brickai scaffold`)**: 5 built-in templates (`fastapi-service`, `react-motion-section`, `r3f-scene`, `deck-starter`, `github-ci`), **-93.69%** tokens vs. generated boilerplate.
+- **Surgical Patcher (`brickai patch`)**: Bounded `SEARCH/REPLACE` blocks and Python `ast_codemod` renames that explicitly reject `> 80`-line full-file rewrites (`FULL_REWRITE_BANNED`, **-96.68%** edit tokens).
+- **Linter-First Auto-Fix (`brickai autofix`)**: Runs `ruff`, `biome`/`eslint`/`prettier`, `gofmt`, or built-in normalizer + syntax checks; `brickai.core.autofix.autofix_files(..., typecheck=True)` also supports `tsc`, `pyright`, `mypy`, `go vet`, and `cargo check`. See [ADR-0015](docs/adr/0015-zero-boilerplate-and-surgical-edits.md).
+
+### Spec-Gate & Parallel Git-Worktree Workers
+- **Checkpoints & Spec-Gate (`brickai checkpoint`, `brickai workflow run`)**: Atomic `.brickai/checkpoints/*.json` state enforcing `spec_approved: true` before implementation stages execute.
+- **Parallel Worktree Execution (`brickai workflow parallel`)**: Isolates concurrent tasks across dedicated `git worktree` branches via `--tasks <tasks.json> --max-workers 4`.
+
+### Design-DNA & Episodic Memory
+- **SQLite FTS5 BM25 Memory (`brickai memory record|query|prune`)**: Local (`.brickai/memory.db`) and global (`~/.brickai/memory.db`) episodic memory with automatic secret redaction and TTL pruning.
+- **Global Design-DNA (`brickai memory design-dna --save-json ...|--show`)**: Persists typography, palette, theme, and banned-pattern preferences globally across projects.
+
+### 3 Config-Driven Creative Studios
+- **Web & 3D Studio (`brickai web-build`, `brickai web-verify`, `brickai web-extract`)**: Compiles `site.manifest.json` using 4 presets (`editorial-swiss`, `spatial-3d-dark`, `neo-brutalist-craft`, `minimal-luxury` in [`manifests/design_presets/`](manifests/design_presets/)) and verifies output with Playwright + deterministic static Anti-AI-Slop checks & Vision Critic (`-93.54%` tokens).
+- **Presentation Studio (`brickai deck init|build|verify|export`)**: Compiles `deck.manifest.json` across `slidev`, `reveal`, and `marp` with Swiss/Editorial 16:9 interactive player, consecutive-layout and `> 85`-word overflow gates, and native OpenXML `.pptx` / `pdf` / `html` export (`-90.33%` tokens).
+- **Video Studio (`brickai video init|build|verify|render|voiceover`)**: Compiles `video.manifest.json` for `hyperframes`, `motion-canvas`, and `manim`, generating `subtitles.srt`, `storyboard.html`, local TTS voiceovers (`kokoro`, `piper`, `say`, `espeak-ng`) with auto-sync, and `ffmpeg-direct` MP4 rendering (`-87.88%` tokens).
+
+### Content Ingestion, Deploy Preflight & Asset Bridges
+- **SSRF-Guarded Ingestion (`brickai ingest`)**: Converts public `http(s)` URLs or local files into secret-redacted Markdown (`-82.44%` tokens).
+- **Deploy Preflight (`brickai deploy <cloudflare|vercel|docker|fly>`)**: Scans for exposed `.env` files and high-severity security findings before generating platform deployment configs.
+- **Figma & Blender Bridges (`brickai bridge figma|figma-mcp|blender|blender-script`)**: Imports Figma/DTCG & `talk-to-figma-mcp` tokens into design presets, attaches Blender `.glb` assets to manifests, and generates `bpy` export scripts for `blender-mcp`.
 
 ---
 
-## Documentation & Policies
+## Complete Inventory
+
+| Layer | Count | Source |
+| :--- | :---: | :--- |
+| **OSS Resource Catalog** | **102** (`70` tools, `13` skills, `14` knowledge, `2` workflows, `3` roles) | [`manifests/resources.bundle.json`](manifests/resources.bundle.json) |
+| **Native MCP Tools (stdio JSON-RPC 2.0)** | **14** (`brickai_detect_stack` .. `brickai_ingest`) | [`brickai/mcp_server.py`](brickai/mcp_server.py) |
+| **Core Engineering Skills** | **6** (`architecture-design`, `controlled-implementation`, `requirements`, `security-review`, `systematic-debugging`, `verification`) | [`skills/core/`](skills/core/) |
+| **Auto-Activated Domain Packs** | **16** (Web/3D, Deck, Video, Auth/Payments, DB Migrations, Mobile, AppSec, Load Testing, AI/LLM Agents, etc.) | [`skills/domain-packs/`](skills/domain-packs/) |
+| **Declarative YAML Workflows** | **5** (`standard-feature`, `high-risk-change`, `web-studio-build`, `presentation-build`, `video-studio-build`) | [`workflows/`](workflows/) |
+
+---
+
+## Verified Benchmarks
+
+Measured directly against this repository (`python3 -m pytest -q`, `python3 tests/validate.py --require-schema`, `python3 evaluation/v3_benchmark_suite.py --json`, `python3 scripts/check_release_ready.py`):
+
+| Check / Benchmark | Baseline | BrickAITools v4.0.0 | Result |
+| :--- | :---: | :---: | :---: |
+| **Full Test Suite (`pytest`)** | — | `327 passed` (`0` failed, `0` skipped, `23.56s`) | PASS |
+| **Registry & Schema Validator** | — | `102` resources (`0` issue(s)) | PASS |
+| **Release Readiness (`check_release_ready.py`)** | — | `pyproject.toml`, `create-brickai`, `Formula/brickai.rb`, manifests | PASS |
+| **Aggregate Token Reduction (8-Workflow Suite)** | `125,766` tokens | `10,250` tokens | **-91.85%** (`8/8` gates PASS) |
+| — AST Symbol Map (`brickai/core/`) | `100,190` tokens | `7,716` tokens | `-92.30%` |
+| — Scaffolder (`fastapi-service`) | `697` tokens | `44` tokens | `-93.69%` |
+| — Surgical Patch (`SEARCH/REPLACE`) | `1,507` tokens | `50` tokens | `-96.68%` |
+| — Web Studio (`site.manifest.json`) | `10,246` tokens | `662` tokens | `-93.54%` |
+| — Presentation Studio (`deck.manifest.json`) | `5,658` tokens | `547` tokens | `-90.33%` |
+| — Video Studio (`video.manifest.json`) | `6,163` tokens | `747` tokens | `-87.88%` |
+| — Content Ingestion (`ingest`) | `427` tokens | `75` tokens | `-82.44%` |
+| — Compact Host Entry | `878` tokens | `409` tokens | `-53.42%` |
+
+---
+
+## Documentation, Adapters & Packages
 
 - [Documentation Overview (RU / EN)](docs/README.md)
 - [Documentation Index](docs/FINAL_DOCUMENTATION_INDEX.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Agent Setup Guide](docs/AGENT_SETUP.md)
-- [Bootstrap Entry](bootstrap/START.md)
-- [Compiled Resource Catalog](manifests/resources.bundle.json)
-- [Homebrew Formula](Formula/brickai.rb)
-- [Security Policy](policies/SECURITY_POLICY.md)
-- [External Content Policy](policies/EXTERNAL_CONTENT_POLICY.md)
-
-## Verification
-
-```sh
-python3 -m brickai.core.manifest_compiler --check
-python3 tests/validate.py --require-schema
-python3 -m pytest -q
-```
+- [v2/v4 Implementation Report](docs/v2/reports/IMPLEMENTATION_REPORT.md) & [Test & Benchmark Report](docs/v2/reports/TEST_AND_BENCHMARK_REPORT.md)
+- [Architecture](docs/ARCHITECTURE.md) & [ADR-0015: Zero-Boilerplate & Surgical Edits](docs/adr/0015-zero-boilerplate-and-surgical-edits.md)
+- [Agent Setup Guide](docs/AGENT_SETUP.md) & [Bootstrap Entry](bootstrap/START.md)
+- **Host & MCP Adapters**:
+  - [Claude Code](docs/adapters/claude-code/README.md) · [Codex](docs/adapters/codex/README.md) · [Gemini CLI](docs/adapters/gemini/README.md) · [OpenCode](docs/adapters/opencode/README.md)
+  - [Cline MCP](docs/adapters/cline/README.md) · [Block Goose MCP](docs/adapters/goose/README.md) · [Generic](docs/adapters/generic/README.md)
+- **Packages & Distribution**:
+  - [`packages/create-brickai`](packages/create-brickai/README.md) (`npx create-brickai`)
+  - [`Formula/brickai.rb`](Formula/brickai.rb) (Homebrew formula)
+- **Policies**: [Security Policy](policies/SECURITY_POLICY.md) · [External Content Policy](policies/EXTERNAL_CONTENT_POLICY.md) · [Tool Permission Policy](policies/TOOL_PERMISSION_POLICY.md)

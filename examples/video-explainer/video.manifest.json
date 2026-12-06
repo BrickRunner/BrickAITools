@@ -1,0 +1,79 @@
+{
+  "schema_version": "2.1",
+  "title": "BrickAITools Spec-Gate Workflow",
+  "subtitle": "Config-driven motion explainer",
+  "description": "Concise five-scene explainer demonstrating manifest validation and deterministic video build.",
+  "engine": "hyperframes",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "theme": {
+    "bg": "#09090b",
+    "fg": "#f5f5f4",
+    "accent": "#ea580c",
+    "font": "Inter"
+  },
+  "audio": {
+    "voiceover": null,
+    "music": null,
+    "volume": 0.35
+  },
+  "scenes": [
+    {
+      "id": "intro",
+      "archetype": "title-card",
+      "duration_sec": 3.0,
+      "headline": "Spec-Gate to Shipped Video",
+      "caption": "Compile one validated video manifest into deterministic scenes.",
+      "visual": {
+        "badge": "Video Studio v2.1",
+        "subtitle": "Hyperframes · Motion Canvas · Manim"
+      },
+      "transition": "fade"
+    },
+    {
+      "id": "pacing",
+      "archetype": "kinetic-type",
+      "duration_sec": 3.5,
+      "headline": "Bounded Pacing Every Beat",
+      "caption": "Every scene stays between 0.5 and 60 seconds with crisp captions.",
+      "visual": {
+        "emphasis": "0.5s - 60s bounds"
+      },
+      "transition": "slide-up"
+    },
+    {
+      "id": "pipeline",
+      "archetype": "diagram-flow",
+      "duration_sec": 4.5,
+      "headline": "Validate, Build, Verify",
+      "caption": "Static checks catch syntax, framing, and caption bloat before rendering.",
+      "visual": {
+        "nodes": ["video.manifest.json", "validate", "build", "verify"]
+      },
+      "transition": "slide-left"
+    },
+    {
+      "id": "budgets",
+      "archetype": "metric-reveal",
+      "duration_sec": 3.5,
+      "headline": "Strict Caption Discipline",
+      "caption": "Target at most 25 words per caption for instant legibility.",
+      "visual": {
+        "label": "Caption Budget",
+        "value": "<= 25 words"
+      },
+      "transition": "zoom"
+    },
+    {
+      "id": "outro",
+      "archetype": "outro-cta",
+      "duration_sec": 3.0,
+      "headline": "Verify Locally First",
+      "caption": "Run brickai video verify before exporting frames.",
+      "visual": {
+        "cta": "brickai video verify --manifest video.manifest.json"
+      },
+      "transition": "fade"
+    }
+  ]
+}

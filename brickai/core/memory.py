@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import sqlite3
+import tempfile
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from brickai.core.paths import repo_root
+from brickai.core.paths import repo_root, resolve_within_root
 
 VALID_KINDS = {
     "adr",
@@ -185,6 +187,7 @@ def memory_record(
         else None
     )
     record_id = uuid.uuid4().hex[:16]
+    clean_scope = _redact_text(scope)
     clean_title = _redact_text(title)
     clean_content = _redact_text(content)
     clean_tags = _normalize_tags(tags)
@@ -209,7 +212,7 @@ def memory_record(
                 (
                     record_id,
                     kind,
-                    scope,
+                    clean_scope,
                     clean_title,
                     clean_content,
                     tags_str,
@@ -224,7 +227,7 @@ def memory_record(
     return {
         "id": record_id,
         "kind": kind,
-        "scope": scope,
+        "scope": clean_scope,
         "title": clean_title,
         "content": clean_content,
         "tags": clean_tags,
@@ -238,19 +241,36 @@ def record_instinct(
     title: str,
     content: str,
     kind: str = "design_decision",
-    tags: list[str] | None = None,
+    tags: list[str] | tuple[str, ...] | str | None = None,
     scope: str = "global",
     global_root: str | Path | None = None,
+    *,
+    root: str | Path | None = None,
+    global_scope: bool = True,
+    source_url: str | None = None,
+    ttl_days: float | int | None = None,
 ) -> dict:
-    """Record or deduplicate a global instinct by (title, kind, scope) in the global DB."""
+    """Record or deduplicate an instinct/memory entry by (title, kind, scope)."""
     if kind not in VALID_KINDS:
         raise ValueError(f"Invalid memory kind {kind!r}; expected one of {sorted(VALID_KINDS)}")
 
+    clean_scope = _redact_text(scope)
     clean_title = _redact_text(title)
     clean_content = _redact_text(content)
     clean_tags = _normalize_tags(tags)
     tags_str = ", ".join(clean_tags)
-    db_path = _global_db_path(global_root, create_dir=True)
+    clean_source_url = _redact_text(source_url) if source_url else None
+    now = _utc_now()
+    expires_at = (
+        (now + timedelta(days=float(ttl_days))).isoformat()
+        if ttl_days is not None
+        else None
+    )
+    db_path = (
+        _global_db_path(global_root, create_dir=True)
+        if global_scope
+        else _db_path(root)
+    )
 
     conn = _connect_db(db_path)
     try:
@@ -262,18 +282,25 @@ def record_instinct(
             ORDER BY created_at DESC
             LIMIT 1
             """,
-            (clean_title, kind, scope),
+            (clean_title, kind, clean_scope),
         ).fetchone()
         if existing is not None:
-            now_iso = _utc_now().isoformat()
+            now_iso = now.isoformat()
             with conn:
                 conn.execute(
                     """
                     UPDATE memories
-                    SET content = ?, tags = ?, created_at = ?
+                    SET content = ?, tags = ?, source_url = ?, expires_at = ?, created_at = ?
                     WHERE id = ?
                     """,
-                    (clean_content, tags_str, now_iso, existing["id"]),
+                    (
+                        clean_content,
+                        tags_str,
+                        clean_source_url,
+                        expires_at,
+                        now_iso,
+                        existing["id"],
+                    ),
                 )
             updated_row = conn.execute(
                 "SELECT * FROM memories WHERE id = ?",
@@ -286,11 +313,14 @@ def record_instinct(
 
     return memory_record(
         kind=kind,
-        title=title,
-        content=content,
-        scope=scope,
-        tags=tags,
-        global_scope=True,
+        title=clean_title,
+        content=clean_content,
+        scope=clean_scope,
+        tags=clean_tags,
+        source_url=clean_source_url,
+        ttl_days=ttl_days,
+        root=root,
+        global_scope=global_scope,
         global_root=global_root,
     )
 
@@ -555,3 +585,340 @@ def load_design_dna(*, global_root: str | Path | None = None) -> dict[str, Any] 
     if not isinstance(parsed, dict):
         return None
     return parsed
+
+
+TEAM_MEMORY_SCHEMA = "brickai.team_memory.v1"
+
+
+def _resolve_bundle_path(path: str | Path, root: str | Path | None) -> tuple[Path, Path]:
+    if not isinstance(path, (str, Path)):
+        raise ValueError("Team memory bundle path must be a str or Path.")
+    raw_str = str(path)
+    if not raw_str.strip() or "\x00" in raw_str:
+        raise ValueError("Team memory bundle path must be non-empty and cannot contain null bytes.")
+    resolved, workspace_root = resolve_within_root(path, root)
+    if resolved.exists() and resolved.is_dir():
+        raise ValueError(f"Team memory bundle path points to a directory: {resolved}")
+    return resolved, workspace_root
+
+
+def _parse_iso_datetime(value: str) -> datetime:
+    raw = value.strip()
+    if raw.endswith(("Z", "z")):
+        raw = raw[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(raw)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _is_expired_timestamp(expires_at: str | None, now: datetime) -> bool:
+    if expires_at is None or not str(expires_at).strip():
+        return False
+    try:
+        return _parse_iso_datetime(str(expires_at)) <= now
+    except ValueError:
+        return str(expires_at) <= now.isoformat()
+
+
+def _normalize_kinds_arg(kinds: tuple[str, ...] | list[str]) -> tuple[str, ...]:
+    if isinstance(kinds, str):
+        raise ValueError("kinds must be a tuple or list of memory kinds, not a string.")
+    normalized = tuple(dict.fromkeys(str(k) for k in kinds))
+    for k in normalized:
+        if k not in VALID_KINDS:
+            raise ValueError(f"Invalid memory kind {k!r}; expected one of {sorted(VALID_KINDS)}")
+    return normalized
+
+
+def _collect_export_rows(
+    db_path: Path,
+    kinds: tuple[str, ...],
+    now: datetime,
+    *,
+    is_local: bool,
+) -> list[tuple[dict[str, Any], bool]]:
+    if not kinds or not db_path.is_file():
+        return []
+    placeholders = ", ".join("?" for _ in kinds)
+    sql = f"""
+        SELECT kind, scope, title, content, tags, source_url, created_at, expires_at
+        FROM memories
+        WHERE kind IN ({placeholders})
+    """
+    conn = _connect_db(db_path)
+    try:
+        rows = conn.execute(sql, list(kinds)).fetchall()
+    finally:
+        conn.close()
+
+    collected: list[tuple[dict[str, Any], bool]] = []
+    for row in rows:
+        raw_expires = row["expires_at"]
+        if _is_expired_timestamp(raw_expires, now):
+            continue
+        tags_raw = row["tags"] or ""
+        tags_list = _normalize_tags([part.strip() for part in tags_raw.split(",") if part.strip()])
+        record = {
+            "kind": str(row["kind"]),
+            "scope": _redact_text(str(row["scope"])),
+            "title": _redact_text(str(row["title"])),
+            "content": _redact_text(str(row["content"])),
+            "tags": tags_list,
+            "source_url": _redact_text(str(row["source_url"])) if row["source_url"] else None,
+            "created_at": str(row["created_at"]),
+            "expires_at": str(raw_expires) if raw_expires else None,
+        }
+        collected.append((record, is_local))
+    return collected
+
+
+def _write_json_atomic(target_path: Path, payload: dict[str, Any]) -> None:
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=target_path.parent,
+            prefix=f".{target_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
+            json.dump(payload, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target_path)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+        raise
+
+
+def export_team_memory(
+    out_path: str | Path = ".brickai/team_memory.json",
+    *,
+    kinds: tuple[str, ...] = ("adr", "bug_postmortem", "design_decision"),
+    root: str | Path | None = None,
+    global_root: str | Path | None = None,
+    include_global: bool = True,
+) -> dict:
+    """Export non-expired, secret-redacted matching memory records to a git-syncable JSON file."""
+    normalized_kinds = _normalize_kinds_arg(kinds)
+    resolved_out, workspace_root = _resolve_bundle_path(out_path, root)
+    now = _utc_now()
+
+    local_db = workspace_root / ".brickai" / "memory.db"
+    candidates = _collect_export_rows(local_db, normalized_kinds, now, is_local=True)
+
+    if include_global:
+        global_db = _global_db_path(global_root, create_dir=False)
+        if global_db.is_file() and global_db.resolve() != local_db.resolve():
+            candidates.extend(
+                _collect_export_rows(global_db, normalized_kinds, now, is_local=False)
+            )
+
+    deduped: dict[tuple[str, str, str], tuple[dict[str, Any], bool]] = {}
+    for rec, is_local in candidates:
+        key = (rec["kind"], rec["scope"], rec["title"])
+        existing = deduped.get(key)
+        if existing is None:
+            deduped[key] = (rec, is_local)
+            continue
+        prev_rec, prev_local = existing
+        candidate_rank = (rec["created_at"], 1 if is_local else 0)
+        prev_rank = (prev_rec["created_at"], 1 if prev_local else 0)
+        if candidate_rank > prev_rank:
+            deduped[key] = (rec, is_local)
+
+    records = [pair[0] for pair in deduped.values()]
+    records.sort(key=lambda item: (item["kind"], item["scope"], item["title"]))
+
+    bundle = {
+        "schema": TEAM_MEMORY_SCHEMA,
+        "version": 1,
+        "kinds": list(normalized_kinds),
+        "count": len(records),
+        "records": records,
+    }
+    _write_json_atomic(resolved_out, bundle)
+
+    return {
+        "ok": True,
+        "path": str(resolved_out),
+        "kinds": list(normalized_kinds),
+        "include_global": bool(include_global),
+        "exported": len(records),
+        "count": len(records),
+        "records": records,
+    }
+
+
+def _validate_team_memory_entry(
+    raw: Any,
+    index: int,
+    now: datetime,
+) -> tuple[dict[str, Any] | None, bool]:
+    if not isinstance(raw, dict):
+        raise ValueError(f"Team memory record at index {index} must be a JSON object.")
+
+    kind = raw.get("kind")
+    if not isinstance(kind, str) or kind not in VALID_KINDS:
+        raise ValueError(
+            f"Invalid kind {kind!r} at record index {index}; expected one of {sorted(VALID_KINDS)}."
+        )
+
+    title = raw.get("title")
+    if not isinstance(title, str) or not title.strip():
+        raise ValueError(f"Record at index {index} must include a non-empty string 'title'.")
+
+    content = raw.get("content")
+    if not isinstance(content, str):
+        raise ValueError(f"Record at index {index} must include a string 'content'.")
+
+    scope_raw = raw.get("scope", "global")
+    if scope_raw is None:
+        scope_raw = "global"
+    if not isinstance(scope_raw, str) or not scope_raw.strip():
+        raise ValueError(f"Record at index {index} 'scope' must be a non-empty string.")
+
+    tags_raw = raw.get("tags")
+    if tags_raw is not None:
+        if isinstance(tags_raw, (list, tuple)):
+            if not all(isinstance(tag, str) for tag in tags_raw):
+                raise ValueError(f"Record at index {index} 'tags' items must be strings.")
+        elif not isinstance(tags_raw, str):
+            raise ValueError(f"Record at index {index} 'tags' must be a list of strings or string.")
+
+    source_url = raw.get("source_url")
+    if source_url is not None and not isinstance(source_url, str):
+        raise ValueError(f"Record at index {index} 'source_url' must be a string or null.")
+
+    expires_raw = raw.get("expires_at")
+    ttl_days: float | None = None
+    if expires_raw is not None:
+        if not isinstance(expires_raw, str):
+            raise ValueError(f"Record at index {index} 'expires_at' must be an ISO string or null.")
+        if expires_raw.strip():
+            expires_dt = _parse_iso_datetime(expires_raw)
+            remaining_seconds = (expires_dt - now).total_seconds()
+            if remaining_seconds <= 0:
+                return None, True
+            ttl_days = remaining_seconds / 86400.0
+
+    clean_scope = _redact_text(scope_raw.strip())
+    clean_title = _redact_text(title.strip())
+    clean_content = _redact_text(content)
+    clean_tags = _normalize_tags(tags_raw)
+    clean_source_url = _redact_text(source_url) if source_url else None
+
+    return (
+        {
+            "kind": kind,
+            "scope": clean_scope,
+            "title": clean_title,
+            "content": clean_content,
+            "tags": clean_tags,
+            "source_url": clean_source_url,
+            "ttl_days": ttl_days,
+        },
+        False,
+    )
+
+
+def _memory_key_exists(db_path: Path, *, title: str, kind: str, scope: str) -> bool:
+    if not db_path.is_file():
+        return False
+    conn = _connect_db(db_path)
+    try:
+        row = conn.execute(
+            "SELECT 1 FROM memories WHERE title = ? AND kind = ? AND scope = ? LIMIT 1",
+            (title, kind, scope),
+        ).fetchone()
+        return row is not None
+    finally:
+        conn.close()
+
+
+def import_team_memory(
+    in_path: str | Path = ".brickai/team_memory.json",
+    *,
+    root: str | Path | None = None,
+    global_root: str | Path | None = None,
+    target_global: bool = False,
+) -> dict:
+    """Safely read, validate, secret-redact, and upsert a team memory JSON bundle into memory.db."""
+    resolved_in, workspace_root = _resolve_bundle_path(in_path, root)
+    if not resolved_in.is_file():
+        raise FileNotFoundError(f"Team memory bundle not found: {resolved_in}")
+
+    raw_text = resolved_in.read_text(encoding="utf-8")
+    bundle = json.loads(raw_text)
+    if not isinstance(bundle, dict):
+        raise ValueError("Team memory bundle must be a JSON object.")
+
+    raw_records = bundle.get("records")
+    if not isinstance(raw_records, list):
+        raise ValueError("Team memory bundle must contain a 'records' list.")
+
+    now = _utc_now()
+    expired_skipped = 0
+    deduped_entries: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for idx, raw_item in enumerate(raw_records):
+        entry, is_expired = _validate_team_memory_entry(raw_item, idx, now)
+        if is_expired or entry is None:
+            expired_skipped += 1
+            continue
+        key = (entry["kind"], entry["scope"], entry["title"])
+        deduped_entries[key] = entry
+
+    target_db = (
+        _global_db_path(global_root, create_dir=False)
+        if target_global
+        else workspace_root / ".brickai" / "memory.db"
+    )
+
+    inserted = 0
+    updated = 0
+    imported_records: list[dict[str, Any]] = []
+    for entry in deduped_entries.values():
+        existed = _memory_key_exists(
+            target_db,
+            title=entry["title"],
+            kind=entry["kind"],
+            scope=entry["scope"],
+        )
+        saved = record_instinct(
+            title=entry["title"],
+            content=entry["content"],
+            kind=entry["kind"],
+            tags=entry["tags"],
+            scope=entry["scope"],
+            global_root=global_root,
+            root=workspace_root,
+            global_scope=bool(target_global),
+            source_url=entry["source_url"],
+            ttl_days=entry["ttl_days"],
+        )
+        if existed:
+            updated += 1
+        else:
+            inserted += 1
+        imported_records.append(saved)
+
+    return {
+        "ok": True,
+        "path": str(resolved_in),
+        "target": "global" if target_global else "local",
+        "total": len(raw_records),
+        "imported": len(imported_records),
+        "inserted": inserted,
+        "updated": updated,
+        "skipped": expired_skipped,
+        "records": imported_records,
+    }

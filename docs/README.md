@@ -1,113 +1,125 @@
-# BrickAITools
+# BrickAITools v4.0.0 — Документация / Documentation
 
-Локальная библиотека инструкций, навыков и инструментов для ИИ агентов, работающих с кодом. Добавьте её в проект и установите короткий маршрут в корневой файл инструкций агента. Агент сможет выбирать ресурс под задачу, не загружая всю библиотеку в контекст.
+[Русский (`README.ru.md`)](../README.ru.md) · [English (`README.md`)](../README.md) · [Индекс документации](FINAL_DOCUMENTATION_INDEX.md)
 
-[Русский](#быстрый-старт) · [English](#quick-start-english) · [Индекс документации](FINAL_DOCUMENTATION_INDEX.md)
-
-## Быстрый старт
-
-Нужны Python 3.9+ и `rsync`. Выполняйте команды **из корня своего проекта**. Замените `/path/to/BrickAITools` на путь к этой локальной копии:
-
-```sh
-rsync -a --exclude='.git' /path/to/BrickAITools/ ./BrickAITools/
-python3 BrickAITools/bootstrap/setup_host.py --host . --agent codex --apply
-```
-
-Замените `codex` на `claude`, `gemini` или `opencode` для своего агента. Если используете несколько, опустите `--agent`: скрипт подготовит `AGENTS.md`, `CLAUDE.md` и `GEMINI.md`. Без `--apply` команда показывает план, не меняя файлы. Существующие инструкции вне блока BrickAITools сохраняются; повторный запуск обновляет блок.
-
-Запустите агента **из корня своего проекта** и дайте ему обычную задачу, например: «Добавь REST API для заметок с тестами». Агент прочитает корневой файл инструкций и при необходимости откроет один подходящий Skill или руководство из `BrickAITools/`. Для OpenCode CLI укажите каталог явно:
-
-```sh
-opencode run --dir /absolute/path/to/my-project "Add a notes REST API with tests"
-```
-
-Команда копирует библиотеку без её Git метаданных; изменения можно сохранить вместе с вашим проектом. Для другого имени каталога передайте `--toolkit-dir <имя>`: путь должен указывать на эту копию внутри проекта. Настроенный GitHub remote пока не содержит коммитов, поэтому установка через `git submodule add` сейчас недоступна.
-
-### Как это работает
-
-| Агент | `--agent` | Файл инструкций в вашем проекте |
-| --- | --- | --- |
-| Codex | `codex` | `AGENTS.md` |
-| Claude Code | `claude` | `CLAUDE.md` |
-| Gemini CLI | `gemini` | `GEMINI.md` |
-| OpenCode | `opencode` | `AGENTS.md` |
-
-Установщик добавляет компактный блок с путём к библиотеке. Для простой знакомой задачи агент работает напрямую; для большой, незнакомой или рискованной открывает один подходящий ресурс. Если выбор неочевиден, он может выполнить:
-
-```sh
-python3 BrickAITools/core/context.py --task "debug a failing Python test"
-```
-
-Команда печатает выбранный локальный Skill или руководство. `--full-index` добавляет в инструкции полный список ресурсов, но увеличивает стартовый контекст. Для агента без поддержки этих файлов передайте инструкцию: «Прочитай `BrickAITools/bootstrap/START.md`, затем выбери один подходящий ресурс для задачи». Подробности и проверенная совместимость: [настройка агентов](AGENT_SETUP.md).
-
-Для документации, зависящей от версии, определите версию установленного OpenCode и проверьте короткую фразу: `python3 BrickAITools/core/research/task_sources.py "Find official OpenCode Skills documentation" --detect-tool-version opencode --quote "Agent skills let OpenCode discover reusable instructions"`. `--installed-version` остаётся для версии, независимо установленной другим способом. `major_label_matches_reported` подтверждает совпадение метки major-версии, `found_in_page` — буквальное вхождение фразы. Прочитайте соседний `quote_context`: он может содержать отрицание или ограничения. `claim_status=unverified` сохраняется до проверки смысла и поведения на установленном клиенте.
-
-### Что входит
-
-- [Навыки](../.agents/skills/) для отладки, безопасности, REST API, интерфейсов, локального RAG и других задач.
-- [Маршрутизатор задач](../core/task_router.py) и [поиск контекста](../core/context.py) для ручного выбора ресурса.
-- [Руководство по внешним источникам](ecosystem/IMPLEMENTATION_GUIDE.md) для необязательного поиска документации и дополнительных инструментов.
-- [Политика безопасности](../policies/SECURITY_POLICY.md) и [политика внешнего контента](../policies/EXTERNAL_CONTENT_POLICY.md).
-
-Для локального ядра не нужны установка пакета, учётная запись, сеть или фоновый сервис. Каталог ресурсов не устанавливает внешние инструменты и MCP серверы. Возможности самого агента зависят от его настроек и прав; после подключения проверьте, что он видит корневые инструкции. Текущие результаты и ограничения: [статус](IMPLEMENTATION_STATUS.md) и [отчёт о тестах](FINAL_TEST_REPORT.md). Версия 1.0 ещё не выпущена.
-
-### Разработка
-
-Из корня BrickAITools выполните `python3 tests/validate.py` и `python3 -m unittest discover -s tests`. Дополнительно: [архитектура](ARCHITECTURE.md), [индекс документации](FINAL_DOCUMENTATION_INDEX.md) и [руководство для участников](CONTRIBUTING.md).
+**BrickAITools v4.0.0** — AI Engineering & Creative Studio OS: устанавливаемый Python-пакет (`brickai`) без обязательных сторонних runtime-зависимостей, нативный 14-инструментный stdio MCP-сервер, полиглотная AST-карта символов и память на SQLite FTS5, детерминированный Policy & Sandbox Guard, параллельный оркестратор на `git worktree`, три конфиг-управляемые креативные студии (Web/3D, Presentation Decks, Video) и локальный Web UI Control Plane.
 
 ---
 
-## English
+## Быстрый старт (v4.0.0, RU)
 
-BrickAITools is a local library of instructions, skills, and tools for coding agents. Add it to a project and install a short route in the agent's root instruction file. The agent can then select a resource for the task without loading the whole library into context.
+Требуется **Python 3.9+** (Node.js >= 18 опционален для `npx create-brickai`).
 
-### Quick start (English)
+```sh
+# Установка через pipx или editable-режим для разработки
+pipx install brickai
+# Или из локального клона:
+pip install -e ".[dev]"
 
-Requires Python 3.9+ and `rsync`. Run these commands **from your project's root**. Replace `/path/to/BrickAITools` with the path to this local checkout:
+# Или через Node ESM-инициализатор / Homebrew
+npx create-brickai --apply
+brew install --HEAD ../Formula/brickai.rb
+```
+
+Инициализация хост-проекта, настройка MCP и запуск Control Plane:
+
+```sh
+brickai init --host all --profile auto --dry-run --target .
+brickai init --host all --profile auto --apply --target .
+brickai ui
+brickai mcp serve --root .
+brickai doctor --json
+```
+
+### Поддерживаемые агенты и адаптеры
+
+| Агент / Клиент | Адаптер | Конфигурация |
+| :--- | :--- | :--- |
+| Claude Code | [adapters/claude-code](adapters/claude-code/README.md) | `CLAUDE.md`, `.mcp.json` |
+| Codex CLI | [adapters/codex](adapters/codex/README.md) | `AGENTS.md`, `.codex/config.toml` |
+| Gemini CLI | [adapters/gemini](adapters/gemini/README.md) | `GEMINI.md`, `.gemini/settings.json` |
+| OpenCode | [adapters/opencode](adapters/opencode/README.md) | `AGENTS.md`, `opencode.json` |
+| Cline (MCP) | [adapters/cline](adapters/cline/README.md) | `.cline/mcp_settings.json` |
+| Block Goose (MCP) | [adapters/goose](adapters/goose/README.md) | `~/.config/goose/config.yaml` |
+| Универсальный хост | [adapters/generic](adapters/generic/README.md) | `bootstrap/START.md` |
+
+### Ключевые ресурсы и отчёты v2–v4
+
+- [Отчёт о реализации (v2/v4)](v2/reports/IMPLEMENTATION_REPORT.md) и [Отчёт о тестах и бенчмарках](v2/reports/TEST_AND_BENCHMARK_REPORT.md).
+- [ADR-0015: Zero-Boilerplate и точечные правки](adr/0015-zero-boilerplate-and-surgical-edits.md) и [все ADR (`0001`–`0015`)](adr/).
+- [Архитектура](ARCHITECTURE.md), [Настройка агентов](AGENT_SETUP.md), [Индекс документации](FINAL_DOCUMENTATION_INDEX.md), [Руководство участника](CONTRIBUTING.md).
+- [Базовые навыки (6 Core Skills)](../skills/core/), [Доменные пакеты (16 Domain Packs)](../skills/domain-packs/), [Декларативные YAML-процессы (5 Workflows)](../workflows/).
+- [Каталог ресурсов (102 OSS-ресурса)](../manifests/resources.bundle.json), [Политика безопасности](../policies/SECURITY_POLICY.md) и [Политика внешнего контента](../policies/EXTERNAL_CONTENT_POLICY.md).
+
+### Проверка и разработка (из корня BrickAITools)
+
+```sh
+python3 tests/validate.py --require-schema
+python3 -m brickai.core.manifest_compiler --check
+python3 -m pytest -q
+python3 scripts/check_release_ready.py
+```
+
+<details>
+<summary>Архивный способ подключения v1.x (локальная копия без установки пакета)</summary>
+
+Для автономного копирования без установки CLI (`rsync` + `bootstrap/setup_host.py`):
 
 ```sh
 rsync -a --exclude='.git' /path/to/BrickAITools/ ./BrickAITools/
 python3 BrickAITools/bootstrap/setup_host.py --host . --agent codex --apply
-```
-
-Replace `codex` with `claude`, `gemini`, or `opencode` for your agent. If you use several agents, omit `--agent` to prepare `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md`. Without `--apply`, the command previews the change. Existing instructions outside the BrickAITools block are preserved; rerunning updates the block.
-
-Start the agent **from your project's root** and give it a normal task, such as “Add a notes REST API with tests.” The agent reads the root instruction file and opens one relevant Skill or guide from `BrickAITools/` when useful. For OpenCode CLI, pass the project directory explicitly:
-
-```sh
-opencode run --dir /absolute/path/to/my-project "Add a notes REST API with tests"
-```
-
-The command copies the library without its Git metadata, so you can track it with your project. If you use another directory name, pass `--toolkit-dir <name>`; it must point to this checkout inside the project. The configured GitHub remote has no commits yet, so `git submodule add` cannot be used at present.
-
-### How it works
-
-| Agent | `--agent` | Instruction file in your project |
-| --- | --- | --- |
-| Codex | `codex` | `AGENTS.md` |
-| Claude Code | `claude` | `CLAUDE.md` |
-| Gemini CLI | `gemini` | `GEMINI.md` |
-| OpenCode | `opencode` | `AGENTS.md` |
-
-The installer adds a compact block pointing to the library. For small familiar tasks, the agent works directly. For substantial, unfamiliar, or high-risk work, it opens one relevant resource. When the choice is unclear, it can run:
-
-```sh
 python3 BrickAITools/core/context.py --task "debug a failing Python test"
 ```
 
-The command prints a selected local Skill or guide. `--full-index` adds every resource to the instructions but uses more startup context. For an agent that does not support these instruction files, tell it: “Read `BrickAITools/bootstrap/START.md`, then select one relevant resource for this task.” See [agent setup](AGENT_SETUP.md) for details and tested compatibility.
+Подробности исторического этапа v1.x: [маршрутизатор задач](../core/task_router.py), [поиск контекста](../core/context.py), [руководство по внешним источникам](ecosystem/IMPLEMENTATION_GUIDE.md), [статус v1.x](IMPLEMENTATION_STATUS.md), [отчёт о тестах v1.x](FINAL_TEST_REPORT.md).
 
-For versioned documentation, use `core/research/task_sources.py` with `--detect-tool-version opencode` and `--quote` to check the installed OpenCode CLI and a short exact phrase. Use `--installed-version` when the version was established independently. `major_label_matches_reported` checks the page's major label; `found_in_page` checks literal text. Read `quote_context` for negation and caveats. Neither establishes runtime behavior, so `claim_status` remains `unverified` until that behavior is tested.
+</details>
 
-### Included resources
+---
 
-- [Skills](../.agents/skills/) cover debugging, security, REST APIs, interfaces, local RAG, and other tasks.
-- The [task router](../core/task_router.py) and [context selector](../core/context.py) support manual resource selection.
-- The [external sources guide](ecosystem/IMPLEMENTATION_GUIDE.md) covers optional documentation discovery and extra tools.
-- The [security policy](../policies/SECURITY_POLICY.md) and [external content policy](../policies/EXTERNAL_CONTENT_POLICY.md) cover secrets and untrusted material.
+## Quick Start (v4.0.0, English)
 
-The local core needs no package installation, account, network, or background service. A catalog entry does not install an external tool or MCP server. Agent capabilities still depend on settings and permissions; after setup, check that it sees the root instructions. See the [status](IMPLEMENTATION_STATUS.md) and [test report](FINAL_TEST_REPORT.md) for current results and limits. Version 1.0 is not yet released.
+Requires **Python 3.9+** (Node.js >= 18 is optional for `npx create-brickai`).
 
-### Development
+```sh
+# Install via pipx or editable mode for development
+pipx install brickai
+# Or from a local clone:
+pip install -e ".[dev]"
 
-From the BrickAITools root, run `python3 tests/validate.py` and `python3 -m unittest discover -s tests`. See the [architecture](ARCHITECTURE.md), [documentation index](FINAL_DOCUMENTATION_INDEX.md), and [contributor guide](CONTRIBUTING.md) for more context.
+# Or via Node ESM bootstrapper / Homebrew
+npx create-brickai --apply
+brew install --HEAD ../Formula/brickai.rb
+```
+
+Initialize a host project, wire MCP servers, and open the local Control Plane:
+
+```sh
+brickai init --host all --profile auto --dry-run --target .
+brickai init --host all --profile auto --apply --target .
+brickai ui
+brickai mcp serve --root .
+brickai doctor --json
+```
+
+### Supported Agents & Adapters
+
+- **Instruction & MCP hosts**: [Claude Code](adapters/claude-code/README.md), [Codex](adapters/codex/README.md), [Gemini CLI](adapters/gemini/README.md), [OpenCode](adapters/opencode/README.md), [Generic](adapters/generic/README.md)
+- **MCP clients**: [Cline](adapters/cline/README.md), [Block Goose](adapters/goose/README.md)
+- **Packages**: [`packages/create-brickai`](../packages/create-brickai/README.md), [`Formula/brickai.rb`](../Formula/brickai.rb)
+
+### Key Documents & Reports
+
+- [Implementation Report](v2/reports/IMPLEMENTATION_REPORT.md) · [Test & Benchmark Report](v2/reports/TEST_AND_BENCHMARK_REPORT.md) · [Release Checklist](v2/reports/RELEASE_CHECKLIST.md) · [Security Audit Report](v2/reports/SECURITY_AUDIT_REPORT.md)
+- [ADR-0015: Zero-Boilerplate and Surgical Edits](adr/0015-zero-boilerplate-and-surgical-edits.md) · [Architecture](ARCHITECTURE.md) · [Agent Setup](AGENT_SETUP.md) · [Documentation Index](FINAL_DOCUMENTATION_INDEX.md) · [Contributor Guide](CONTRIBUTING.md)
+- [Core Skills (6)](../skills/core/) · [Domain Packs (16)](../skills/domain-packs/) · [YAML Workflows (5)](../workflows/) · [Compiled Catalog (102 resources)](../manifests/resources.bundle.json)
+- [Security Policy](../policies/SECURITY_POLICY.md) · [External Content Policy](../policies/EXTERNAL_CONTENT_POLICY.md)
+
+### Verification (from BrickAITools root)
+
+```sh
+python3 tests/validate.py --require-schema
+python3 -m brickai.core.manifest_compiler --check
+python3 -m pytest -q
+python3 scripts/check_release_ready.py
+```

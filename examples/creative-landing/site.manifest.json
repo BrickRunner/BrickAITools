@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "project_name": "Meridian Spatial Systems",
+  "tagline": "Precision telemetry and Swiss grid discipline for edge robotics.",
+  "description": "Config-driven editorial landing showcase compiled with BrickAITools Web Studio.",
+  "lang": "en",
+  "design_preset": "editorial-swiss",
+  "smooth_scroll": {
+    "enabled": true,
+    "engine": "lenis",
+    "lerp": 0.1
+  },
+  "motion_engine": "gsap",
+  "hero_3d": {
+    "enabled": true,
+    "engine": "r3f",
+    "scene": "orthographic-frame",
+    "reduced_motion_fallback": "static-wireframe-poster",
+    "dpr": [1, 2],
+    "lazy": true
+  },
+  "sections": [
+    {
+      "id": "hero",
+      "archetype": "hero",
+      "eyebrow": "Release 4.0",
+      "headline": "Spatial observability rendered with typographic restraint.",
+      "subheadline": "High-contrast Swiss grids, bounded GPU budgets, and instant reduced-motion parity.",
+      "cta": {
+        "label": "Explore Architecture",
+        "href": "#architecture"
+      }
+    },
+    {
+      "id": "architecture",
+      "archetype": "bento",
+      "eyebrow": "Core Primitives",
+      "headline": "Engineered without visual noise",
+      "items": [
+        {
+          "title": "Hairline Surface Hierarchy",
+          "description": "1px architectural rules separate modules without blurred glass overlays or gradient orbs."
+        },
+        {
+          "title": "Intersection-Mounted WebGL",
+          "description": "Canvases activate only when visible, clamp DPR to [1, 2], and release GPU buffers on unmount."
+        },
+        {
+          "title": "Reduced-Motion Parity",
+          "description": "System motion preferences swap timelines cleanly for a crisp static wireframe poster."
+        }
+      ]
+    },
+    {
+      "id": "benchmarks",
+      "archetype": "metrics",
+      "eyebrow": "Measured Budgets",
+      "headline": "Audited across desktop and mobile",
+      "metrics": [
+        {
+          "label": "Viewport Overflow",
+          "value": "0 px",
+          "detail": "Checked at 1440x900 desktop and 390x844 mobile."
+        },
+        {
+          "label": "Canvas Pixel Ratio",
+          "value": "1-2x",
+          "detail": "Capped to protect mobile thermal headroom."
+        },
+        {
+          "label": "Body Contrast",
+          "value": ">= 4.5:1",
+          "detail": "Archival light paper with deep ink foreground."
+        }
+      ]
+    },
+    {
+      "id": "get-started",
+      "archetype": "cta",
+      "eyebrow": "Local Verification",
+      "headline": "Build and inspect with one manifest.",
+      "subheadline": "Compile static bundles and typed React Three Fiber sources in a single pass.",
+      "cta": {
+        "label": "Back to Top",
+        "href": "#hero"
+      }
+    }
+  ]
+}

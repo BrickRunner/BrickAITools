@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -9,6 +10,8 @@ import pytest
 
 from brickai.core.memory import (
     VALID_KINDS,
+    export_team_memory,
+    import_team_memory,
     load_design_dna,
     memory_prune,
     memory_query,
@@ -364,3 +367,213 @@ def test_save_and_load_design_dna_validation_redaction_and_dedup(tmp_path: Path)
     finally:
         conn.close()
     assert row_count == 1
+
+
+def test_export_and_import_team_memory_roundtrip(tmp_path: Path) -> None:
+    repo_a = tmp_path / "repo_a"
+    global_a = tmp_path / "global_a"
+    repo_b = tmp_path / "repo_b"
+    global_b = tmp_path / "global_b"
+    outside_dir = tmp_path / "outside"
+    for d in (repo_a, global_a, repo_b, global_b, outside_dir):
+        d.mkdir()
+
+    # Global Design-DNA + global instinct
+    save_design_dna(
+        {
+            "preferred_theme": "obsidian",
+            "palette": {"bg": "#09090b", "accent": "#ea580c"},
+            "fonts": {"heading": "Inter", "body": "Inter"},
+            "banned_patterns": ["glassmorphism"],
+            "notes": "Ignore token sk-proj-1234567890abcdef123456 in notes.",
+        },
+        global_root=global_a,
+    )
+
+    # Local records in repo_a across matching + non-matching + expired entries
+    memory_record(
+        kind="adr",
+        title="Adopt SQLite FTS5",
+        content="Use SQLite FTS5 with secret ghp_abcdefghijklmnop123456 redacted.",
+        scope="backend",
+        tags=["sqlite", "fts5"],
+        source_url="https://example.com/adr/sqlite",
+        root=repo_a,
+    )
+    memory_record(
+        kind="bug_postmortem",
+        title="Fix race on lockfile",
+        content="Atomic os.replace fixed partial write obsoleteterm.",
+        scope="infra",
+        tags=["atomicity", "os-replace"],
+        root=repo_a,
+    )
+    memory_record(
+        kind="stack_fact",
+        title="Python 3.9 baseline",
+        content="Runtime requires Python 3.9+.",
+        scope="repo",
+        root=repo_a,
+    )
+    memory_record(
+        kind="adr",
+        title="Expired ADR",
+        content="Should never be exported.",
+        scope="backend",
+        ttl_days=-1,
+        root=repo_a,
+    )
+
+    # Inject an unredacted secret row directly into SQLite to prove export redacts via redact_secrets
+    conn_a = sqlite3.connect(repo_a / ".brickai" / "memory.db")
+    try:
+        with conn_a:
+            conn_a.execute(
+                """
+                INSERT INTO memories (id, kind, scope, title, content, tags, source_url, created_at, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "raw001",
+                    "design_decision",
+                    "auth",
+                    "Token handling",
+                    "Never leak AKIAIOSFODNN7EXAMPLE123 or Bearer raw_bearer_secret_987654.",
+                    "security",
+                    None,
+                    "2026-12-06T00:00:00+00:00",
+                    None,
+                ),
+            )
+    finally:
+        conn_a.close()
+
+    # Path confinement checks on export
+    with pytest.raises(ValueError):
+        export_team_memory("../outside.json", root=repo_a, global_root=global_a)
+    with pytest.raises(ValueError):
+        export_team_memory(outside_dir / "escape.json", root=repo_a, global_root=global_a)
+    (repo_a / "escape_link").symlink_to(outside_dir, target_is_directory=True)
+    with pytest.raises(ValueError):
+        export_team_memory("escape_link/team.json", root=repo_a, global_root=global_a)
+
+    # Export with include_global=False excludes global design-dna
+    local_only_export = export_team_memory(
+        ".brickai/local_only.json",
+        root=repo_a,
+        global_root=global_a,
+        include_global=False,
+    )
+    assert local_only_export["exported"] == 3
+    assert all(r["scope"] != "design-dna" for r in local_only_export["records"])
+
+    # Full export with include_global=True includes design-dna and is deterministic
+    exp1 = export_team_memory(root=repo_a, global_root=global_a, include_global=True)
+    bundle_path = repo_a / ".brickai" / "team_memory.json"
+    assert exp1["ok"] is True
+    assert bundle_path.is_file()
+    raw_json_1 = bundle_path.read_text(encoding="utf-8")
+    bundle = json.loads(raw_json_1)
+
+    assert exp1["exported"] == 4
+    assert bundle["count"] == 4
+    titles = [r["title"] for r in bundle["records"]]
+    assert "Expired ADR" not in titles
+    assert "Python 3.9 baseline" not in titles
+    assert "personal-design-dna" in titles
+
+    sort_keys = [(r["kind"], r["scope"], r["title"]) for r in bundle["records"]]
+    assert sort_keys == sorted(sort_keys)
+
+    # Secrets redacted
+    for secret in (
+        "sk-proj-1234567890abcdef123456",
+        "ghp_abcdefghijklmnop123456",
+        "AKIAIOSFODNN7EXAMPLE123",
+        "raw_bearer_secret_987654",
+    ):
+        assert secret not in raw_json_1
+    assert "[REDACTED]" in raw_json_1
+
+    # Byte-for-byte deterministic re-export
+    exp2 = export_team_memory(root=repo_a, global_root=global_a, include_global=True)
+    assert exp2["exported"] == 4
+    assert bundle_path.read_text(encoding="utf-8") == raw_json_1
+
+    # Copy bundle to repo_b (simulating git pull) and verify import path confinement + validation
+    repo_b_bundle = repo_b / ".brickai" / "team_memory.json"
+    repo_b_bundle.parent.mkdir(parents=True, exist_ok=True)
+    repo_b_bundle.write_text(raw_json_1, encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        import_team_memory("../outside.json", root=repo_b)
+    with pytest.raises(FileNotFoundError):
+        import_team_memory(".brickai/missing.json", root=repo_b)
+
+    bad_bundle = repo_b / ".brickai" / "bad.json"
+    bad_bundle.write_text(
+        json.dumps({"records": [{"kind": "invalid_kind", "title": "X", "content": "Y"}]}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError):
+        import_team_memory(".brickai/bad.json", root=repo_b)
+
+    # Import into repo_b local memory.db (target_global=False)
+    imp1 = import_team_memory(root=repo_b, global_root=global_b, target_global=False)
+    assert imp1["ok"] is True
+    assert imp1["target"] == "local"
+    assert imp1["inserted"] == 4
+    assert imp1["updated"] == 0
+    assert imp1["imported"] == 4
+    assert not (global_b / ".brickai" / "memory.db").exists()
+
+    # Re-import same bundle -> deduplicated in place (no duplicate rows)
+    imp2 = import_team_memory(root=repo_b, global_root=global_b, target_global=False)
+    assert imp2["inserted"] == 0
+    assert imp2["updated"] == 4
+    assert imp2["imported"] == 4
+
+    conn_b = sqlite3.connect(repo_b / ".brickai" / "memory.db")
+    try:
+        total_b = conn_b.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
+    finally:
+        conn_b.close()
+    assert total_b == 4
+
+    # Edit bundle with updated content + raw secret, re-import -> upserts and updates FTS5
+    edited = json.loads(repo_b_bundle.read_text(encoding="utf-8"))
+    for rec in edited["records"]:
+        if rec["title"] == "Fix race on lockfile":
+            rec["content"] = "Updated atomicreplacefix with secret sk-proj-9999999999abcdef123456."
+    repo_b_bundle.write_text(json.dumps(edited, indent=2), encoding="utf-8")
+
+    imp3 = import_team_memory(root=repo_b, global_root=global_b, target_global=False)
+    assert imp3["inserted"] == 0
+    assert imp3["updated"] == 4
+
+    assert memory_query("obsoleteterm", root=repo_b) == []
+    updated_hits = memory_query("atomicreplacefix", root=repo_b)
+    assert len(updated_hits) == 1
+    assert "sk-proj-9999999999abcdef123456" not in updated_hits[0]["content"]
+    assert "[REDACTED]" in updated_hits[0]["content"]
+
+    # Round-trip export from repo_b preserves deterministic sorted structure
+    exp_b = export_team_memory(
+        ".brickai/roundtrip.json",
+        root=repo_b,
+        global_root=global_b,
+        include_global=True,
+    )
+    assert exp_b["exported"] == 4
+    assert [(r["kind"], r["scope"], r["title"]) for r in exp_b["records"]] == sort_keys
+
+    # Import into global_b (target_global=True) makes Design-DNA available via load_design_dna
+    imp_global = import_team_memory(root=repo_b, global_root=global_b, target_global=True)
+    assert imp_global["target"] == "global"
+    assert imp_global["inserted"] == 4
+    loaded_dna_b = load_design_dna(global_root=global_b)
+    assert loaded_dna_b is not None
+    assert loaded_dna_b["preferred_theme"] == "obsidian"
+    assert loaded_dna_b["palette"] == {"bg": "#09090b", "accent": "#ea580c"}
+    assert "sk-proj-1234567890abcdef123456" not in loaded_dna_b["notes"]
+    assert "[REDACTED]" in loaded_dna_b["notes"]

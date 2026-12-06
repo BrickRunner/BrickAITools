@@ -1,0 +1,83 @@
+{
+  "name": "vscode-brickai",
+  "displayName": "BrickAITools",
+  "description": "Thin VS Code and Cursor companion for BrickAITools — launch the Web UI Control Plane, Studio Live Preview, and Doctor diagnostics.",
+  "version": "4.0.0",
+  "publisher": "brickai",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "brickai",
+    "brickaitools",
+    "mcp",
+    "creative-studio",
+    "preview"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "brickai.openControlPlane",
+        "title": "BrickAITools: Open Web UI Control Plane"
+      },
+      {
+        "command": "brickai.openPreview",
+        "title": "BrickAITools: Open Studio Live Preview"
+      },
+      {
+        "command": "brickai.runDoctor",
+        "title": "BrickAITools: Run Doctor Diagnostics"
+      }
+    ],
+    "configuration": {
+      "title": "BrickAITools",
+      "properties": {
+        "brickai.executable": {
+          "type": "string",
+          "default": "brickai",
+          "description": "BrickAITools CLI executable name or absolute path."
+        },
+        "brickai.uiPort": {
+          "type": "integer",
+          "default": 8765,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Local port for `brickai ui`."
+        },
+        "brickai.previewPort": {
+          "type": "integer",
+          "default": 4173,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Local port for `brickai preview`."
+        },
+        "brickai.previewDirectory": {
+          "type": "string",
+          "default": "dist",
+          "description": "Default studio build directory passed to `brickai preview`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check": "node --check extension.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BrickRunner/BrickAITools.git",
+    "directory": "packages/vscode-brickai"
+  },
+  "homepage": "https://github.com/BrickRunner/BrickAITools#readme",
+  "bugs": {
+    "url": "https://github.com/BrickRunner/BrickAITools/issues"
+  }
+}

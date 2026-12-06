@@ -37,6 +37,9 @@ jobs:
       - name: Check create-brickai CLI syntax
         run: node --check packages/create-brickai/bin/create-brickai.mjs
 
+      - name: Check vscode-brickai extension syntax
+        run: node --check packages/vscode-brickai/extension.js
+
       - name: Run pytest suite
         run: pytest -q
 
@@ -54,3 +57,64 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             dist/SHA256SUMS.txt
+
+  publish-pypi:
+    name: Publish Python package to PyPI (OIDC)
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/brickai
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: brickai-dist-${{ github.ref_name }}
+          path: dist
+
+      - name: Remove checksum file before PyPI upload
+        run: rm -f dist/SHA256SUMS.txt
+
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-npm:
+    name: Publish create-brickai to npm
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Check NPM_TOKEN availability
+        id: check-npm-token
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "NPM_TOKEN secret is not configured; skipping npm publish."
+          fi
+
+      - name: Publish packages/create-brickai
+        if: steps.check-npm-token.outputs.has_token == 'true'
+        working-directory: packages/create-brickai
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

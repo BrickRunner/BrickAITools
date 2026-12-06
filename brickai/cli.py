@@ -466,6 +466,28 @@ def _cmd_memory(args: argparse.Namespace, use_json: bool) -> int:
         _emit(payload, use_json, json.dumps(payload, indent=2))
         return 0
 
+    if args.memory_cmd == "sync":
+        from brickai.core.memory import export_team_memory, import_team_memory
+
+        g_root = getattr(args, "global_root", None)
+        direction = args.direction
+        if direction == "export":
+            res = export_team_memory(
+                out_path=args.file,
+                root=workspace,
+                global_root=g_root,
+                include_global=not bool(args.local_only),
+            )
+        else:
+            res = import_team_memory(
+                in_path=args.file,
+                root=workspace,
+                global_root=g_root,
+                target_global=bool(args.target_global),
+            )
+        _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", True))
+        return 0 if res.get("ok", True) else 1
+
     if args.memory_cmd == "prune":
         res = memory_prune(root=workspace)
         payload = {"ok": True, "action": "prune", **res}
@@ -772,6 +794,14 @@ def _build_parser() -> argparse.ArgumentParser:
     p_mem_dna.add_argument("--global-root", type=Path, default=None)
     p_mem_dna.add_argument("--root", type=Path, default=None)
 
+    p_mem_sync = mem_sub.add_parser("sync", parents=[json_parent], help="Export or import team memory JSON bundle.")
+    p_mem_sync.add_argument("direction", choices=("export", "import"))
+    p_mem_sync.add_argument("--file", default=".brickai/team_memory.json")
+    p_mem_sync.add_argument("--local-only", action="store_true")
+    p_mem_sync.add_argument("--target-global", action="store_true")
+    p_mem_sync.add_argument("--global-root", type=Path, default=None)
+    p_mem_sync.add_argument("--root", type=Path, default=None)
+
     # scaffold
     p_scaf = subparsers.add_parser("scaffold", parents=[json_parent], help="Generate project/component boilerplate from templates.")
     p_scaf.add_argument("template_id", nargs="?", default=None)
@@ -999,6 +1029,20 @@ def _build_parser() -> argparse.ArgumentParser:
     p_bb_scr.add_argument("--out-script", default=None, help="Optional output .py path.")
     p_bb_scr.add_argument("--root", type=Path, default=None)
 
+    p_new = subparsers.add_parser(
+        "new",
+        parents=[json_parent],
+        help="Create a new project from a starter template.",
+    )
+    p_new.add_argument(
+        "template",
+        choices=("saas-fullstack", "creative-landing", "deck-keynote", "video-explainer", "ai-rag-app"),
+    )
+    p_new.add_argument("target_dir", help="Target directory for the new project.")
+    p_new.add_argument("--name", default=None)
+    p_new.add_argument("--dry-run", action="store_true")
+    p_new.add_argument("--root", type=Path, default=None)
+
     return parser
 
 
@@ -1212,6 +1256,19 @@ def main(argv: list[str] | None = None) -> int:
                 apply=bool(args.apply),
                 dry_run=bool(args.dry_run),
                 project_name=args.name,
+                root=workspace,
+            )
+            _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "new":
+            from brickai.core.starter import create_project
+
+            workspace = _resolve_workspace(args.root) if args.root is not None else None
+            res = create_project(
+                args.template,
+                args.target_dir,
+                name=args.name,
+                dry_run=bool(args.dry_run),
                 root=workspace,
             )
             _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))

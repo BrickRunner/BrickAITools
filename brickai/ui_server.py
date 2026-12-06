@@ -21,6 +21,209 @@ from brickai.core.policy_guard import PolicyViolation
 
 MAX_POST_BODY_BYTES = 1_048_576
 
+I18N: dict[str, dict[str, str]] = {
+    "en": {
+        "page.title": "BrickAITools v{version} — Control Plane",
+        "brand.title": "BrickAITools Control Plane",
+        "lang.toggle_aria": "Switch interface language (EN / RU)",
+        "status.connecting": "CONNECTING",
+        "status.online": "ONLINE",
+        "status.degraded": "DEGRADED",
+        "theme.obsidian": "Theme: Obsidian",
+        "theme.paper": "Theme: Paper",
+        "action.refresh": "Refresh Status",
+        "action.copy": "Copy",
+        "action.copied": "Copied",
+        "tabs.aria_label": "Control Plane Sections",
+        "tabs.overview": "Overview",
+        "tabs.doctor": "Doctor",
+        "tabs.catalog": "Catalog",
+        "tabs.memory": "Memory",
+        "tabs.checkpoints": "Checkpoints",
+        "tabs.studios": "Studios",
+        "overview.aria_label": "System Metrics",
+        "kpi.health.label": "Runtime Health",
+        "kpi.health.healthy": "HEALTHY",
+        "kpi.health.check": "CHECK",
+        "kpi.resources.label": "Catalog Resources",
+        "kpi.checkpoints.label": "Saved Checkpoints",
+        "kpi.memory.label": "Episodic Memory",
+        "kpi.memory.status.ready": "READY",
+        "kpi.memory.status.ok": "OK",
+        "kpi.memory.status.empty": "EMPTY",
+        "kpi.memory.status.missing": "MISSING",
+        "kpi.memory.status.unknown": "UNKNOWN",
+        "panel.doctor.title": "01 / Doctor & Toolchain",
+        "doctor.root_prefix": "root",
+        "doctor.empty": "No tool metadata",
+        "doctor.ready": "READY",
+        "doctor.absent": "ABSENT",
+        "panel.catalog.title": "02 / Resource Catalog",
+        "catalog.count": "{count} matching",
+        "catalog.search_placeholder": "Filter skills, tools, workflows, domains (e.g. playwright, fastapi, security)...",
+        "catalog.kind_aria": "Filter resource kind",
+        "catalog.kind.all": "All kinds",
+        "catalog.kind.skill": "skill",
+        "catalog.kind.tool": "tool",
+        "catalog.kind.workflow": "workflow",
+        "catalog.kind.knowledge": "knowledge",
+        "catalog.kind.role": "role",
+        "catalog.search_btn": "Search Catalog",
+        "catalog.col.id": "ID",
+        "catalog.col.kind": "Kind",
+        "catalog.col.domain": "Domain",
+        "catalog.col.state": "State",
+        "catalog.col.title": "Title",
+        "catalog.col.path": "Path",
+        "catalog.loading": "Loading resource catalog...",
+        "catalog.empty": "No matching resources.",
+        "panel.checkpoints.title": "03 / Checkpoints & Spec-Gate",
+        "checkpoints.count": "{count} active",
+        "checkpoints.col.task_id": "Task ID",
+        "checkpoints.col.status": "Status",
+        "checkpoints.col.phase": "Phase",
+        "checkpoints.col.spec": "Spec",
+        "checkpoints.col.updated": "Updated",
+        "checkpoints.empty": "No checkpoints recorded.",
+        "checkpoints.spec.approved": "APPROVED",
+        "checkpoints.spec.pending": "PENDING",
+        "checkpoints.form.task_id": "Task ID",
+        "checkpoints.form.task_id_placeholder": "task-001",
+        "checkpoints.form.status": "Status",
+        "checkpoints.status.in_progress": "in_progress",
+        "checkpoints.status.blocked": "blocked",
+        "checkpoints.status.completed": "completed",
+        "checkpoints.form.phase": "Phase",
+        "checkpoints.form.phase_placeholder": "implementation",
+        "checkpoints.form.agent": "Agent",
+        "checkpoints.form.agent_placeholder": "codex",
+        "checkpoints.form.summary": "Spec Summary",
+        "checkpoints.form.summary_placeholder": "Concise approved specification summary",
+        "checkpoints.form.spec_approved": "spec_approved",
+        "checkpoints.form.submit": "Save Checkpoint",
+        "checkpoints.feedback.saved": "Saved checkpoint {task_id}.",
+        "checkpoints.feedback.error": "Error: {message}",
+        "checkpoints.feedback.failed": "Failed to save checkpoint.",
+        "panel.memory.title": "04 / Memory — Global & Local Search",
+        "memory.badge_default": "FTS5 BM25",
+        "memory.hits": "{count} hits",
+        "memory.search_placeholder": "Search ADRs, instincts, stack facts, postmortems...",
+        "memory.search_btn": "Query Memory",
+        "memory.empty_initial": "Enter a query to search local (.brickai/memory.db) and global (~/.brickai/memory.db) stores.",
+        "memory.empty_blank": "Enter a search query above.",
+        "memory.empty_no_match": 'No memory entries matched "{query}".',
+        "memory.origin.local": "LOCAL",
+        "memory.origin.global": "GLOBAL",
+        "panel.studios.title": "05 / Studios — Quick Commands",
+        "panel.studios.badge": "Web · Deck · Video · MCP",
+        "studios.group.host": "Host & Control Plane",
+        "studios.group.mcp": "MCP Server (stdio JSON-RPC 2.0)",
+        "studios.group.web": "Web Studio (Build + Anti-AI-Slop Audit)",
+        "studios.group.deck": "Deck Studio (Slidev / Reveal.js / Marp)",
+        "studios.group.video": "Video Studio (Hyperframes / Motion Canvas / Manim + TTS)",
+    },
+    "ru": {
+        "page.title": "BrickAITools v{version} — Панель управления",
+        "brand.title": "Панель управления BrickAITools",
+        "lang.toggle_aria": "Переключить язык интерфейса (EN / RU)",
+        "status.connecting": "ПОДКЛЮЧЕНИЕ",
+        "status.online": "В СЕТИ",
+        "status.degraded": "СБОЙ",
+        "theme.obsidian": "Тема: Обсидиан",
+        "theme.paper": "Тема: Бумага",
+        "action.refresh": "Обновить статус",
+        "action.copy": "Копировать",
+        "action.copied": "Скопировано",
+        "tabs.aria_label": "Разделы панели управления",
+        "tabs.overview": "Обзор",
+        "tabs.doctor": "Диагностика",
+        "tabs.catalog": "Каталог",
+        "tabs.memory": "Память",
+        "tabs.checkpoints": "Чекпоинты",
+        "tabs.studios": "Студии",
+        "overview.aria_label": "Обзор метрик системы",
+        "kpi.health.label": "Состояние среды",
+        "kpi.health.healthy": "НОРМА",
+        "kpi.health.check": "ПРОВЕРКА",
+        "kpi.resources.label": "Ресурсы каталога",
+        "kpi.checkpoints.label": "Сохранённые чекпоинты",
+        "kpi.memory.label": "Эпизодическая память",
+        "kpi.memory.status.ready": "ГОТОВО",
+        "kpi.memory.status.ok": "ОК",
+        "kpi.memory.status.empty": "ПУСТО",
+        "kpi.memory.status.missing": "ОТСУТСТВУЕТ",
+        "kpi.memory.status.unknown": "НЕИЗВЕСТНО",
+        "panel.doctor.title": "01 / Диагностика и инструменты",
+        "doctor.root_prefix": "корень",
+        "doctor.empty": "Нет данных об инструментах",
+        "doctor.ready": "ГОТОВ",
+        "doctor.absent": "НЕТ",
+        "panel.catalog.title": "02 / Каталог ресурсов",
+        "catalog.count": "{count} найдено",
+        "catalog.search_placeholder": "Фильтр навыков, инструментов, сценариев, доменов (напр. playwright, fastapi, security)...",
+        "catalog.kind_aria": "Фильтр по типу ресурса",
+        "catalog.kind.all": "Все типы",
+        "catalog.kind.skill": "навык",
+        "catalog.kind.tool": "инструмент",
+        "catalog.kind.workflow": "сценарий",
+        "catalog.kind.knowledge": "знания",
+        "catalog.kind.role": "роль",
+        "catalog.search_btn": "Поиск в каталоге",
+        "catalog.col.id": "ID",
+        "catalog.col.kind": "Тип",
+        "catalog.col.domain": "Домен",
+        "catalog.col.state": "Статус",
+        "catalog.col.title": "Название",
+        "catalog.col.path": "Путь",
+        "catalog.loading": "Загрузка каталога ресурсов...",
+        "catalog.empty": "Совпадающие ресурсы не найдены.",
+        "panel.checkpoints.title": "03 / Чекпоинты и Spec-Gate",
+        "checkpoints.count": "{count} активн.",
+        "checkpoints.col.task_id": "ID задачи",
+        "checkpoints.col.status": "Статус",
+        "checkpoints.col.phase": "Фаза",
+        "checkpoints.col.spec": "Спека",
+        "checkpoints.col.updated": "Обновлено",
+        "checkpoints.empty": "Чекпоинты ещё не записаны.",
+        "checkpoints.spec.approved": "ОДОБРЕНО",
+        "checkpoints.spec.pending": "ОЖИДАЕТ",
+        "checkpoints.form.task_id": "ID задачи",
+        "checkpoints.form.task_id_placeholder": "task-001",
+        "checkpoints.form.status": "Статус",
+        "checkpoints.status.in_progress": "в работе (in_progress)",
+        "checkpoints.status.blocked": "заблокировано (blocked)",
+        "checkpoints.status.completed": "завершено (completed)",
+        "checkpoints.form.phase": "Фаза",
+        "checkpoints.form.phase_placeholder": "реализация",
+        "checkpoints.form.agent": "Агент",
+        "checkpoints.form.agent_placeholder": "codex",
+        "checkpoints.form.summary": "Краткая спецификация",
+        "checkpoints.form.summary_placeholder": "Краткое описание утверждённой спецификации",
+        "checkpoints.form.spec_approved": "спека утверждена",
+        "checkpoints.form.submit": "Сохранить чекпоинт",
+        "checkpoints.feedback.saved": "Чекпоинт {task_id} сохранён.",
+        "checkpoints.feedback.error": "Ошибка: {message}",
+        "checkpoints.feedback.failed": "Не удалось сохранить чекпоинт.",
+        "panel.memory.title": "04 / Память — Глобальный и локальный поиск",
+        "memory.badge_default": "FTS5 BM25",
+        "memory.hits": "{count} совпад.",
+        "memory.search_placeholder": "Поиск ADR, инстинктов, фактов стека, постмортемов...",
+        "memory.search_btn": "Искать в памяти",
+        "memory.empty_initial": "Введите запрос для поиска по локальному (.brickai/memory.db) и глобальному (~/.brickai/memory.db) хранилищам.",
+        "memory.empty_blank": "Введите поисковый запрос выше.",
+        "memory.empty_no_match": 'По запросу «{query}» записей не найдено.',
+        "memory.origin.local": "ЛОКАЛЬН.",
+        "memory.origin.global": "ГЛОБАЛЬН.",
+        "panel.studios.title": "05 / Студии — Быстрые команды",
+        "panel.studios.badge": "Web · Deck · Video · MCP",
+        "studios.group.host": "Хост и панель управления",
+        "studios.group.mcp": "MCP-сервер (stdio JSON-RPC 2.0)",
+        "studios.group.web": "Web Studio (Сборка + Anti-AI-Slop аудит)",
+        "studios.group.deck": "Deck Studio (Slidev / Reveal.js / Marp)",
+        "studios.group.video": "Video Studio (Hyperframes / Motion Canvas / Manim + TTS)",
+    },
+}
+
 _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="en" data-theme="obsidian">
 <head>
@@ -469,6 +672,40 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
       color: var(--accent);
     }
 
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+    }
+
+    .tab-btn.is-active {
+      background: var(--surface-alt);
+      border-color: var(--accent);
+      color: var(--fg);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    .split-grid.single-col {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     @media (max-width: 860px) {
       .kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -513,44 +750,56 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
           <rect x="1" y="9" width="6" height="6" fill="currentColor" opacity="0.35" />
           <rect x="9" y="9" width="6" height="6" fill="currentColor" />
         </svg>
-        <span class="brand-title">BrickAITools Control Plane</span>
+        <span class="brand-title" data-i18n="brand.title">BrickAITools Control Plane</span>
         <span class="badge badge-accent">v__BRICKAI_VERSION__</span>
-        <span id="health-pill" class="badge">CONNECTING</span>
+        <span id="health-pill" class="badge" data-i18n="status.connecting">CONNECTING</span>
       </div>
       <div class="topbar-actions">
-        <button id="theme-toggle" type="button">Theme: Obsidian</button>
-        <button id="refresh-btn" class="btn-primary" type="button">Refresh Status</button>
+        <button id="lang-toggle" type="button" data-i18n-aria-label="lang.toggle_aria" aria-label="Switch interface language (EN / RU)">
+          <span data-lang-opt="en">EN</span><span class="muted"> | </span><span data-lang-opt="ru">RU</span>
+        </button>
+        <button id="theme-toggle" type="button" data-i18n="theme.obsidian">Theme: Obsidian</button>
+        <button id="refresh-btn" class="btn-primary" type="button" data-i18n="action.refresh">Refresh Status</button>
       </div>
     </div>
   </header>
 
   <main class="shell">
-    <section class="kpi-grid" aria-label="System Metrics">
+    <nav class="tabs-bar" role="tablist" data-i18n-aria-label="tabs.aria_label" aria-label="Control Plane Sections">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="overview" data-i18n="tabs.overview">Overview</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="doctor" data-i18n="tabs.doctor">Doctor</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="catalog" data-i18n="tabs.catalog">Catalog</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="memory" data-i18n="tabs.memory">Memory</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="checkpoints" data-i18n="tabs.checkpoints">Checkpoints</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="studios" data-i18n="tabs.studios">Studios</button>
+    </nav>
+
+    <section class="kpi-grid" data-panel="overview" data-i18n-aria-label="overview.aria_label" aria-label="System Metrics">
       <div class="kpi-cell">
-        <div class="kpi-label">Runtime Health</div>
+        <div class="kpi-label" data-i18n="kpi.health.label">Runtime Health</div>
         <div id="kpi-health" class="kpi-value">--</div>
         <div id="kpi-python" class="kpi-sub">Python --</div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-label">Catalog Resources</div>
+        <div class="kpi-label" data-i18n="kpi.resources.label">Catalog Resources</div>
         <div id="kpi-resources" class="kpi-value">0</div>
         <div id="kpi-manifests" class="kpi-sub">manifests/resources.bundle.json</div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-label">Saved Checkpoints</div>
+        <div class="kpi-label" data-i18n="kpi.checkpoints.label">Saved Checkpoints</div>
         <div id="kpi-checkpoints" class="kpi-value">0</div>
         <div class="kpi-sub">.brickai/checkpoints/</div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-label">Episodic Memory</div>
+        <div class="kpi-label" data-i18n="kpi.memory.label">Episodic Memory</div>
         <div id="kpi-memory" class="kpi-value">--</div>
         <div id="kpi-memory-path" class="kpi-sub">.brickai/memory.db</div>
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="doctor-heading">
+    <section id="doctor-panel" class="panel" data-panel="doctor" aria-labelledby="doctor-heading">
       <div class="panel-head">
-        <h2 id="doctor-heading" class="panel-title">01 / Health &amp; Doctor Toolchain</h2>
+        <h2 id="doctor-heading" class="panel-title" data-i18n="panel.doctor.title">01 / Doctor &amp; Toolchain</h2>
         <span id="workspace-root-label" class="badge">root: --</span>
       </div>
       <div class="panel-body">
@@ -558,48 +807,48 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="catalog-heading">
+    <section id="catalog-panel" class="panel" data-panel="catalog" aria-labelledby="catalog-heading">
       <div class="panel-head">
-        <h2 id="catalog-heading" class="panel-title">02 / Resource Catalog</h2>
+        <h2 id="catalog-heading" class="panel-title" data-i18n="panel.catalog.title">02 / Resource Catalog</h2>
         <span id="catalog-count-label" class="badge">0 matching</span>
       </div>
       <div class="panel-body">
         <div class="controls-row">
-          <input id="resource-query" class="search-input" type="search" placeholder="Filter skills, tools, workflows, domains (e.g. playwright, fastapi, security)..." />
-          <select id="resource-kind" aria-label="Filter resource kind" style="width: auto; min-width: 130px;">
-            <option value="">All kinds</option>
-            <option value="skill">skill</option>
-            <option value="tool">tool</option>
-            <option value="workflow">workflow</option>
-            <option value="knowledge">knowledge</option>
-            <option value="role">role</option>
+          <input id="resource-query" class="search-input" type="search" data-i18n-placeholder="catalog.search_placeholder" placeholder="Filter skills, tools, workflows, domains (e.g. playwright, fastapi, security)..." />
+          <select id="resource-kind" data-i18n-aria-label="catalog.kind_aria" aria-label="Filter resource kind" style="width: auto; min-width: 130px;">
+            <option value="" data-i18n="catalog.kind.all">All kinds</option>
+            <option value="skill" data-i18n="catalog.kind.skill">skill</option>
+            <option value="tool" data-i18n="catalog.kind.tool">tool</option>
+            <option value="workflow" data-i18n="catalog.kind.workflow">workflow</option>
+            <option value="knowledge" data-i18n="catalog.kind.knowledge">knowledge</option>
+            <option value="role" data-i18n="catalog.kind.role">role</option>
           </select>
-          <button id="resource-search-btn" type="button">Search Catalog</button>
+          <button id="resource-search-btn" type="button" data-i18n="catalog.search_btn">Search Catalog</button>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Kind</th>
-                <th>Domain</th>
-                <th>State</th>
-                <th>Title</th>
-                <th>Path</th>
+                <th data-i18n="catalog.col.id">ID</th>
+                <th data-i18n="catalog.col.kind">Kind</th>
+                <th data-i18n="catalog.col.domain">Domain</th>
+                <th data-i18n="catalog.col.state">State</th>
+                <th data-i18n="catalog.col.title">Title</th>
+                <th data-i18n="catalog.col.path">Path</th>
               </tr>
             </thead>
             <tbody id="resources-tbody">
-              <tr><td colspan="6" class="muted">Loading resource catalog...</td></tr>
+              <tr><td colspan="6" class="muted" data-i18n="catalog.loading">Loading resource catalog...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section class="split-grid">
-      <div class="panel" aria-labelledby="checkpoints-heading">
+    <section id="split-grid" class="split-grid">
+      <div id="checkpoints-panel" class="panel" data-panel="checkpoints" aria-labelledby="checkpoints-heading">
         <div class="panel-head">
-          <h2 id="checkpoints-heading" class="panel-title">03 / Task Checkpoints &amp; Spec-Gate</h2>
+          <h2 id="checkpoints-heading" class="panel-title" data-i18n="panel.checkpoints.title">03 / Checkpoints &amp; Spec-Gate</h2>
           <span id="checkpoint-count-label" class="badge">0 active</span>
         </div>
         <div class="panel-body">
@@ -607,117 +856,117 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
             <table>
               <thead>
                 <tr>
-                  <th>Task ID</th>
-                  <th>Status</th>
-                  <th>Phase</th>
-                  <th>Spec</th>
-                  <th>Updated</th>
+                  <th data-i18n="checkpoints.col.task_id">Task ID</th>
+                  <th data-i18n="checkpoints.col.status">Status</th>
+                  <th data-i18n="checkpoints.col.phase">Phase</th>
+                  <th data-i18n="checkpoints.col.spec">Spec</th>
+                  <th data-i18n="checkpoints.col.updated">Updated</th>
                 </tr>
               </thead>
               <tbody id="checkpoints-tbody">
-                <tr><td colspan="5" class="muted">No checkpoints recorded.</td></tr>
+                <tr><td colspan="5" class="muted" data-i18n="checkpoints.empty">No checkpoints recorded.</td></tr>
               </tbody>
             </table>
           </div>
           <form id="checkpoint-form" class="form-grid">
             <div class="form-row">
               <div>
-                <label class="field-label" for="cp-task-id">Task ID</label>
-                <input id="cp-task-id" type="text" placeholder="task-001" required />
+                <label class="field-label" for="cp-task-id" data-i18n="checkpoints.form.task_id">Task ID</label>
+                <input id="cp-task-id" type="text" data-i18n-placeholder="checkpoints.form.task_id_placeholder" placeholder="task-001" required />
               </div>
               <div>
-                <label class="field-label" for="cp-status">Status</label>
+                <label class="field-label" for="cp-status" data-i18n="checkpoints.form.status">Status</label>
                 <select id="cp-status">
-                  <option value="in_progress">in_progress</option>
-                  <option value="blocked">blocked</option>
-                  <option value="completed">completed</option>
+                  <option value="in_progress" data-i18n="checkpoints.status.in_progress">in_progress</option>
+                  <option value="blocked" data-i18n="checkpoints.status.blocked">blocked</option>
+                  <option value="completed" data-i18n="checkpoints.status.completed">completed</option>
                 </select>
               </div>
             </div>
             <div class="form-row">
               <div>
-                <label class="field-label" for="cp-phase">Phase</label>
-                <input id="cp-phase" type="text" placeholder="implementation" />
+                <label class="field-label" for="cp-phase" data-i18n="checkpoints.form.phase">Phase</label>
+                <input id="cp-phase" type="text" data-i18n-placeholder="checkpoints.form.phase_placeholder" placeholder="implementation" />
               </div>
               <div>
-                <label class="field-label" for="cp-agent">Agent</label>
-                <input id="cp-agent" type="text" placeholder="codex" />
+                <label class="field-label" for="cp-agent" data-i18n="checkpoints.form.agent">Agent</label>
+                <input id="cp-agent" type="text" data-i18n-placeholder="checkpoints.form.agent_placeholder" placeholder="codex" />
               </div>
             </div>
             <div>
-              <label class="field-label" for="cp-summary">Spec Summary</label>
-              <input id="cp-summary" type="text" placeholder="Concise approved specification summary" />
+              <label class="field-label" for="cp-summary" data-i18n="checkpoints.form.summary">Spec Summary</label>
+              <input id="cp-summary" type="text" data-i18n-placeholder="checkpoints.form.summary_placeholder" placeholder="Concise approved specification summary" />
             </div>
             <div class="controls-row" style="margin-bottom: 0; justify-content: space-between;">
               <label class="checkbox-row">
                 <input id="cp-spec-approved" type="checkbox" />
-                <span>spec_approved</span>
+                <span data-i18n="checkpoints.form.spec_approved">spec_approved</span>
               </label>
-              <button class="btn-primary" type="submit">Save Checkpoint</button>
+              <button class="btn-primary" type="submit" data-i18n="checkpoints.form.submit">Save Checkpoint</button>
             </div>
             <div id="cp-feedback" class="status-line"></div>
           </form>
         </div>
       </div>
 
-      <div class="panel" aria-labelledby="memory-heading">
+      <div id="memory-panel" class="panel" data-panel="memory" aria-labelledby="memory-heading">
         <div class="panel-head">
-          <h2 id="memory-heading" class="panel-title">04 / Global &amp; Local Memory Search</h2>
-          <span id="memory-count-label" class="badge">FTS5 BM25</span>
+          <h2 id="memory-heading" class="panel-title" data-i18n="panel.memory.title">04 / Memory — Global &amp; Local Search</h2>
+          <span id="memory-count-label" class="badge" data-i18n="memory.badge_default">FTS5 BM25</span>
         </div>
         <div class="panel-body">
           <div class="controls-row">
-            <input id="memory-query" class="search-input" type="search" placeholder="Search ADRs, instincts, stack facts, postmortems..." />
-            <button id="memory-search-btn" type="button">Query Memory</button>
+            <input id="memory-query" class="search-input" type="search" data-i18n-placeholder="memory.search_placeholder" placeholder="Search ADRs, instincts, stack facts, postmortems..." />
+            <button id="memory-search-btn" type="button" data-i18n="memory.search_btn">Query Memory</button>
           </div>
           <div id="memory-results" class="memory-list">
-            <div class="memory-card muted mono">Enter a query to search local (.brickai/memory.db) and global (~/.brickai/memory.db) stores.</div>
+            <div class="memory-card muted mono" data-i18n="memory.empty_initial">Enter a query to search local (.brickai/memory.db) and global (~/.brickai/memory.db) stores.</div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="studios-heading">
+    <section id="studios-panel" class="panel" data-panel="studios" aria-labelledby="studios-heading">
       <div class="panel-head">
-        <h2 id="studios-heading" class="panel-title">05 / Studio Quick-Commands</h2>
-        <span class="badge">Web · Deck · Video · MCP</span>
+        <h2 id="studios-heading" class="panel-title" data-i18n="panel.studios.title">05 / Studios — Quick Commands</h2>
+        <span class="badge" data-i18n="panel.studios.badge">Web · Deck · Video · MCP</span>
       </div>
       <div class="panel-body">
         <div id="studio-commands" class="cmd-list">
           <div class="cmd-item">
             <div class="cmd-meta">
-              <div class="cmd-group">Host &amp; Control Plane</div>
+              <div class="cmd-group" data-i18n="studios.group.host">Host &amp; Control Plane</div>
               <code class="cmd-code">brickai init --host all --apply &amp;&amp; brickai ui</code>
             </div>
-            <button type="button" data-copy="brickai init --host all --apply &amp;&amp; brickai ui">Copy</button>
+            <button type="button" data-copy="brickai init --host all --apply &amp;&amp; brickai ui" data-i18n="action.copy">Copy</button>
           </div>
           <div class="cmd-item">
             <div class="cmd-meta">
-              <div class="cmd-group">MCP Server (stdio JSON-RPC 2.0)</div>
+              <div class="cmd-group" data-i18n="studios.group.mcp">MCP Server (stdio JSON-RPC 2.0)</div>
               <code class="cmd-code">brickai mcp serve --root .</code>
             </div>
-            <button type="button" data-copy="brickai mcp serve --root .">Copy</button>
+            <button type="button" data-copy="brickai mcp serve --root ." data-i18n="action.copy">Copy</button>
           </div>
           <div class="cmd-item">
             <div class="cmd-meta">
-              <div class="cmd-group">Web Studio (Build + Anti-AI-Slop Audit)</div>
+              <div class="cmd-group" data-i18n="studios.group.web">Web Studio (Build + Anti-AI-Slop Audit)</div>
               <code class="cmd-code">brickai web-build --spec site.manifest.json --out-dir dist &amp;&amp; brickai web-verify --path dist</code>
             </div>
-            <button type="button" data-copy="brickai web-build --spec site.manifest.json --out-dir dist &amp;&amp; brickai web-verify --path dist">Copy</button>
+            <button type="button" data-copy="brickai web-build --spec site.manifest.json --out-dir dist &amp;&amp; brickai web-verify --path dist" data-i18n="action.copy">Copy</button>
           </div>
           <div class="cmd-item">
             <div class="cmd-meta">
-              <div class="cmd-group">Deck Studio (Slidev / Reveal.js / Marp)</div>
+              <div class="cmd-group" data-i18n="studios.group.deck">Deck Studio (Slidev / Reveal.js / Marp)</div>
               <code class="cmd-code">brickai deck init --engine slidev --out-dir deck &amp;&amp; brickai deck build --manifest deck/deck.manifest.json --out-dir deck/dist</code>
             </div>
-            <button type="button" data-copy="brickai deck init --engine slidev --out-dir deck &amp;&amp; brickai deck build --manifest deck/deck.manifest.json --out-dir deck/dist">Copy</button>
+            <button type="button" data-copy="brickai deck init --engine slidev --out-dir deck &amp;&amp; brickai deck build --manifest deck/deck.manifest.json --out-dir deck/dist" data-i18n="action.copy">Copy</button>
           </div>
           <div class="cmd-item">
             <div class="cmd-meta">
-              <div class="cmd-group">Video Studio (Hyperframes / Motion Canvas / Manim + TTS)</div>
+              <div class="cmd-group" data-i18n="studios.group.video">Video Studio (Hyperframes / Motion Canvas / Manim + TTS)</div>
               <code class="cmd-code">brickai video init --engine hyperframes --out-dir video &amp;&amp; brickai video build --manifest video/video.manifest.json --out-dir video/dist</code>
             </div>
-            <button type="button" data-copy="brickai video init --engine hyperframes --out-dir video &amp;&amp; brickai video build --manifest video/video.manifest.json --out-dir video/dist">Copy</button>
+            <button type="button" data-copy="brickai video init --engine hyperframes --out-dir video &amp;&amp; brickai video build --manifest video/video.manifest.json --out-dir video/dist" data-i18n="action.copy">Copy</button>
           </div>
         </div>
       </div>
@@ -726,9 +975,56 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
 
   <script>
     (function () {
+      const BRICKAI_VERSION = "__BRICKAI_VERSION__";
+      const LANG_STORAGE_KEY = "brickai_ui_lang";
+      const I18N = __BRICKAI_I18N__;
       const reducedMotion = Boolean(
         window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
       );
+
+      let currentLang = loadStoredLang();
+      let currentTheme = document.documentElement.getAttribute("data-theme") === "paper" ? "paper" : "obsidian";
+      let activeTab = "overview";
+      let lastStatusPayload = null;
+      let lastResourcesPayload = null;
+      let lastMemoryState = { mode: "initial", query: "", rows: [] };
+      let lastCpFeedback = null;
+
+      function loadStoredLang() {
+        try {
+          const raw = window.localStorage && window.localStorage.getItem(LANG_STORAGE_KEY);
+          if (raw === "ru" || raw === "en") {
+            return raw;
+          }
+        } catch (_err) {
+          // Ignore storage restrictions
+        }
+        return "en";
+      }
+
+      function saveStoredLang(lang) {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+          }
+        } catch (_err) {
+          // Ignore storage restrictions
+        }
+      }
+
+      function t(key, vars) {
+        const dict = I18N[currentLang] || I18N.en;
+        let text = dict[key];
+        if (text == null) {
+          text = (I18N.en && I18N.en[key]) || key;
+        }
+        if (vars) {
+          Object.keys(vars).forEach(function (name) {
+            text = text.split("{" + name + "}").join(String(vars[name]));
+          });
+        }
+        return text;
+      }
 
       function escapeHtml(value) {
         return String(value == null ? "" : value)
@@ -749,11 +1045,31 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
         }
       }
 
+      function translateMemoryStatus(rawStatus) {
+        const key = String(rawStatus || "unknown").toLowerCase();
+        const i18nKey = "kpi.memory.status." + key;
+        const dict = I18N[currentLang] || I18N.en;
+        if (Object.prototype.hasOwnProperty.call(dict, i18nKey)) {
+          return dict[i18nKey];
+        }
+        return key.toUpperCase();
+      }
+
+      function translateCheckpointStatus(rawStatus) {
+        const key = String(rawStatus || "");
+        const i18nKey = "checkpoints.status." + key;
+        const dict = I18N[currentLang] || I18N.en;
+        if (Object.prototype.hasOwnProperty.call(dict, i18nKey)) {
+          return dict[i18nKey];
+        }
+        return key || "--";
+      }
+
       function renderDoctorTools(tools) {
         const grid = document.getElementById("tools-grid");
         const entries = Object.entries(tools || {});
         if (!entries.length) {
-          grid.innerHTML = '<div class="tool-cell muted">No tool metadata</div>';
+          grid.innerHTML = '<div class="tool-cell muted">' + escapeHtml(t("doctor.empty")) + "</div>";
           return;
         }
         grid.innerHTML = entries
@@ -767,7 +1083,7 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
               escapeHtml(name) +
               "</span>" +
               '<span class="' + (installed ? "accent" : "muted") + '">' +
-              (installed ? "READY" : "ABSENT") +
+              escapeHtml(installed ? t("doctor.ready") : t("doctor.absent")) +
               "</span></div>"
             );
           })
@@ -778,9 +1094,9 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
         const tbody = document.getElementById("checkpoints-tbody");
         const countLabel = document.getElementById("checkpoint-count-label");
         const rows = Array.isArray(items) ? items : [];
-        countLabel.textContent = String(rows.length) + " active";
+        countLabel.textContent = t("checkpoints.count", { count: rows.length });
         if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="5" class="muted">No checkpoints recorded.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="5" class="muted">' + escapeHtml(t("checkpoints.empty")) + "</td></tr>";
           return;
         }
         tbody.innerHTML = rows
@@ -788,9 +1104,9 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
             return (
               "<tr>" +
               '<td class="mono">' + escapeHtml(item.task_id) + "</td>" +
-              '<td class="mono">' + escapeHtml(item.status) + "</td>" +
+              '<td class="mono">' + escapeHtml(translateCheckpointStatus(item.status)) + "</td>" +
               '<td class="mono">' + escapeHtml(item.phase || "--") + "</td>" +
-              '<td class="mono">' + (item.spec_approved ? "APPROVED" : "PENDING") + "</td>" +
+              '<td class="mono">' + escapeHtml(item.spec_approved ? t("checkpoints.spec.approved") : t("checkpoints.spec.pending")) + "</td>" +
               '<td class="mono muted">' + escapeHtml(String(item.updated_at || "").slice(0, 19)) + "</td>" +
               "</tr>"
             );
@@ -798,47 +1114,38 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
           .join("");
       }
 
-      async function loadStatus() {
-        const res = await fetchJson("/api/status");
-        const payload = res.data || {};
-        const doctor = payload.doctor || {};
+      function renderStatusFromPayload(payload) {
+        const data = payload || {};
+        const doctor = data.doctor || {};
         const healthy = Boolean(doctor.ok);
 
-        document.getElementById("health-pill").textContent = healthy ? "ONLINE" : "DEGRADED";
-        document.getElementById("kpi-health").textContent = healthy ? "HEALTHY" : "CHECK";
+        document.getElementById("health-pill").textContent = t(healthy ? "status.online" : "status.degraded");
+        document.getElementById("kpi-health").textContent = t(healthy ? "kpi.health.healthy" : "kpi.health.check");
         document.getElementById("kpi-python").textContent =
           "Python " + ((doctor.python && doctor.python.version) || "--");
-        document.getElementById("kpi-resources").textContent = String(payload.resource_count || 0);
+        document.getElementById("kpi-resources").textContent = String(data.resource_count || 0);
         document.getElementById("kpi-checkpoints").textContent = String(
-          Array.isArray(payload.checkpoints) ? payload.checkpoints.length : 0
+          Array.isArray(data.checkpoints) ? data.checkpoints.length : 0
         );
-        document.getElementById("kpi-memory").textContent = String(
-          (doctor.memory_db && doctor.memory_db.status) || "unknown"
-        ).toUpperCase();
+        document.getElementById("kpi-memory").textContent = translateMemoryStatus(
+          doctor.memory_db && doctor.memory_db.status
+        );
         document.getElementById("kpi-memory-path").textContent =
           (doctor.memory_db && doctor.memory_db.path) || ".brickai/memory.db";
         document.getElementById("workspace-root-label").textContent =
-          "root: " + (payload.root || ".");
+          t("doctor.root_prefix") + ": " + (data.root || ".");
 
         renderDoctorTools(doctor.optional_tools || {});
-        renderCheckpoints(payload.checkpoints || []);
+        renderCheckpoints(data.checkpoints || []);
       }
 
-      async function loadResources() {
-        const q = document.getElementById("resource-query").value || "";
-        const kind = document.getElementById("resource-kind").value || "";
-        const url =
-          "/api/resources?q=" +
-          encodeURIComponent(q) +
-          (kind ? "&kind=" + encodeURIComponent(kind) : "");
-        const res = await fetchJson(url);
-        const payload = res.data || {};
-        const items = Array.isArray(payload.resources) ? payload.resources : [];
-        document.getElementById("catalog-count-label").textContent =
-          String(items.length) + " matching";
+      function renderResourcesFromPayload(payload) {
+        const data = payload || {};
+        const items = Array.isArray(data.resources) ? data.resources : [];
+        document.getElementById("catalog-count-label").textContent = t("catalog.count", { count: items.length });
         const tbody = document.getElementById("resources-tbody");
         if (!items.length) {
-          tbody.innerHTML = '<tr><td colspan="6" class="muted">No matching resources.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" class="muted">' + escapeHtml(t("catalog.empty")) + "</td></tr>";
           return;
         }
         tbody.innerHTML = items
@@ -858,28 +1165,32 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
           .join("");
       }
 
-      async function searchMemory() {
-        const q = (document.getElementById("memory-query").value || "").trim();
+      function renderMemoryState() {
         const container = document.getElementById("memory-results");
-        if (!q) {
-          container.innerHTML =
-            '<div class="memory-card muted mono">Enter a search query above.</div>';
-          document.getElementById("memory-count-label").textContent = "FTS5 BM25";
+        const countLabel = document.getElementById("memory-count-label");
+        if (lastMemoryState.mode === "initial") {
+          countLabel.textContent = t("memory.badge_default");
+          container.innerHTML = '<div class="memory-card muted mono">' + escapeHtml(t("memory.empty_initial")) + "</div>";
           return;
         }
-        const res = await fetchJson("/api/memory?q=" + encodeURIComponent(q));
-        const payload = res.data || {};
-        const rows = Array.isArray(payload.results) ? payload.results : [];
-        document.getElementById("memory-count-label").textContent =
-          String(rows.length) + " hits";
+        if (lastMemoryState.mode === "blank") {
+          countLabel.textContent = t("memory.badge_default");
+          container.innerHTML = '<div class="memory-card muted mono">' + escapeHtml(t("memory.empty_blank")) + "</div>";
+          return;
+        }
+        const rows = Array.isArray(lastMemoryState.rows) ? lastMemoryState.rows : [];
+        countLabel.textContent = t("memory.hits", { count: rows.length });
         if (!rows.length) {
           container.innerHTML =
-            '<div class="memory-card muted mono">No memory entries matched "' + escapeHtml(q) + '".</div>';
+            '<div class="memory-card muted mono">' +
+            escapeHtml(t("memory.empty_no_match", { query: lastMemoryState.query })) +
+            "</div>";
           return;
         }
         container.innerHTML = rows
           .map(function (row) {
-            const origin = String(row.origin || "local").toUpperCase();
+            const rawOrigin = String(row.origin || "local").toLowerCase();
+            const origin = rawOrigin === "global" ? t("memory.origin.global") : t("memory.origin.local");
             const score = typeof row.score === "number" ? row.score.toFixed(2) : "--";
             return (
               '<div class="memory-card">' +
@@ -894,9 +1205,132 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
           .join("");
       }
 
+      function renderCpFeedback() {
+        const feedback = document.getElementById("cp-feedback");
+        if (!lastCpFeedback) {
+          feedback.textContent = "";
+          return;
+        }
+        if (lastCpFeedback.ok) {
+          feedback.textContent = t("checkpoints.feedback.saved", { task_id: lastCpFeedback.taskId });
+        } else {
+          const msg = lastCpFeedback.message || t("checkpoints.feedback.failed");
+          feedback.textContent = t("checkpoints.feedback.error", { message: msg });
+        }
+      }
+
+      function updateLangToggleUi() {
+        const toggleBtn = document.getElementById("lang-toggle");
+        toggleBtn.setAttribute("data-active-lang", currentLang);
+        toggleBtn.querySelectorAll("[data-lang-opt]").forEach(function (opt) {
+          const isMatch = opt.getAttribute("data-lang-opt") === currentLang;
+          opt.classList.toggle("accent", isMatch);
+        });
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang === "ru" || lang === "en" ? lang : "en";
+        saveStoredLang(currentLang);
+        document.documentElement.setAttribute("lang", currentLang);
+        document.title = t("page.title", { version: BRICKAI_VERSION });
+
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n");
+          if (key) {
+            el.textContent = t(key);
+          }
+        });
+
+        document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n-placeholder");
+          if (key) {
+            el.setAttribute("placeholder", t(key));
+          }
+        });
+
+        document.querySelectorAll("[data-i18n-aria-label]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n-aria-label");
+          if (key) {
+            el.setAttribute("aria-label", t(key));
+          }
+        });
+
+        document.getElementById("theme-toggle").textContent = t(
+          currentTheme === "paper" ? "theme.paper" : "theme.obsidian"
+        );
+        updateLangToggleUi();
+
+        if (lastStatusPayload) {
+          renderStatusFromPayload(lastStatusPayload);
+        } else {
+          document.getElementById("workspace-root-label").textContent = t("doctor.root_prefix") + ": --";
+          document.getElementById("checkpoint-count-label").textContent = t("checkpoints.count", { count: 0 });
+        }
+        if (lastResourcesPayload) {
+          renderResourcesFromPayload(lastResourcesPayload);
+        } else {
+          document.getElementById("catalog-count-label").textContent = t("catalog.count", { count: 0 });
+        }
+        renderMemoryState();
+        renderCpFeedback();
+      }
+
+      function setActiveTab(tab) {
+        activeTab = tab || "overview";
+        const showAll = activeTab === "overview";
+        document.querySelectorAll(".tab-btn[data-tab]").forEach(function (btn) {
+          const selected = btn.getAttribute("data-tab") === activeTab;
+          btn.classList.toggle("is-active", selected);
+          btn.setAttribute("aria-selected", selected ? "true" : "false");
+        });
+
+        document.querySelectorAll("[data-panel]").forEach(function (panel) {
+          const panelName = panel.getAttribute("data-panel");
+          const visible = showAll || panelName === activeTab;
+          panel.classList.toggle("is-hidden", !visible);
+        });
+
+        const splitGrid = document.getElementById("split-grid");
+        const showCheckpoints = showAll || activeTab === "checkpoints";
+        const showMemory = showAll || activeTab === "memory";
+        splitGrid.classList.toggle("is-hidden", !showCheckpoints && !showMemory);
+        splitGrid.classList.toggle("single-col", showCheckpoints !== showMemory);
+      }
+
+      async function loadStatus() {
+        const res = await fetchJson("/api/status");
+        lastStatusPayload = res.data || {};
+        renderStatusFromPayload(lastStatusPayload);
+      }
+
+      async function loadResources() {
+        const q = document.getElementById("resource-query").value || "";
+        const kind = document.getElementById("resource-kind").value || "";
+        const url =
+          "/api/resources?q=" +
+          encodeURIComponent(q) +
+          (kind ? "&kind=" + encodeURIComponent(kind) : "");
+        const res = await fetchJson(url);
+        lastResourcesPayload = res.data || {};
+        renderResourcesFromPayload(lastResourcesPayload);
+      }
+
+      async function searchMemory() {
+        const q = (document.getElementById("memory-query").value || "").trim();
+        if (!q) {
+          lastMemoryState = { mode: "blank", query: "", rows: [] };
+          renderMemoryState();
+          return;
+        }
+        const res = await fetchJson("/api/memory?q=" + encodeURIComponent(q));
+        const payload = res.data || {};
+        const rows = Array.isArray(payload.results) ? payload.results : [];
+        lastMemoryState = { mode: "results", query: q, rows: rows };
+        renderMemoryState();
+      }
+
       document.getElementById("checkpoint-form").addEventListener("submit", async function (ev) {
         ev.preventDefault();
-        const feedback = document.getElementById("cp-feedback");
         const payload = {
           task_id: document.getElementById("cp-task-id").value.trim(),
           status: document.getElementById("cp-status").value,
@@ -911,18 +1345,32 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
           body: JSON.stringify(payload)
         });
         if (res.data && res.data.ok) {
-          feedback.textContent = "Saved checkpoint " + payload.task_id + ".";
+          lastCpFeedback = { ok: true, taskId: payload.task_id, message: "" };
+          renderCpFeedback();
           await loadStatus();
         } else {
-          feedback.textContent = "Error: " + ((res.data && res.data.message) || "Failed to save checkpoint.");
+          lastCpFeedback = { ok: false, taskId: payload.task_id, message: (res.data && res.data.message) || "" };
+          renderCpFeedback();
         }
+      });
+
+      document.getElementById("lang-toggle").addEventListener("click", function () {
+        applyLanguage(currentLang === "ru" ? "en" : "ru");
       });
 
       document.getElementById("theme-toggle").addEventListener("click", function () {
         const htmlEl = document.documentElement;
-        const next = htmlEl.getAttribute("data-theme") === "paper" ? "obsidian" : "paper";
-        htmlEl.setAttribute("data-theme", next);
-        this.textContent = next === "paper" ? "Theme: Paper" : "Theme: Obsidian";
+        currentTheme = htmlEl.getAttribute("data-theme") === "paper" ? "obsidian" : "paper";
+        htmlEl.setAttribute("data-theme", currentTheme);
+        this.textContent = t(currentTheme === "paper" ? "theme.paper" : "theme.obsidian");
+      });
+
+      document.querySelector(".tabs-bar").addEventListener("click", function (ev) {
+        const btn = ev.target && ev.target.closest ? ev.target.closest("button[data-tab]") : null;
+        if (!btn) {
+          return;
+        }
+        setActiveTab(btn.getAttribute("data-tab") || "overview");
       });
 
       document.getElementById("refresh-btn").addEventListener("click", function () {
@@ -953,14 +1401,16 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
         const cmd = btn.getAttribute("data-copy") || "";
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(cmd).then(function () {
-            btn.textContent = reducedMotion ? "Copied" : "Copied";
+            btn.textContent = reducedMotion ? t("action.copied") : t("action.copied");
             window.setTimeout(function () {
-              btn.textContent = "Copy";
+              btn.textContent = t("action.copy");
             }, 1200);
           });
         }
       });
 
+      applyLanguage(currentLang);
+      setActiveTab(activeTab);
       loadStatus();
       loadResources();
     })();
@@ -972,7 +1422,12 @@ _CONTROL_PLANE_HTML_TEMPLATE = """<!DOCTYPE html>
 
 def render_control_plane_html() -> str:
     """Render the self-contained, zero-AI-slop BrickAITools Control Plane HTML."""
-    return _CONTROL_PLANE_HTML_TEMPLATE.replace("__BRICKAI_VERSION__", html.escape(__version__))
+    safe_i18n_json = json.dumps(I18N, ensure_ascii=False).replace("</", "<\\/")
+    return (
+        _CONTROL_PLANE_HTML_TEMPLATE
+        .replace("__BRICKAI_VERSION__", html.escape(__version__))
+        .replace("__BRICKAI_I18N__", safe_i18n_json)
+    )
 
 
 def _resolve_workspace_root(root: str | Path | None) -> Path:

@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "title": "BrickAITools Studio Keynote",
+  "subtitle": "Deterministic verification from manifest to shipped artifact",
+  "author": "BrickAITools Core",
+  "engine": "slidev",
+  "theme": "default",
+  "aspect_ratio": "16:9",
+  "slides": [
+    {
+      "id": "cover",
+      "layout": "cover-hero",
+      "title": "BrickAITools v4.0",
+      "subtitle": "Config-driven engineering and creative verification",
+      "notes": "Introduce the unified manifest and Spec-Gate workflow."
+    },
+    {
+      "id": "architecture",
+      "layout": "split-40-60",
+      "title": "Single Source Manifests",
+      "bullets": [
+        "Author one structured JSON manifest per deliverable",
+        "Compile cleanly to Slidev, Reveal.js, or Marp",
+        "Enforce layout alternation and zero overflow"
+      ],
+      "notes": "Show why manifest-first decks stay consistent across revisions."
+    },
+    {
+      "id": "metrics",
+      "layout": "big-metric-callout",
+      "title": "Quality Budgets",
+      "metrics": [
+        {
+          "label": "Words Per Slide",
+          "value": "<= 50",
+          "delta": "anti-word-soup"
+        },
+        {
+          "label": "Open Whitespace",
+          "value": ">= 40%",
+          "delta": "1280x720"
+        }
+      ],
+      "notes": "Emphasize readable slides with verbal detail in notes."
+    },
+    {
+      "id": "guardrails",
+      "layout": "bento-grid",
+      "title": "Automated Gates",
+      "cards": [
+        {
+          "title": "Schema Check",
+          "description": "Validates required deck structure and engines"
+        },
+        {
+          "title": "Layout Rhythm",
+          "description": "Rejects consecutive duplicate slide layouts"
+        },
+        {
+          "title": "DOM Verifier",
+          "description": "Confirms zero clipping at 1280x720"
+        }
+      ],
+      "notes": "Walk through the three verification passes."
+    },
+    {
+      "id": "closing",
+      "layout": "closing-cta",
+      "title": "Verify Before Export",
+      "cta": {
+        "label": "brickai deck verify --manifest deck.manifest.json",
+        "url": "#cover"
+      },
+      "notes": "Close with the repeatable local verify command."
+    }
+  ]
+}

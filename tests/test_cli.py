@@ -857,3 +857,55 @@ def test_cli_v4_design_dna_parallel_and_live_mcp_bridges(
     assert bs_payload["syntax_valid"] is True
     assert (tmp_path / "scripts" / "export_cube.py").is_file()
 
+    # 4. `new` + `memory sync`
+    rc_new = main(
+        [
+            "new",
+            "creative-landing",
+            "demo-landing",
+            "--name",
+            "demo-landing",
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_new == 0
+    new_payload = json.loads(capsys.readouterr().out)
+    assert new_payload["ok"] is True
+    assert (tmp_path / "demo-landing" / "site.manifest.json").is_file()
+
+    rc_exp = main(
+        [
+            "memory",
+            "sync",
+            "export",
+            "--file",
+            ".brickai/team_memory.json",
+            "--global-root",
+            str(tmp_path),
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_exp == 0
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+
+    rc_imp = main(
+        [
+            "memory",
+            "sync",
+            "import",
+            "--file",
+            ".brickai/team_memory.json",
+            "--global-root",
+            str(tmp_path),
+            "--root",
+            str(tmp_path),
+            "--json",
+        ]
+    )
+    assert rc_imp == 0
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+
