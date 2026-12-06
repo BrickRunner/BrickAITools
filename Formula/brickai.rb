@@ -4,8 +4,7 @@ class Brickai < Formula
   desc "AI Engineering & Creative Studio OS (CLI, MCP Control Plane, Local Web UI)"
   homepage "https://github.com/BrickRunner/BrickAITools"
   url "https://github.com/BrickRunner/BrickAITools/archive/refs/tags/v4.0.0.tar.gz"
-  # Replace with the SHA-256 of the v4.0.0 GitHub release tarball when tagging.
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "1489b451d78fefcfdcc7d5dbf0f132e15c49e0d75001cdf9161fa729c388d032"
   license "MIT"
   head "https://github.com/BrickRunner/BrickAITools.git", branch: "main"
 
