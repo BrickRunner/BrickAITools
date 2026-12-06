@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -891,3 +892,165 @@ def test_video_studio_escape_hatches_custom_scenes_and_css(tmp_path: Path) -> No
     assert "custom-imperative" in srt_text
     sb_html = (hf_out / "storyboard.html").read_text(encoding="utf-8")
     assert "Custom slot:" in sb_html
+
+
+def test_render_video_hyperframes_ffmpeg_direct_fallback_mocked(tmp_path: Path) -> None:
+    proj_dir = tmp_path / "hf-proj"
+    proj_dir.mkdir()
+    manifest_path = proj_dir / "video.manifest.json"
+    manifest_path.write_text(CLEAN_FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+
+    # 1. Manifest input without hyperframes CLI, with ffmpeg installed and no audio file on disk
+    with (
+        patch(
+            "brickai.studios.video_builder.shutil.which",
+            side_effect=lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None,
+        ),
+        patch("brickai.studios.video_builder.subprocess.run") as mock_run,
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["/usr/bin/ffmpeg"],
+            returncode=0,
+            stdout="",
+            stderr="",
+        )
+        res = render_video(manifest_path, root=tmp_path)
+
+    assert res["ok"] is True
+    assert res["engine"] == "hyperframes"
+    assert res["backend"] == "ffmpeg-direct"
+    assert res["output_path"] == str(proj_dir / "dist" / "output.mp4")
+    assert res["total_duration_sec"] == 27.0
+    assert res["audio_muxed"] is False
+    cmd = res["planned_command"]
+    assert cmd[0] == "/usr/bin/ffmpeg"
+    assert "-f" in cmd and "lavfi" in cmd
+    assert any(arg.startswith("color=c=#090d16:s=1920x1080:d=") for arg in cmd)
+    assert "-t" in cmd and cmd[cmd.index("-t") + 1] == "27.0"
+
+    # 2. Pre-built Hyperframes directory with audio/voiceover.wav muxes the WAV track
+    built_dir = tmp_path / "hf-built-vo"
+    build_video(manifest_path, built_dir, engine_override="hyperframes", root=tmp_path)
+    vo_wav = built_dir / "audio" / "voiceover.wav"
+    _write_test_wav(vo_wav, 27.0)
+
+    with (
+        patch(
+            "brickai.studios.video_builder.shutil.which",
+            side_effect=lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None,
+        ),
+        patch("brickai.studios.video_builder.subprocess.run") as mock_run,
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["/usr/bin/ffmpeg"],
+            returncode=0,
+            stdout="",
+            stderr="",
+        )
+        vo_res = render_video(built_dir, root=tmp_path)
+
+    assert vo_res["ok"] is True
+    assert vo_res["backend"] == "ffmpeg-direct"
+    assert vo_res["audio_muxed"] is True
+    assert vo_res["total_duration_sec"] == 27.0
+    assert vo_res["output_path"] == str(built_dir / "output.mp4")
+    assert str(vo_wav.resolve()) in vo_res["planned_command"]
+    assert "-c:a" in vo_res["planned_command"] and "aac" in vo_res["planned_command"]
+
+    # 3. Non-zero ffmpeg exit code reports RENDER_FAILED with backend preserved
+    with (
+        patch(
+            "brickai.studios.video_builder.shutil.which",
+            side_effect=lambda name: "/usr/bin/ffmpeg" if name == "ffmpeg" else None,
+        ),
+        patch("brickai.studios.video_builder.subprocess.run") as mock_run,
+    ):
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["/usr/bin/ffmpeg"],
+            returncode=1,
+            stdout="",
+            stderr="ffmpeg failed",
+        )
+        fail_res = render_video(built_dir, root=tmp_path)
+
+    assert fail_res["ok"] is False
+    assert fail_res["backend"] == "ffmpeg-direct"
+    assert fail_res["code"] == "RENDER_FAILED"
+    assert fail_res["output_path"] is None
+
+
+def test_render_video_hyperframes_ffmpeg_direct_real_ffmpeg(tmp_path: Path) -> None:
+    real_ffmpeg = shutil.which("ffmpeg")
+    if real_ffmpeg is None:
+        pytest.skip("ffmpeg binary not installed on PATH")
+
+    manifest = {
+        "schema_version": "2.1",
+        "title": "Real FFmpeg Slideshow",
+        "engine": "hyperframes",
+        "resolution": "1280x720",
+        "fps": 24,
+        "theme": {"bg": "#090d16", "fg": "#f8fafc", "accent": "#38bdf8", "font": "Inter"},
+        "scenes": [
+            {
+                "id": "intro",
+                "archetype": "title-card",
+                "duration_sec": 1.0,
+                "headline": "Intro",
+                "caption": "Opening beat.",
+            },
+            {
+                "id": "outro",
+                "archetype": "outro-cta",
+                "duration_sec": 1.0,
+                "headline": "Outro",
+                "caption": "Closing beat.",
+            },
+        ],
+    }
+
+    vo_dir = tmp_path / "real-vo"
+    vo_res = synthesize_voiceover(
+        manifest,
+        vo_dir,
+        auto_sync=True,
+        mock_durations={"intro": 1.0, "outro": 1.0},
+        root=tmp_path,
+    )
+    assert vo_res["ok"] is True
+
+    with patch(
+        "brickai.studios.video_builder.shutil.which",
+        side_effect=lambda name: real_ffmpeg if name == "ffmpeg" else None,
+    ):
+        render_res = render_video(vo_dir, root=tmp_path)
+
+    assert render_res["ok"] is True, render_res
+    assert render_res["backend"] == "ffmpeg-direct"
+    assert render_res["audio_muxed"] is True
+    assert render_res["total_duration_sec"] == pytest.approx(3.0, abs=0.01)
+    out_mp4 = Path(render_res["output_path"])
+    assert out_mp4.is_file()
+    assert out_mp4.stat().st_size > 1000
+
+    real_ffprobe = shutil.which("ffprobe")
+    if real_ffprobe is not None:
+        probe = subprocess.run(
+            [
+                real_ffprobe,
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration:stream=codec_type,width,height",
+                "-of",
+                "json",
+                str(out_mp4),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        info = json.loads(probe.stdout)
+        stream_types = {s["codec_type"] for s in info["streams"]}
+        assert stream_types == {"video", "audio"}
+        assert float(info["format"]["duration"]) == pytest.approx(3.0, abs=0.15)

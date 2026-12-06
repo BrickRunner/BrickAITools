@@ -2118,6 +2118,263 @@ def _video_missing_binary_remediation(
     )
 
 
+_HEX6_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+_HEX3_RE = re.compile(r"^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$")
+_HEX0X_RE = re.compile(r"^0x([0-9a-fA-F]{6})$", re.IGNORECASE)
+_RGB_RE = re.compile(r"^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$", re.IGNORECASE)
+_COLOR_NAME_RE = re.compile(r"^[A-Za-z]+$")
+
+
+def _normalize_ffmpeg_color(value: Any, fallback: str = "#090d16") -> str:
+    """Sanitize a CSS color value into a safe FFmpeg color literal."""
+    if not isinstance(value, str):
+        return fallback
+    raw = value.strip()
+    if _HEX6_RE.match(raw):
+        return raw.lower()
+    m3 = _HEX3_RE.match(raw)
+    if m3:
+        return "#" + "".join(ch * 2 for ch in m3.groups()).lower()
+    m0x = _HEX0X_RE.match(raw)
+    if m0x:
+        return f"#{m0x.group(1).lower()}"
+    mrgb = _RGB_RE.match(raw)
+    if mrgb:
+        r, g, b = (min(255, int(part)) for part in mrgb.groups())
+        return f"#{r:02x}{g:02x}{b:02x}"
+    if _COLOR_NAME_RE.match(raw):
+        return raw.lower()
+    return fallback
+
+
+def _resolve_local_audio_asset(
+    candidates: list[str],
+    search_dirs: list[Path],
+    root: str | Path | None,
+) -> Path | None:
+    """Locate an existing local audio file without escaping workspace root."""
+    root_resolved = Path(root).resolve() if root is not None else None
+    for base_dir in search_dirs:
+        base_resolved = base_dir.resolve()
+        for rel in candidates:
+            if not rel or not isinstance(rel, str):
+                continue
+            raw_path = Path(rel)
+            candidate = (raw_path if raw_path.is_absolute() else base_resolved / raw_path).resolve()
+            if root_resolved is not None:
+                if not candidate.is_relative_to(root_resolved):
+                    continue
+            elif not candidate.is_relative_to(base_resolved):
+                continue
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def _try_load_json_dict(path: Path) -> dict[str, Any] | None:
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _extract_hyperframes_render_spec(
+    work_dir: Path,
+    manifest: dict[str, Any] | None,
+    source_dir: Path | None,
+    root: str | Path | None,
+) -> dict[str, Any]:
+    """Extract resolution, fps, theme colors, scene durations, and local audio for FFmpeg."""
+    if manifest is None:
+        local_manifest = work_dir / "video.manifest.json"
+        if local_manifest.is_file():
+            manifest = _try_load_json_dict(local_manifest)
+
+    resolution = "1920x1080"
+    fps = 30
+    bg = "#090d16"
+    accent = "#38bdf8"
+    scene_durations: list[float] = []
+    voiceover_candidates: list[str] = []
+
+    if isinstance(manifest, dict):
+        raw_res = str(manifest.get("resolution") or "")
+        if raw_res in ALLOWED_RESOLUTIONS or re.match(r"^\d+x\d+$", raw_res):
+            resolution = raw_res
+        raw_fps = manifest.get("fps")
+        if isinstance(raw_fps, int) and not isinstance(raw_fps, bool) and raw_fps > 0:
+            fps = raw_fps
+        theme = manifest.get("theme")
+        if isinstance(theme, dict):
+            bg = _normalize_ffmpeg_color(theme.get("bg"), "#090d16")
+            accent = _normalize_ffmpeg_color(theme.get("accent"), "#38bdf8")
+        for scene in manifest.get("scenes") or []:
+            if isinstance(scene, dict) and _is_number(scene.get("duration_sec")):
+                scene_durations.append(max(DURATION_MIN_SEC, float(scene["duration_sec"])))
+        audio_cfg = manifest.get("audio")
+        if isinstance(audio_cfg, dict) and isinstance(audio_cfg.get("voiceover"), str):
+            vo_val = audio_cfg["voiceover"].strip()
+            if vo_val:
+                voiceover_candidates.append(vo_val)
+    else:
+        index_html = work_dir / "index.html"
+        if index_html.is_file():
+            html_text = index_html.read_text(encoding="utf-8", errors="replace")
+            res_match = re.search(r'data-resolution="(\d+x\d+)"', html_text)
+            if res_match:
+                resolution = res_match.group(1)
+            fps_match = re.search(r'data-fps="(\d+)"', html_text)
+            if fps_match:
+                fps = max(1, int(fps_match.group(1)))
+            tl_match = re.search(r"const\s+timeline\s*=\s*(\[.*?\]);", html_text)
+            if tl_match:
+                try:
+                    tl_items = json.loads(tl_match.group(1).replace("<\\/", "</"))
+                    if isinstance(tl_items, list):
+                        for item in tl_items:
+                            if isinstance(item, dict) and _is_number(item.get("duration")):
+                                scene_durations.append(max(DURATION_MIN_SEC, float(item["duration"])))
+                except json.JSONDecodeError:
+                    pass
+
+        styles_css = work_dir / "styles.css"
+        if styles_css.is_file():
+            css_text = styles_css.read_text(encoding="utf-8", errors="replace")
+            bg_match = re.search(r"--bg:\s*([^;]+);", css_text)
+            if bg_match:
+                bg = _normalize_ffmpeg_color(bg_match.group(1), "#090d16")
+            acc_match = re.search(r"--accent:\s*([^;]+);", css_text)
+            if acc_match:
+                accent = _normalize_ffmpeg_color(acc_match.group(1), "#38bdf8")
+
+        render_sh = work_dir / "render.sh"
+        if render_sh.is_file():
+            sh_text = render_sh.read_text(encoding="utf-8", errors="replace")
+            if not scene_durations:
+                dur_match = re.search(r"^DURATION=([0-9.]+)\s*$", sh_text, re.MULTILINE)
+                if dur_match:
+                    scene_durations.append(max(DURATION_MIN_SEC, float(dur_match.group(1))))
+            vo_match = re.search(r"^VOICEOVER=(.+)$", sh_text, re.MULTILINE)
+            if vo_match:
+                try:
+                    vo_parsed = json.loads(vo_match.group(1).strip())
+                    if isinstance(vo_parsed, str) and vo_parsed.strip():
+                        voiceover_candidates.append(vo_parsed.strip())
+                except json.JSONDecodeError:
+                    pass
+
+    if not scene_durations:
+        scene_durations = [3.0]
+
+    for default_vo in ("audio/voiceover.wav", "audio/_combined_voiceover.wav"):
+        if default_vo not in voiceover_candidates:
+            voiceover_candidates.append(default_vo)
+
+    search_dirs = [work_dir]
+    if source_dir is not None and source_dir.resolve() != work_dir.resolve():
+        search_dirs.append(source_dir)
+    voiceover_path = _resolve_local_audio_asset(voiceover_candidates, search_dirs, root)
+
+    width, height = _parse_resolution(resolution)
+    total_duration_sec = round(sum(scene_durations), 3)
+    return {
+        "width": width,
+        "height": height,
+        "fps": fps,
+        "bg": bg,
+        "accent": accent,
+        "scene_durations": scene_durations,
+        "total_duration_sec": total_duration_sec,
+        "voiceover_path": voiceover_path,
+    }
+
+
+def _build_ffmpeg_direct_command(
+    ffmpeg_bin: str,
+    spec: dict[str, Any],
+    out_mp4: Path,
+) -> list[str]:
+    width: int = spec["width"]
+    height: int = spec["height"]
+    fps: int = spec["fps"]
+    bg: str = spec["bg"]
+    accent: str = spec["accent"]
+    scene_durations: list[float] = spec["scene_durations"]
+    total_duration_sec: float = spec["total_duration_sec"]
+    voiceover_path: Path | None = spec["voiceover_path"]
+
+    cmd: list[str] = [ffmpeg_bin, "-y", "-hide_banner", "-loglevel", "error"]
+    filters: list[str] = []
+    v_labels: list[str] = []
+    bar_h = max(4, height // 90)
+    bar_y = height - bar_h
+    num_scenes = len(scene_durations)
+
+    for idx, dur in enumerate(scene_durations):
+        cmd.extend(["-f", "lavfi", "-i", f"color=c={bg}:s={width}x{height}:d={dur}:r={fps}"])
+        bar_w = max(1, int(round(width * ((idx + 1) / num_scenes))))
+        filters.append(f"[{idx}:v]drawbox=x=0:y={bar_y}:w={bar_w}:h={bar_h}:color={accent}:t=fill[v{idx}]")
+        v_labels.append(f"[v{idx}]")
+
+    joined_v = "".join(v_labels)
+    filters.append(f"{joined_v}concat=n={num_scenes}:v=1:a=0,format=yuv420p[v]")
+
+    if voiceover_path is not None:
+        audio_idx = num_scenes
+        cmd.extend(["-i", str(voiceover_path)])
+        filters.append(f"[{audio_idx}:a]apad[a]")
+
+    cmd.extend(["-filter_complex", ";".join(filters), "-map", "[v]"])
+    if voiceover_path is not None:
+        cmd.extend(["-map", "[a]"])
+    cmd.extend(["-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage"])
+    if voiceover_path is not None:
+        cmd.extend(["-c:a", "aac"])
+    cmd.extend(["-t", str(total_duration_sec), "-movflags", "+faststart", str(out_mp4)])
+    return cmd
+
+
+def _render_hyperframes_ffmpeg_direct(
+    ffmpeg_bin: str,
+    work_dir: Path,
+    manifest: dict[str, Any] | None,
+    source_dir: Path | None,
+    root: str | Path | None,
+) -> dict[str, Any]:
+    """Render a playable slideshow MP4 directly via FFmpeg when Hyperframes CLI is absent."""
+    spec = _extract_hyperframes_render_spec(work_dir, manifest, source_dir, root)
+    out_mp4 = work_dir / "output.mp4"
+    cmd = _build_ffmpeg_direct_command(ffmpeg_bin, spec, out_mp4)
+    proc = subprocess.run(
+        cmd,
+        cwd=str(work_dir),
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    rc = proc.returncode
+    result: dict[str, Any] = {
+        "ok": rc == 0,
+        "engine": "hyperframes",
+        "backend": "ffmpeg-direct",
+        "work_dir": str(work_dir),
+        "output_path": str(out_mp4) if rc == 0 else None,
+        "planned_command": cmd,
+        "total_duration_sec": spec["total_duration_sec"],
+        "audio_muxed": spec["voiceover_path"] is not None,
+        "returncode": rc,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+    }
+    if rc != 0:
+        result["code"] = "RENDER_FAILED"
+        result["remediation"] = (
+            f"FFmpeg direct render exited with code {rc}. Review stderr and run `{' '.join(cmd)}` manually."
+        )
+    return result
+
+
 def render_video(
     target_dir_or_manifest: str | Path,
     out_dir: str | Path | None = None,
@@ -2132,19 +2389,24 @@ def render_video(
 
     work_dir: Path
     detected_engine: str | None = None
+    loaded_manifest: dict[str, Any] | None = None
+    source_dir: Path | None = None
 
     if resolved.is_file() and resolved.suffix.lower() == ".json":
+        source_dir = resolved.parent
         build_dir = _resolve_path(out_dir, root) if out_dir is not None else (resolved.parent / "dist")
         build_res = build_video(resolved, out_dir=build_dir, engine_override=engine, root=root)
         if not build_res.get("ok"):
             return build_res
         work_dir = build_dir
         detected_engine = str(build_res["engine"])
+        loaded_manifest = _try_load_json_dict(resolved)
     elif resolved.is_dir():
         detected_engine = _detect_built_video_engine(resolved)
         if detected_engine is not None:
             work_dir = resolved
         elif (resolved / "video.manifest.json").is_file():
+            source_dir = resolved
             manifest_file = resolved / "video.manifest.json"
             build_dir = _resolve_path(out_dir, root) if out_dir is not None else (resolved / "dist")
             build_res = build_video(manifest_file, out_dir=build_dir, engine_override=engine, root=root)
@@ -2152,6 +2414,7 @@ def render_video(
                 return build_res
             work_dir = build_dir
             detected_engine = str(build_res["engine"])
+            loaded_manifest = _try_load_json_dict(manifest_file)
         else:
             return {
                 "ok": False,
@@ -2178,6 +2441,14 @@ def render_video(
             "message": f"Could not determine a supported video engine in {work_dir}.",
             "remediation": "Ensure the directory was compiled with `brickai video build`.",
         }
+
+    if detected_engine == "hyperframes":
+        hyperframes_bin = shutil.which("hyperframes")
+        ffmpeg_bin = shutil.which("ffmpeg")
+        if hyperframes_bin is None and ffmpeg_bin is not None:
+            return _render_hyperframes_ffmpeg_direct(
+                ffmpeg_bin, work_dir, loaded_manifest, source_dir, root
+            )
 
     planned_command, expected_output = _video_render_plan(detected_engine, work_dir)
     required_bins = _VIDEO_ENGINE_REQUIRED_BINARIES[detected_engine]

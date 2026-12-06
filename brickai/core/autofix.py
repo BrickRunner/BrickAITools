@@ -15,10 +15,12 @@ except ModuleNotFoundError:  # direct script execution fallback
     from paths import resolve_within_root
 
 PYTHON_EXTS = frozenset({".py"})
+TS_EXTS = frozenset({".ts", ".tsx"})
 JS_FAMILY_EXTS = frozenset({".js", ".ts", ".tsx", ".jsx"})
 WEB_EXTRA_EXTS = frozenset({".css", ".json"})
 JS_WEB_EXTS = JS_FAMILY_EXTS | WEB_EXTRA_EXTS
 GO_EXTS = frozenset({".go"})
+RUST_EXTS = frozenset({".rs"})
 
 
 def _run_cmd(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -28,6 +30,7 @@ def _run_cmd(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         check=False,
+        shell=False,
     )
 
 
@@ -86,7 +89,8 @@ def _collect_subprocess_error(
 ) -> None:
     if proc.returncode == 0:
         return
-    output = (proc.stderr or proc.stdout or f"{tool_name} exited with code {proc.returncode}").strip()
+    parts = [part.strip() for part in (proc.stderr, proc.stdout) if part and part.strip()]
+    output = "\n".join(parts) if parts else f"{tool_name} exited with code {proc.returncode}"
     remaining_errors.append(
         {
             "file": str(files[0]) if len(files) == 1 else ", ".join(str(f) for f in files),
@@ -96,9 +100,69 @@ def _collect_subprocess_error(
     )
 
 
+def _run_typecheckers(
+    valid_files: list[Path],
+    work_root: Path,
+    remaining_errors: list[dict[str, Any]],
+) -> list[str]:
+    """Detect and run available language type-checkers safely inside ``work_root``."""
+    typecheckers_run: list[str] = []
+    ts_files = [f for f in valid_files if f.suffix.lower() in TS_EXTS]
+    py_files = [f for f in valid_files if f.suffix.lower() in PYTHON_EXTS]
+    go_files = [f for f in valid_files if f.suffix.lower() in GO_EXTS]
+    rs_files = [f for f in valid_files if f.suffix.lower() in RUST_EXTS]
+
+    if ts_files:
+        tsc_bin = shutil.which("tsc")
+        if tsc_bin:
+            _record_tool(typecheckers_run, "tsc")
+            cmd = (
+                [tsc_bin, "--noEmit"]
+                if (work_root / "tsconfig.json").is_file()
+                else [tsc_bin, "--noEmit", *[str(f) for f in ts_files]]
+            )
+            proc = _run_cmd(cmd, work_root)
+            _collect_subprocess_error(proc, "tsc", ts_files, remaining_errors)
+
+    if py_files:
+        pyright_bin = shutil.which("pyright")
+        mypy_bin = shutil.which("mypy")
+        if pyright_bin:
+            _record_tool(typecheckers_run, "pyright")
+            proc = _run_cmd([pyright_bin, *[str(f) for f in py_files]], work_root)
+            _collect_subprocess_error(proc, "pyright", py_files, remaining_errors)
+        elif mypy_bin:
+            _record_tool(typecheckers_run, "mypy")
+            proc = _run_cmd([mypy_bin, *[str(f) for f in py_files]], work_root)
+            _collect_subprocess_error(proc, "mypy", py_files, remaining_errors)
+
+    if go_files:
+        go_bin = shutil.which("go")
+        if go_bin:
+            _record_tool(typecheckers_run, "go vet")
+            cmd = (
+                [go_bin, "vet", "./..."]
+                if (work_root / "go.mod").is_file()
+                else [go_bin, "vet", *[str(f) for f in go_files]]
+            )
+            proc = _run_cmd(cmd, work_root)
+            _collect_subprocess_error(proc, "go vet", go_files, remaining_errors)
+
+    if rs_files:
+        cargo_bin = shutil.which("cargo")
+        if cargo_bin:
+            _record_tool(typecheckers_run, "cargo check")
+            proc = _run_cmd([cargo_bin, "check"], work_root)
+            _collect_subprocess_error(proc, "cargo check", rs_files, remaining_errors)
+
+    return typecheckers_run
+
+
 def autofix_files(
     paths: list[str | Path],
     root: Path | str | None = None,
+    *,
+    typecheck: bool = False,
 ) -> dict[str, Any]:
     """Run deterministic formatters/linters or safe built-in normalizers on ``paths``."""
     work_root = Path(root).resolve() if root is not None else Path.cwd().resolve()
@@ -192,6 +256,10 @@ def autofix_files(
             for go_file in go_files:
                 _normalize_text_file(go_file)
 
+    typecheckers_run: list[str] = []
+    if typecheck and valid_files:
+        typecheckers_run = _run_typecheckers(valid_files, work_root, remaining_errors)
+
     fixed_files: list[str] = []
     for target in valid_files:
         try:
@@ -205,5 +273,6 @@ def autofix_files(
         "ok": len(remaining_errors) == 0,
         "fixed_files": fixed_files,
         "tools_used": tools_used,
+        "typecheckers_run": typecheckers_run,
         "remaining_errors": remaining_errors,
     }

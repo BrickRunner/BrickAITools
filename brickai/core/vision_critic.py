@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import base64
 import copy
+import json
+import os
 from pathlib import Path
+import re
 import struct
 from typing import Any, Callable
+import urllib.error
+import urllib.parse
+import urllib.request
 
 try:
     from brickai.core.paths import resolve_within_root
@@ -649,3 +656,320 @@ def critique_visual_artifacts(
         "manifest_patches": manifest_patches,
         "artifacts": artifacts,
     }
+
+
+_VLM_SYSTEM_PROMPT = (
+    "You are a strict multimodal visual design critic. Evaluate the attached visual "
+    "artifacts against the provided studio rubric. Respond ONLY with a valid JSON object "
+    "containing keys: approved (bool), score (float 0.0-1.0), defects (list of objects "
+    "with code, severity, message, remediation), and manifest_patches (list of patch objects)."
+)
+_CODE_FENCE_RE = re.compile(r"^\s*```(?:[a-zA-Z0-9_-]+)?\s*\n?(.*?)\n?\s*```\s*$", re.DOTALL)
+
+
+def _validate_vlm_config(model: str, base_url: str, timeout: int | float) -> str:
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError("model must be a non-empty string.")
+    if not isinstance(base_url, str) or not base_url.strip():
+        raise ValueError("base_url must be a non-empty http(s) URL.")
+    parsed = urllib.parse.urlparse(base_url.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError(f"base_url must be an http(s) URL; got {base_url!r}.")
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+        raise ValueError("timeout must be a positive number.")
+    return base_url.strip().rstrip("/")
+
+
+def _encode_packet_pngs(packet: dict[str, Any]) -> list[str]:
+    """Read and base64-encode existing .png artifacts referenced in ``packet['artifacts']``."""
+    encoded: list[str] = []
+    for item in packet.get("artifacts") or []:
+        if not isinstance(item, dict):
+            continue
+        if item.get("exists") is False:
+            continue
+        raw_path = item.get("path")
+        if not isinstance(raw_path, (str, Path)):
+            continue
+        target = Path(raw_path)
+        if item.get("kind") != "png" and target.suffix.lower() != ".png":
+            continue
+        try:
+            if not target.is_file():
+                continue
+            raw_bytes = target.read_bytes()
+        except OSError:
+            continue
+        if raw_bytes:
+            encoded.append(base64.b64encode(raw_bytes).decode("ascii"))
+    return encoded
+
+
+def _build_vlm_prompt(packet: dict[str, Any]) -> str:
+    """Serialize studio rubric, artifact metadata, and prior defects into a VLM prompt."""
+    payload = {
+        "studio": packet.get("studio"),
+        "iteration": packet.get("iteration"),
+        "max_iterations": packet.get("max_iterations"),
+        "expected_viewports": packet.get("expected_viewports"),
+        "rubric": packet.get("rubric"),
+        "artifacts": packet.get("artifacts"),
+        "deterministic_ok": packet.get("deterministic_ok"),
+        "deterministic_defects": packet.get("deterministic_defects"),
+        "prior_defects": packet.get("prior_defects"),
+        "instructions": packet.get("instructions"),
+    }
+    return (
+        "Evaluate the attached visual artifacts using this studio critique packet:\n\n"
+        f"{json.dumps(payload, indent=2)}\n\n"
+        "Return ONLY a JSON object with keys: approved, score, defects, manifest_patches."
+    )
+
+
+def _error_verdict(code: str, message: str, remediation: str) -> dict[str, Any]:
+    return {
+        "approved": False,
+        "score": 0.0,
+        "defects": [
+            {
+                "code": code,
+                "severity": "error",
+                "message": message,
+                "remediation": remediation,
+            }
+        ],
+        "manifest_patches": [],
+    }
+
+
+def _extract_json_object(raw_text: str) -> dict[str, Any]:
+    if not isinstance(raw_text, str) or not raw_text.strip():
+        raise ValueError("Empty response content from vision critic model.")
+    cleaned = raw_text.strip()
+    fence_match = _CODE_FENCE_RE.match(cleaned)
+    if fence_match:
+        cleaned = fence_match.group(1).strip()
+
+    try:
+        parsed = json.loads(cleaned)
+    except json.JSONDecodeError:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start == -1 or end <= start:
+            raise
+        parsed = json.loads(cleaned[start : end + 1])
+
+    if not isinstance(parsed, dict):
+        raise ValueError("Vision critic model output must decode to a JSON object.")
+    return parsed
+
+
+def _parse_vlm_verdict_text(
+    raw_text: str,
+    deterministic_defects: list[dict[str, Any]],
+) -> dict[str, Any]:
+    try:
+        parsed = _extract_json_object(raw_text)
+        approved, score, defects, manifest_patches = _normalize_critic_verdict(
+            parsed, deterministic_defects
+        )
+    except (json.JSONDecodeError, ValueError, TypeError) as exc:
+        return _error_verdict(
+            "VISION_CRITIC_PARSE_ERROR",
+            f"Failed to parse vision critic JSON verdict: {exc}",
+            "Ensure the VLM returns valid JSON with keys: approved, score, defects, manifest_patches.",
+        )
+    return {
+        "approved": approved,
+        "score": score,
+        "defects": defects,
+        "manifest_patches": manifest_patches,
+    }
+
+
+def _post_vlm_json(
+    url: str,
+    payload: dict[str, Any],
+    headers: dict[str, str],
+    timeout: int | float,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = getattr(resp, "status", 200)
+            if isinstance(status, int) and status >= 400:
+                return None, _error_verdict(
+                    "VISION_CRITIC_HTTP_ERROR",
+                    f"Vision critic endpoint {url} returned HTTP {status}.",
+                    "Check VLM endpoint health, model availability, and credentials.",
+                )
+            raw_resp = resp.read().decode("utf-8", errors="replace")
+        data = json.loads(raw_resp)
+    except urllib.error.HTTPError as exc:
+        return None, _error_verdict(
+            "VISION_CRITIC_HTTP_ERROR",
+            f"Vision critic endpoint {url} returned HTTP {exc.code}: {exc.reason}",
+            "Check VLM endpoint health, model availability, and credentials.",
+        )
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        return None, _error_verdict(
+            "VISION_CRITIC_NETWORK_ERROR",
+            f"Vision critic request to {url} failed: {exc}",
+            "Verify that the VLM service is reachable and retry within timeout.",
+        )
+    except (json.JSONDecodeError, ValueError, TypeError) as exc:
+        return None, _error_verdict(
+            "VISION_CRITIC_JSON_ERROR",
+            f"Vision critic endpoint {url} returned invalid JSON: {exc}",
+            "Verify the endpoint speaks Ollama /api/chat or OpenAI /chat/completions JSON.",
+        )
+
+    if not isinstance(data, dict):
+        return None, _error_verdict(
+            "VISION_CRITIC_JSON_ERROR",
+            f"Vision critic endpoint {url} returned non-object JSON payload.",
+            "Verify the endpoint response schema.",
+        )
+    return data, None
+
+
+def make_ollama_vision_critic(
+    model: str = "llama3.2-vision",
+    base_url: str = "http://127.0.0.1:11434",
+    timeout: int = 30,
+) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """Build a ``critic_fn(packet)`` adapter backed by Ollama's ``/api/chat`` endpoint."""
+    clean_base = _validate_vlm_config(model, base_url, timeout)
+    endpoint = f"{clean_base}/api/chat"
+    clean_model = model.strip()
+
+    def _critic(packet: dict[str, Any]) -> dict[str, Any]:
+        images_b64 = _encode_packet_pngs(packet)
+        prompt = _build_vlm_prompt(packet)
+        det_defects = [
+            d for d in (packet.get("deterministic_defects") or []) if isinstance(d, dict)
+        ]
+
+        user_msg: dict[str, Any] = {"role": "user", "content": prompt}
+        if images_b64:
+            user_msg["images"] = images_b64
+
+        payload: dict[str, Any] = {
+            "model": clean_model,
+            "messages": [
+                {"role": "system", "content": _VLM_SYSTEM_PROMPT},
+                user_msg,
+            ],
+            "stream": False,
+            "format": "json",
+        }
+        data, err_verdict = _post_vlm_json(
+            endpoint,
+            payload,
+            {"Content-Type": "application/json"},
+            timeout,
+        )
+        if err_verdict is not None or data is None:
+            assert err_verdict is not None
+            return err_verdict
+
+        if "approved" in data and "message" not in data and "response" not in data:
+            approved, score, defects, patches = _normalize_critic_verdict(data, det_defects)
+            return {
+                "approved": approved,
+                "score": score,
+                "defects": defects,
+                "manifest_patches": patches,
+            }
+
+        raw_content: Any = None
+        msg = data.get("message")
+        if isinstance(msg, dict):
+            raw_content = msg.get("content")
+        if raw_content is None and "response" in data:
+            raw_content = data.get("response")
+        if not isinstance(raw_content, str):
+            return _error_verdict(
+                "VISION_CRITIC_PARSE_ERROR",
+                "Ollama response missing string 'message.content'.",
+                "Ensure Ollama /api/chat returns a standard message object.",
+            )
+        return _parse_vlm_verdict_text(raw_content, det_defects)
+
+    return _critic
+
+
+def make_openai_vision_critic(
+    model: str = "gpt-4o-mini",
+    api_key: str | None = None,
+    base_url: str = "https://api.openai.com/v1",
+    timeout: int = 30,
+) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """Build a ``critic_fn(packet)`` adapter backed by an OpenAI-compatible ``/chat/completions`` endpoint."""
+    clean_base = _validate_vlm_config(model, base_url, timeout)
+    endpoint = f"{clean_base}/chat/completions"
+    clean_model = model.strip()
+
+    def _critic(packet: dict[str, Any]) -> dict[str, Any]:
+        images_b64 = _encode_packet_pngs(packet)
+        prompt = _build_vlm_prompt(packet)
+        det_defects = [
+            d for d in (packet.get("deterministic_defects") or []) if isinstance(d, dict)
+        ]
+
+        content_parts: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+        for b64_img in images_b64:
+            content_parts.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/png;base64,{b64_img}"},
+                }
+            )
+
+        payload: dict[str, Any] = {
+            "model": clean_model,
+            "messages": [
+                {"role": "system", "content": _VLM_SYSTEM_PROMPT},
+                {"role": "user", "content": content_parts},
+            ],
+            "temperature": 0.0,
+        }
+        resolved_key = (
+            api_key.strip()
+            if api_key is not None
+            else os.environ.get("OPENAI_API_KEY", "").strip()
+        )
+        headers = {"Content-Type": "application/json"}
+        if resolved_key:
+            headers["Authorization"] = f"Bearer {resolved_key}"
+
+        data, err_verdict = _post_vlm_json(endpoint, payload, headers, timeout)
+        if err_verdict is not None or data is None:
+            assert err_verdict is not None
+            return err_verdict
+
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            return _error_verdict(
+                "VISION_CRITIC_PARSE_ERROR",
+                "OpenAI-compatible response missing non-empty 'choices' array.",
+                "Verify the endpoint returned a valid /chat/completions JSON response.",
+            )
+        message = choices[0].get("message")
+        raw_content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(raw_content, list):
+            raw_content = "".join(
+                part.get("text", "")
+                for part in raw_content
+                if isinstance(part, dict) and isinstance(part.get("text"), str)
+            )
+        if not isinstance(raw_content, str):
+            return _error_verdict(
+                "VISION_CRITIC_PARSE_ERROR",
+                "OpenAI-compatible response missing string 'choices[0].message.content'.",
+                "Verify the VLM returned text JSON content in choices[0].message.content.",
+            )
+        return _parse_vlm_verdict_text(raw_content, det_defects)
+
+    return _critic

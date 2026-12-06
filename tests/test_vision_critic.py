@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
+import base64
+import io
+import json
 from pathlib import Path
 import struct
 import sys
 import types
 from typing import Any
 from unittest.mock import patch
+import urllib.error
 import zlib
 
 import pytest
 
-from brickai.core.vision_critic import critique_visual_artifacts, inspect_png_header
+from brickai.core.vision_critic import (
+    critique_visual_artifacts,
+    inspect_png_header,
+    make_ollama_vision_critic,
+    make_openai_vision_critic,
+)
 from brickai.studios.web_auditor import verify_web_ui
 from brickai.studios.web_builder import build_site
 
@@ -504,3 +513,218 @@ def test_verify_web_ui_vision_critic_integration(tmp_path: Path) -> None:
             for d in tiny_pw_res["vision_critique"]["defects"]
         )
         assert tiny_pw_res["ok"] is False
+
+
+class _MockHTTPResponse(io.BytesIO):
+    def __init__(self, body_obj: Any, status: int = 200) -> None:
+        raw = body_obj if isinstance(body_obj, bytes) else json.dumps(body_obj).encode("utf-8")
+        super().__init__(raw)
+        self.status = status
+
+    def __enter__(self) -> "_MockHTTPResponse":
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+
+def test_make_ollama_vision_critic_loop_and_error_handling(tmp_path: Path) -> None:
+    png_path = _write_minimal_png(tmp_path / "web-desktop.png", 1440, 900)
+    expected_b64 = base64.b64encode(png_path.read_bytes()).decode("ascii")
+
+    seen_requests: list[tuple[str, dict[str, Any], int | float]] = []
+
+    def fake_urlopen(req: Any, timeout: int = 30) -> _MockHTTPResponse:
+        body = json.loads(req.data.decode("utf-8"))
+        seen_requests.append((req.full_url, body, timeout))
+        if len(seen_requests) == 1:
+            verdict_text = (
+                "```json\n"
+                + json.dumps(
+                    {
+                        "approved": False,
+                        "score": 0.58,
+                        "defects": [
+                            {
+                                "code": "LOW_CONTRAST",
+                                "severity": "error",
+                                "message": "Muted body contrast.",
+                                "remediation": "Darken body text.",
+                            }
+                        ],
+                        "manifest_patches": [{"path": "theme.fg", "value": "#111214"}],
+                    }
+                )
+                + "\n```"
+            )
+        else:
+            verdict_text = json.dumps(
+                {
+                    "approved": True,
+                    "score": 0.93,
+                    "defects": [],
+                    "manifest_patches": [],
+                }
+            )
+        return _MockHTTPResponse({"message": {"role": "assistant", "content": verdict_text}})
+
+    ollama_critic = make_ollama_vision_critic(
+        model="llama3.2-vision",
+        base_url="http://127.0.0.1:11434/",
+        timeout=15,
+    )
+    with patch("brickai.core.vision_critic.urllib.request.urlopen", side_effect=fake_urlopen):
+        res = critique_visual_artifacts(
+            [png_path],
+            studio="web",
+            expected_viewports=[(1440, 900)],
+            critic_fn=ollama_critic,
+            max_iterations=3,
+            root=tmp_path,
+        )
+
+    assert res["ok"] is True
+    assert res["mode"] == "multimodal_critic"
+    assert res["iterations"] == 2
+    assert res["score"] == 0.93
+    assert len(seen_requests) == 2
+
+    req_url, req_body, req_timeout = seen_requests[0]
+    assert req_url == "http://127.0.0.1:11434/api/chat"
+    assert req_timeout == 15
+    assert req_body["model"] == "llama3.2-vision"
+    assert req_body["stream"] is False
+    assert req_body["messages"][-1]["images"] == [expected_b64]
+    assert "visual_hierarchy_and_layout" in req_body["messages"][-1]["content"]
+
+    # Network error and malformed JSON handled gracefully without raising
+    with patch(
+        "brickai.core.vision_critic.urllib.request.urlopen",
+        side_effect=urllib.error.URLError("connection refused"),
+    ):
+        net_res = critique_visual_artifacts(
+            [png_path],
+            studio="web",
+            critic_fn=ollama_critic,
+            max_iterations=1,
+            root=tmp_path,
+        )
+    assert net_res["ok"] is False
+    assert net_res["defects"][0]["code"] == "VISION_CRITIC_NETWORK_ERROR"
+
+    with patch(
+        "brickai.core.vision_critic.urllib.request.urlopen",
+        return_value=_MockHTTPResponse({"message": {"content": "not-json"}}),
+    ):
+        bad_json_res = critique_visual_artifacts(
+            [png_path],
+            studio="web",
+            critic_fn=ollama_critic,
+            max_iterations=1,
+            root=tmp_path,
+        )
+    assert bad_json_res["ok"] is False
+    assert bad_json_res["defects"][0]["code"] == "VISION_CRITIC_PARSE_ERROR"
+
+
+def test_make_openai_vision_critic_loop_and_error_handling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slide_png = _write_minimal_png(tmp_path / "slide.png", 1280, 720)
+    expected_b64 = base64.b64encode(slide_png.read_bytes()).decode("ascii")
+
+    seen_calls: list[tuple[str, str | None, dict[str, Any]]] = []
+
+    def fake_urlopen(req: Any, timeout: int = 30) -> _MockHTTPResponse:
+        _ = timeout
+        body = json.loads(req.data.decode("utf-8"))
+        seen_calls.append((req.full_url, req.get_header("Authorization"), body))
+        return _MockHTTPResponse(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": json.dumps(
+                                {
+                                    "approved": True,
+                                    "score": 0.91,
+                                    "defects": [],
+                                    "manifest_patches": [],
+                                }
+                            ),
+                        }
+                    }
+                ]
+            }
+        )
+
+    monkeypatch.setenv("OPENAI_API_KEY", "env-secret-token")
+    openai_critic = make_openai_vision_critic(
+        model="gpt-4o-mini",
+        base_url="https://api.openai.com/v1/",
+        timeout=20,
+    )
+    with patch("brickai.core.vision_critic.urllib.request.urlopen", side_effect=fake_urlopen):
+        res = critique_visual_artifacts(
+            [slide_png],
+            studio="deck",
+            expected_viewports=[(1280, 720)],
+            critic_fn=openai_critic,
+            max_iterations=2,
+            root=tmp_path,
+        )
+
+    assert res["ok"] is True
+    assert res["iterations"] == 1
+    assert res["score"] == 0.91
+    assert len(seen_calls) == 1
+    req_url, auth_header, req_body = seen_calls[0]
+    assert req_url == "https://api.openai.com/v1/chat/completions"
+    assert auth_header == "Bearer env-secret-token"
+    assert req_body["model"] == "gpt-4o-mini"
+    user_content = req_body["messages"][-1]["content"]
+    assert user_content[0]["type"] == "text"
+    assert "slide_whitespace_and_anti_word_soup" in user_content[0]["text"]
+    assert user_content[1] == {
+        "type": "image_url",
+        "image_url": {"url": f"data:image/png;base64,{expected_b64}"},
+    }
+
+    # Explicit HTTP error & invalid outer JSON handled gracefully
+    http_err = urllib.error.HTTPError(
+        "https://api.openai.com/v1/chat/completions",
+        503,
+        "Service Unavailable",
+        {},  # type: ignore[arg-type]
+        io.BytesIO(b""),
+    )
+    with patch("brickai.core.vision_critic.urllib.request.urlopen", side_effect=http_err):
+        http_res = critique_visual_artifacts(
+            [slide_png],
+            studio="deck",
+            critic_fn=openai_critic,
+            max_iterations=1,
+            root=tmp_path,
+        )
+    assert http_res["ok"] is False
+    assert http_res["defects"][0]["code"] == "VISION_CRITIC_HTTP_ERROR"
+
+    with patch(
+        "brickai.core.vision_critic.urllib.request.urlopen",
+        return_value=_MockHTTPResponse(b"{broken-outer-json"),
+    ):
+        outer_err_res = critique_visual_artifacts(
+            [slide_png],
+            studio="deck",
+            critic_fn=openai_critic,
+            max_iterations=1,
+            root=tmp_path,
+        )
+    assert outer_err_res["ok"] is False
+    assert outer_err_res["defects"][0]["code"] == "VISION_CRITIC_JSON_ERROR"
+
+    with pytest.raises(ValueError, match="base_url"):
+        make_ollama_vision_critic(base_url="ftp://invalid")
+    with pytest.raises(ValueError, match="timeout"):
+        make_openai_vision_critic(timeout=0)
