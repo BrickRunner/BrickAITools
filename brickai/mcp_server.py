@@ -1,14 +1,21 @@
-"""BrickAITools v2.0.0 MCP Control Plane over JSON-RPC 2.0 (stdio)."""
+"""BrickAITools v2.0.0 MCP Control Plane over JSON-RPC 2.0 (stdio and HTTP/SSE)."""
 
 from __future__ import annotations
 
 import contextlib
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib
 import inspect
 import json
 import os
+import queue
 import re
 import sys
+import threading
+import time
+import urllib.parse
+import uuid
 from pathlib import Path
 from typing import Any, BinaryIO, Callable
 
@@ -1334,6 +1341,320 @@ def serve_stdio(
                 if response is not None:
                     _write_message(out_stream, response, framing)
 
+    return 0
+
+
+MAX_HTTP_BODY_BYTES = 1_048_576
+_LOCALHOST_ORIGINS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _allowed_localhost_origin(origin: str | None) -> str | None:
+    if not isinstance(origin, str) or not origin.strip():
+        return None
+    try:
+        parsed = urllib.parse.urlsplit(origin.strip())
+    except ValueError:
+        return None
+    if parsed.scheme.lower() not in {"http", "https"}:
+        return None
+    if parsed.username is not None or parsed.password is not None:
+        return None
+    host = (parsed.hostname or "").rstrip(".").lower()
+    if host in _LOCALHOST_ORIGINS:
+        return origin.strip()
+    return None
+
+
+class _McpHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        request_handler_class: type[BaseHTTPRequestHandler],
+        *,
+        mcp_root: Path | None = None,
+    ) -> None:
+        self.mcp_root = mcp_root
+        self.stop_event = threading.Event()
+        self._sessions_lock = threading.Lock()
+        self._sessions: dict[str, queue.Queue[Any]] = {}
+        super().__init__(server_address, request_handler_class)
+
+    def register_session(self) -> tuple[str, queue.Queue[Any]]:
+        session_id = uuid.uuid4().hex
+        msg_queue: queue.Queue[Any] = queue.Queue(maxsize=128)
+        with self._sessions_lock:
+            self._sessions[session_id] = msg_queue
+        return session_id, msg_queue
+
+    def unregister_session(self, session_id: str) -> None:
+        with self._sessions_lock:
+            self._sessions.pop(session_id, None)
+
+    def publish_to_session(self, session_id: str, payload: Any) -> bool:
+        with self._sessions_lock:
+            msg_queue = self._sessions.get(session_id)
+        if msg_queue is None:
+            return False
+        try:
+            msg_queue.put_nowait(payload)
+            return True
+        except queue.Full:
+            return False
+
+    def close_all_sessions(self) -> None:
+        self.stop_event.set()
+        with self._sessions_lock:
+            queues = list(self._sessions.values())
+        for msg_queue in queues:
+            try:
+                msg_queue.put_nowait(None)
+            except queue.Full:
+                pass
+
+    def shutdown(self) -> None:
+        self.close_all_sessions()
+        super().shutdown()
+
+    def server_close(self) -> None:
+        self.close_all_sessions()
+        super().server_close()
+
+
+class _McpSSEHandler(BaseHTTPRequestHandler):
+    server: _McpHTTPServer
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        return
+
+    def _send_cors_headers(self) -> None:
+        allowed = _allowed_localhost_origin(self.headers.get("Origin"))
+        if allowed is None:
+            return
+        self.send_header("Access-Control-Allow-Origin", allowed)
+        self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept")
+
+    def _send_json(self, payload: Any, status: int = HTTPStatus.OK) -> None:
+        encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(int(status))
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self._send_cors_headers()
+        self.end_headers()
+        self.wfile.write(encoded)
+        self.wfile.flush()
+
+    def _handle_sse_stream(self, *, once: bool = False) -> None:
+        session_id, msg_queue = self.server.register_session()
+        try:
+            self.send_response(int(HTTPStatus.OK))
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.send_header("X-Accel-Buffering", "no")
+            self._send_cors_headers()
+            self.end_headers()
+
+            init_event = f"event: endpoint\ndata: /messages?sessionId={session_id}\n\n".encode("utf-8")
+            self.wfile.write(init_event)
+            self.wfile.flush()
+            if once:
+                return
+
+            last_keepalive = time.monotonic()
+            while not self.server.stop_event.is_set():
+                try:
+                    item = msg_queue.get(timeout=0.25)
+                except queue.Empty:
+                    now = time.monotonic()
+                    if now - last_keepalive >= 15.0:
+                        self.wfile.write(b": keepalive\n\n")
+                        self.wfile.flush()
+                        last_keepalive = now
+                    continue
+
+                if item is None:
+                    break
+                encoded_data = json.dumps(item, ensure_ascii=False)
+                frame = f"event: message\ndata: {encoded_data}\n\n".encode("utf-8")
+                self.wfile.write(frame)
+                self.wfile.flush()
+                last_keepalive = time.monotonic()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            pass
+        finally:
+            self.close_connection = True
+            self.server.unregister_session(session_id)
+
+    def _read_json_body(self) -> tuple[Any, tuple[int, dict[str, Any]] | None]:
+        raw_len = self.headers.get("Content-Length")
+        if raw_len is None:
+            return None, (int(HTTPStatus.BAD_REQUEST), _jsonrpc_error(None, -32600, "Missing Content-Length header"))
+        try:
+            content_length = int(raw_len)
+        except ValueError:
+            return None, (int(HTTPStatus.BAD_REQUEST), _jsonrpc_error(None, -32600, "Invalid Content-Length header"))
+        if content_length < 0:
+            return None, (int(HTTPStatus.BAD_REQUEST), _jsonrpc_error(None, -32600, "Content-Length must be non-negative"))
+        if content_length > MAX_HTTP_BODY_BYTES:
+            self.close_connection = True
+            if content_length <= MAX_HTTP_BODY_BYTES * 2:
+                remaining = content_length
+                while remaining > 0:
+                    chunk = self.rfile.read(min(remaining, 65536))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+            return None, (
+                int(HTTPStatus.REQUEST_ENTITY_TOO_LARGE),
+                _jsonrpc_error(None, -32600, f"Request body exceeds {MAX_HTTP_BODY_BYTES} bytes."),
+            )
+
+        raw_body = self.rfile.read(content_length)
+        if len(raw_body) != content_length:
+            return None, (int(HTTPStatus.BAD_REQUEST), _jsonrpc_error(None, -32700, "Parse error: incomplete request body"))
+
+        try:
+            decoded = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            return None, (int(HTTPStatus.BAD_REQUEST), _jsonrpc_error(None, -32700, f"Parse error: {exc}"))
+        return decoded, None
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        self.send_response(int(HTTPStatus.NO_CONTENT))
+        self._send_cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urllib.parse.urlsplit(self.path)
+        route = parsed.path
+        params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+
+        if route == "/health":
+            self._send_json(
+                {"status": "ok", "transport": "sse", "tools": len(TOOLS)},
+                HTTPStatus.OK,
+            )
+            return
+
+        accept_header = self.headers.get("Accept", "").lower()
+        if route == "/sse" or (route == "/mcp" and "text/event-stream" in accept_header):
+            once_vals = [val.strip().lower() for val in params.get("once", [])]
+            once = any(val in {"1", "true", "yes"} for val in once_vals)
+            self._handle_sse_stream(once=once)
+            return
+
+        self._send_json(
+            {"ok": False, "code": "NOT_FOUND", "message": f"Route not found: {route}"},
+            HTTPStatus.NOT_FOUND,
+        )
+
+    def do_POST(self) -> None:  # noqa: N802
+        parsed = urllib.parse.urlsplit(self.path)
+        route = parsed.path
+        params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+
+        if route not in {"/messages", "/mcp"}:
+            self._send_json(
+                {"ok": False, "code": "NOT_FOUND", "message": f"Route not found: {route}"},
+                HTTPStatus.NOT_FOUND,
+            )
+            return
+
+        decoded, err = self._read_json_body()
+        if err is not None:
+            status, err_payload = err
+            self._send_json(err_payload, status)
+            return
+
+        session_ids = params.get("sessionId") or params.get("session_id") or []
+        session_id = session_ids[0] if session_ids else None
+
+        if isinstance(decoded, list):
+            if not decoded:
+                self._send_json(
+                    _jsonrpc_error(None, -32600, "Invalid Request: empty batch"),
+                    HTTPStatus.BAD_REQUEST,
+                )
+                return
+            responses = [
+                resp
+                for item in decoded
+                if (resp := handle_request(item, root=self.server.mcp_root)) is not None
+            ]
+            if not responses:
+                self._send_json({"status": "accepted"}, HTTPStatus.ACCEPTED)
+                return
+            if session_id:
+                self.server.publish_to_session(session_id, responses)
+            self._send_json(responses, HTTPStatus.OK)
+            return
+
+        response = handle_request(decoded, root=self.server.mcp_root)
+        if response is None:
+            self._send_json({"status": "accepted"}, HTTPStatus.ACCEPTED)
+            return
+        if session_id:
+            self.server.publish_to_session(session_id, response)
+        err_obj = response.get("error") if isinstance(response, dict) else None
+        status = (
+            HTTPStatus.BAD_REQUEST
+            if isinstance(err_obj, dict) and err_obj.get("code") == -32600
+            else HTTPStatus.OK
+        )
+        self._send_json(response, status)
+
+
+def create_mcp_http_server(
+    host: str = "127.0.0.1",
+    port: int = 8766,
+    root: Path | str | None = None,
+) -> ThreadingHTTPServer:
+    """Create a local ThreadingHTTPServer exposing BrickAITools MCP over HTTP/SSE."""
+    if not isinstance(host, str) or not host.strip():
+        raise ValueError("host must be a non-empty string")
+    if isinstance(port, bool) or not isinstance(port, int) or not (0 <= port <= 65535):
+        raise ValueError("port must be an integer between 0 and 65535")
+
+    resolved_root: Path | None = None
+    if root is not None:
+        resolved_root = Path(root).resolve()
+        if not resolved_root.is_dir():
+            raise ValueError(f"Workspace root is not an existing directory: {resolved_root}")
+
+    return _McpHTTPServer(
+        (host.strip(), port),
+        _McpSSEHandler,
+        mcp_root=resolved_root,
+    )
+
+
+def serve_sse(
+    host: str = "127.0.0.1",
+    port: int = 8766,
+    root: Path | str | None = None,
+) -> int:
+    """Start the local BrickAITools MCP HTTP/SSE server and block until interrupted."""
+    server = create_mcp_http_server(host=host, port=port, root=root)
+    actual_host, actual_port = server.server_address[:2]
+    display_host = "127.0.0.1" if actual_host in ("0.0.0.0", "::", "") else str(actual_host)
+    print(
+        f"BrickAITools v{__version__} MCP SSE server listening at http://{display_host}:{actual_port}/sse",
+        flush=True,
+    )
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
     return 0
 
 

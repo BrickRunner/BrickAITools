@@ -33,7 +33,7 @@ from brickai.core.paths import repo_root, resolve_within_root
 from brickai.core.policy_guard import PolicyViolation, validate_command
 from brickai.core.scaffolder import list_scaffolds, run_scaffold
 from brickai.core.security_audit import audit_project
-from brickai.mcp_server import serve_stdio
+from brickai.mcp_server import serve_sse, serve_stdio
 from brickai.ui_server import render_control_plane_html, serve_ui
 
 AUTOFIX_SUPPORTED_EXTS = PYTHON_EXTS | JS_WEB_EXTS | GO_EXTS
@@ -270,6 +270,9 @@ def _cmd_init(args: argparse.Namespace, use_json: bool) -> int:
 def _cmd_mcp(args: argparse.Namespace, use_json: bool) -> int:
     if args.mcp_cmd == "serve":
         root = Path(args.root).resolve() if args.root is not None else None
+        transport = getattr(args, "transport", "stdio")
+        if transport == "sse":
+            return serve_sse(host=args.host, port=args.port, root=root)
         return serve_stdio(root=root)
     return 2
 
@@ -728,9 +731,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     # mcp
-    p_mcp = subparsers.add_parser("mcp", parents=[json_parent], help="MCP stdio server commands.")
+    p_mcp = subparsers.add_parser("mcp", parents=[json_parent], help="MCP stdio/SSE server commands.")
     mcp_sub = p_mcp.add_subparsers(dest="mcp_cmd", required=True)
-    p_mcp_serve = mcp_sub.add_parser("serve", parents=[json_parent], help="Run JSON-RPC 2.0 MCP server over stdio.")
+    p_mcp_serve = mcp_sub.add_parser("serve", parents=[json_parent], help="Run JSON-RPC 2.0 MCP server over stdio or HTTP/SSE.")
+    p_mcp_serve.add_argument("--transport", choices=("stdio", "sse"), default="stdio", help="MCP transport (default: stdio).")
+    p_mcp_serve.add_argument("--host", default="127.0.0.1", help="Bind host for SSE transport (default: 127.0.0.1).")
+    p_mcp_serve.add_argument("--port", type=int, default=8766, help="Bind port for SSE transport (default: 8766).")
     p_mcp_serve.add_argument("--root", type=Path, default=None, help="Workspace root confinement path.")
 
     # doctor
@@ -1043,6 +1049,28 @@ def _build_parser() -> argparse.ArgumentParser:
     p_new.add_argument("--dry-run", action="store_true")
     p_new.add_argument("--root", type=Path, default=None)
 
+    p_review = subparsers.add_parser(
+        "review",
+        parents=[json_parent],
+        help="Run multi-agent specialist PR/diff review across 5 engineering and studio roles.",
+    )
+    p_review.add_argument("--pr", type=int, default=None, help="GitHub PR number to review via gh CLI.")
+    p_review.add_argument("--base", default="HEAD~1", help="Base git ref for diff (default: HEAD~1).")
+    p_review.add_argument("--head", default="HEAD", help="Head git ref for diff (default: HEAD).")
+    p_review.add_argument("--post", action="store_true", help="Post review summary comment to PR via gh CLI.")
+    p_review.add_argument("--root", type=Path, default=None)
+
+    p_launch = subparsers.add_parser(
+        "launch",
+        parents=[json_parent],
+        help="End-to-end turnkey project launcher: brief/URL -> app + web + deck + video.",
+    )
+    p_launch.add_argument("source", help="Brief text, markdown/PDF file path, or URL.")
+    p_launch.add_argument("--out-dir", default="dist/launch", help="Output directory (default: dist/launch).")
+    p_launch.add_argument("--name", default=None, help="Optional project name override.")
+    p_launch.add_argument("--dry-run", action="store_true", help="Plan deliverables without writing files.")
+    p_launch.add_argument("--root", type=Path, default=None)
+
     return parser
 
 
@@ -1272,6 +1300,32 @@ def main(argv: list[str] | None = None) -> int:
                 root=workspace,
             )
             _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "review":
+            from brickai.core.pr_reviewer import review_pr
+
+            workspace = _resolve_workspace(args.root)
+            res = review_pr(
+                base=args.base,
+                head=args.head,
+                pr_number=args.pr,
+                post=bool(args.post),
+                root=workspace,
+            )
+            _emit(res, use_json, res.get("markdown", json.dumps(res, indent=2)), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "launch":
+            from brickai.core.launcher import launch_project
+
+            workspace = _resolve_workspace(args.root)
+            res = launch_project(
+                args.source,
+                args.out_dir,
+                name=args.name,
+                dry_run=bool(args.dry_run),
+                root=workspace,
+            )
+            _emit(res, use_json, res.get("report_markdown", json.dumps(res, indent=2)), error=not res.get("ok", False))
             return 0 if res.get("ok", False) else 1
         if cmd == "bridge":
             from brickai.studios.asset_bridges import (

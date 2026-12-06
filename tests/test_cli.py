@@ -909,3 +909,40 @@ def test_cli_v4_design_dna_parallel_and_live_mcp_bridges(
     assert rc_imp == 0
     assert json.loads(capsys.readouterr().out)["ok"] is True
 
+
+def test_cli_v5_mcp_sse_review_and_launch(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from unittest.mock import patch
+
+    # 1. `mcp serve --transport sse` dispatch
+    with patch("brickai.cli.serve_sse", return_value=0) as mock_sse:
+        rc_sse = main(["mcp", "serve", "--transport", "sse", "--host", "127.0.0.1", "--port", "8799", "--root", str(tmp_path)])
+    assert rc_sse == 0
+    mock_sse.assert_called_once_with(host="127.0.0.1", port=8799, root=tmp_path.resolve())
+
+    # 2. `launch --dry-run --json`
+    brief_path = tmp_path / "brief.md"
+    brief_path.write_text("# PulseLedger\n\nReal-time treasury analytics for SaaS teams.\n\n- Live cashflow\n- Automated alerts\n- Audit exports\n", encoding="utf-8")
+    rc_launch = main(["launch", str(brief_path), "--out-dir", "dist/pulse", "--dry-run", "--root", str(tmp_path), "--json"])
+    assert rc_launch == 0
+    launch_payload = json.loads(capsys.readouterr().out)
+    assert launch_payload["ok"] is True
+    assert launch_payload["dry_run"] is True
+    assert set(launch_payload["deliverables"]) == {"app", "web", "deck", "video"}
+
+    # 3. `review --json` (mocked diff collection)
+    fake_diff = {
+        "ok": True,
+        "base": "HEAD~1",
+        "head": "HEAD",
+        "pr_number": None,
+        "changed_files": ["app.py"],
+        "diff_text": "diff --git a/app.py b/app.py\n+++ b/app.py\n@@ -1 +1 @@\n+x = 1\n",
+    }
+    with patch("brickai.core.pr_reviewer.collect_diff", return_value=fake_diff):
+        rc_rev = main(["review", "--base", "HEAD~1", "--head", "HEAD", "--root", str(tmp_path), "--json"])
+    assert rc_rev == 0
+    rev_payload = json.loads(capsys.readouterr().out)
+    assert rev_payload["ok"] is True
+    assert len(rev_payload["roles"]) == 5
+
+
