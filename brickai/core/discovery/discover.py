@@ -119,6 +119,20 @@ def detect_project_stack(root):
         if "playwright" in deps or "@playwright/test" in deps:
             frameworks.add("playwright")
             packs.add("qa-automation")
+        js_pack_markers = {
+            "auth-and-payments": ("stripe", "next-auth", "auth0"),
+            "database-migrations": ("prisma", "drizzle-orm"),
+            "mobile-crossplatform": ("react-native", "expo", "capacitor"),
+            "growth-seo-analytics": ("next-seo", "sitemap", "@vercel/og", "satori"),
+            "appsec-hardening": ("helmet", "cors"),
+            "load-and-resilience-testing": ("k6",),
+            "ai-llm-agents": ("openai", "anthropic", "langchain", "llamaindex", "mcp"),
+        }
+        for pack, markers in js_pack_markers.items():
+            for marker in markers:
+                if marker in deps:
+                    frameworks.add(marker)
+                    packs.add(pack)
 
     if (workspace / "go.mod").is_file():
         languages.add("go")
@@ -152,6 +166,18 @@ def detect_project_stack(root):
             if "pytest" in txt:
                 frameworks.add("pytest")
                 packs.add("qa-automation")
+            py_pack_markers = {
+                "auth-and-payments": ("stripe", "pyjwt", "passlib", "oauthlib"),
+                "database-migrations": ("alembic",),
+                "appsec-hardening": ("python-jose", "cryptography", "bandit"),
+                "load-and-resilience-testing": ("locust", "pytest-benchmark"),
+                "ai-llm-agents": ("openai", "anthropic", "langchain", "llamaindex", "mem0ai", "mcp"),
+            }
+            for pack, markers in py_pack_markers.items():
+                for marker in markers:
+                    if re.search(rf"(?<![a-z0-9_-]){re.escape(marker)}(?![a-z0-9_-])", txt):
+                        frameworks.add(marker)
+                        packs.add(pack)
 
     if (workspace / "tests").is_dir():
         packs.add("qa-automation")
@@ -161,6 +187,12 @@ def detect_project_stack(root):
         packs.add("presentation-studio")
     if (workspace / "video.manifest.json").is_file():
         packs.add("video-studio")
+    if (workspace / "alembic.ini").is_file():
+        frameworks.add("alembic")
+        packs.add("database-migrations")
+    if (workspace / "pubspec.yaml").is_file():
+        frameworks.add("flutter")
+        packs.add("mobile-crossplatform")
     if (workspace / "Dockerfile").is_file() or (workspace / ".github" / "workflows").is_dir() or any(workspace.glob("*.tf")):
         infra.add("containers/ci")
         packs.add("devops-cloud-sre")

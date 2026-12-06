@@ -25,12 +25,20 @@ CORE_SKILLS = (
 DOMAIN_PACKS = (
     "frontend-motion-3d",
     "presentation-studio",
+    "video-studio",
     "backend-distributed",
     "devops-cloud-sre",
     "qa-automation",
     "data-ai-engineering",
     "product-docs",
     "content-ingestion",
+    "auth-and-payments",
+    "database-migrations",
+    "mobile-crossplatform",
+    "growth-seo-analytics",
+    "appsec-hardening",
+    "load-and-resilience-testing",
+    "ai-llm-agents",
 )
 
 ALL_V2_SKILLS = [
@@ -136,3 +144,36 @@ def test_detect_project_stack_content_ingestion_docs(tmp_path: Path) -> None:
     (docx_ws / "docs" / "nested").mkdir(parents=True)
     (docx_ws / "docs" / "nested" / "spec.docx").write_bytes(b"PK\x03\x04")
     assert "content-ingestion" in detect_project_stack(docx_ws)["recommended_packs"]
+
+
+def test_detect_project_stack_new_domain_packs(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\ndependencies = ["stripe", "alembic", "openai", "bandit", "locust"]\n',
+        encoding="utf-8",
+    )
+    pkg = {
+        "name": "mobile-seo-app",
+        "dependencies": {"expo": "^51.0.0", "satori": "^0.10.0"},
+    }
+    (tmp_path / "package.json").write_text(json.dumps(pkg), encoding="utf-8")
+
+    stack = detect_project_stack(tmp_path)
+    for expected_pack in (
+        "auth-and-payments",
+        "database-migrations",
+        "ai-llm-agents",
+        "mobile-crossplatform",
+        "growth-seo-analytics",
+        "appsec-hardening",
+        "load-and-resilience-testing",
+    ):
+        assert expected_pack in stack["recommended_packs"]
+
+
+def test_detect_project_stack_file_markers_alembic_and_flutter(tmp_path: Path) -> None:
+    (tmp_path / "alembic.ini").write_text("[alembic]\n", encoding="utf-8")
+    (tmp_path / "pubspec.yaml").write_text("name: mobile_app\n", encoding="utf-8")
+
+    stack = detect_project_stack(tmp_path)
+    assert "database-migrations" in stack["recommended_packs"]
+    assert "mobile-crossplatform" in stack["recommended_packs"]
