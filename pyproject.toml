@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brickai"
-version = "4.0.0"
-description = "BrickAITools v4.0.0 — AI Engineering & Creative Studio OS (CLI + MCP Control Plane + Local Web UI)"
+version = "5.0.0"
+description = "BrickAITools v5.0.0 — AI Engineering & Creative Studio OS (CLI + MCP Control Plane + Local Web UI)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}

@@ -1,0 +1,10 @@
+.vscode/**
+.vscode-test/**
+node_modules/**
+coverage/**
+**/*.map
+**/*.ts
+tsconfig.json
+.gitignore
+.DS_Store
+*.vsix

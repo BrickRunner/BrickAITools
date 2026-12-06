@@ -257,7 +257,7 @@ def test_serve_preview_clean_lifecycle(tmp_path: Path) -> None:
 def test_create_brickai_wrapper_syntax_metadata_and_forwarding(tmp_path: Path) -> None:
     pkg = json.loads(CREATE_BRICKAI_PKG.read_text(encoding="utf-8"))
     assert pkg["name"] == "create-brickai"
-    assert pkg["version"] == "4.0.0"
+    assert pkg["version"] == "5.0.0"
     assert pkg["type"] == "module"
     assert pkg["bin"] == {"create-brickai": "./bin/create-brickai.mjs"}
 
@@ -284,7 +284,7 @@ def test_create_brickai_wrapper_syntax_metadata_and_forwarding(tmp_path: Path) -
         check=False,
     )
     assert ver_proc.returncode == 0
-    assert "4.0.0" in ver_proc.stdout
+    assert "5.0.0" in ver_proc.stdout
 
     help_proc = subprocess.run(
         [node_bin, str(CREATE_BRICKAI_BIN), "--help"],

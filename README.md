@@ -4,6 +4,8 @@
 
 **AI Engineering & Creative Studio OS** — a zero-runtime-dependency Python CLI (`brickai`), native 14-tool stdio MCP Control Plane, polyglot AST symbol mapper & SQLite FTS5 episodic memory, deterministic Policy & Sandbox Guard, parallel `git worktree` workflow runner, and three config-driven Creative Studios (Web/3D, Presentation Decks, and Video) backed by a local Web UI Control Plane.
 
+![BrickAITools Local Control Plane Preview](docs/assets/control-plane-preview.svg)
+
 ---
 
 ## 10-Second Install
@@ -65,6 +67,8 @@ Supported `--profile` values for `brickai init` and `npx create-brickai`: `auto`
 ---
 
 ## Key Capabilities
+
+![BrickAITools Studio OS Pipeline](docs/assets/studios-overview.svg)
 
 ### ADR-0015 Zero-Boilerplate & Surgical Edits
 - **Polyglot AST Symbol Map (`brickai context map`)**: Token-budgeted AST map (`--max-tokens 4000`) reducing discovery input by **-92.3%** (`100,190 -> 7,716` tokens on `brickai/core/`).

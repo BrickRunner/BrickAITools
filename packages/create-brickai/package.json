@@ -1,6 +1,6 @@
 {
   "name": "create-brickai",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Bootstrap BrickAITools instructions, domain profiles, and MCP server configuration in any repository.",
   "type": "module",
   "license": "MIT",

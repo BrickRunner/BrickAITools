@@ -4,6 +4,8 @@
 
 **AI Engineering & Creative Studio OS** — Python CLI (`brickai`) без обязательных сторонних runtime-зависимостей, нативный stdio MCP-сервер (14 инструментов), полиглотная AST-карта символов, эпизодическая память на SQLite FTS5, детерминированный Policy & Sandbox Guard, параллельный оркестратор на `git worktree`, а также три конфиг-управляемые креативные студии (Web/3D, Презентации и Видео) и локальная панель управления Web UI Control Plane.
 
+![Предпросмотр локальной панели управления BrickAITools](docs/assets/control-plane-preview.svg)
+
 ---
 
 ## Установка за 10 секунд
@@ -65,6 +67,8 @@ brickai doctor --json
 ---
 
 ## Ключевые возможности
+
+![Архитектура конвейера BrickAITools Studio OS](docs/assets/studios-overview.svg)
 
 ### ADR-0015 Zero-Boilerplate и точечные правки
 - **Полиглотная AST-карта символов (`brickai context map`)**: карта символов с бюджетом токенов (`--max-tokens 4000`), сокращающая входной контекст на **-92.3%** (`100,190 -> 7,716` токенов на `brickai/core/`).

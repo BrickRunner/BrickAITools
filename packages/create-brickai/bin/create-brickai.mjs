@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { delimiter, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "4.0.0";
+const VERSION = "5.0.0";
 const VALID_HOSTS = new Set(["all", "claude", "codex", "gemini", "opencode"]);
 const VALID_PROFILES = new Set(["auto", "minimal", "fullstack", "creative", "ai-app"]);
 

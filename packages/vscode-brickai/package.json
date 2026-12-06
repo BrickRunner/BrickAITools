@@ -4,13 +4,16 @@
   "description": "Thin VS Code and Cursor companion for BrickAITools — launch the Web UI Control Plane, Studio Live Preview, and Doctor diagnostics.",
   "version": "4.0.0",
   "publisher": "brickai",
+  "author": {
+    "name": "BrickAITools Contributors"
+  },
   "license": "MIT",
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
-    "Other",
-    "Visualization"
+    "AI",
+    "Other"
   ],
   "keywords": [
     "brickai",
