@@ -223,8 +223,12 @@ def test_vscode_extension_manifest_and_syntax() -> None:
     assert commands == {
         "brickai.openControlPlane",
         "brickai.openPreview",
+        "brickai.openWebviewPreview",
         "brickai.runDoctor",
     }
+    assert pkg["icon"] == "media/icon.png"
+    assert (ext_dir / "media" / "icon.png").is_file()
+    assert (ext_dir / "media" / "preview.png").is_file()
     assert (ext_dir / "README.md").is_file()
 
     ext_js = (ext_dir / "extension.js").read_text(encoding="utf-8")
@@ -232,6 +236,8 @@ def test_vscode_extension_manifest_and_syntax() -> None:
         "createStatusBarItem",
         "brickai.openControlPlane",
         "brickai.openPreview",
+        "brickai.openWebviewPreview",
+        "createWebviewPanel",
         "brickai.runDoctor",
         "simpleBrowser.show",
     ):

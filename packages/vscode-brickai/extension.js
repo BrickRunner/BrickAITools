@@ -145,6 +145,48 @@ async function openPreview() {
   }, 800);
 }
 
+async function openWebviewPreview() {
+  const cwd = getWorkspaceRoot();
+  const config = getConfig();
+  const port = sanitizePort(config.get("previewPort", DEFAULT_PREVIEW_PORT), DEFAULT_PREVIEW_PORT);
+  const configuredDir = String(config.get("previewDirectory", DEFAULT_PREVIEW_DIR) || DEFAULT_PREVIEW_DIR).trim();
+  const targetDir = detectPreviewDirectory(cwd, configuredDir);
+  const exe = getExecutable();
+  const rootArg = cwd ? ` --root ${quoteShellArg(cwd)}` : "";
+  const cmd = `${exe} preview ${quoteShellArg(targetDir)} --host 127.0.0.1 --port ${port} --no-open${rootArg}`;
+
+  const term = getOrCreateTerminal("BrickAI Preview", cwd);
+  term.sendText(cmd, true);
+
+  const previewUrl = `http://127.0.0.1:${port}/`;
+  const panel = vscode.window.createWebviewPanel(
+    "brickaiStudioPreview",
+    `BrickAI Preview (${targetDir})`,
+    vscode.ViewColumn.Beside,
+    {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+    }
+  );
+
+  panel.webview.html = [
+    "<!DOCTYPE html>",
+    '<html lang="en"><head><meta charset="UTF-8">',
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src http://127.0.0.1:${port} http://localhost:${port}; style-src 'unsafe-inline'; script-src 'unsafe-inline';">`,
+    "<style>",
+    "html, body { margin:0; padding:0; width:100%; height:100%; background:#09090b; color:#f4f4f5; font-family:-apple-system,BlinkMacSystemFont,sans-serif; overflow:hidden; }",
+    ".bar { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid #27272a; background:#18181b; font-size:12px; }",
+    ".badge { color:#10b981; font-family:monospace; }",
+    "button { background:#27272a; color:#f4f4f5; border:1px solid #3f3f46; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:12px; }",
+    "button:hover { border-color:#10b981; }",
+    "iframe { width:100%; height:calc(100vh - 41px); border:none; background:#09090b; }",
+    "</style></head><body>",
+    `<div class="bar"><span>BrickAITools Studio Preview &middot; <span class="badge">${previewUrl}</span></span><button onclick="document.getElementById('f').src='${previewUrl}?t='+Date.now()">Reload</button></div>`,
+    `<iframe id="f" src="${previewUrl}"></iframe>`,
+    "</body></html>",
+  ].join("\n");
+}
+
 async function runDoctor() {
   const cwd = getWorkspaceRoot();
   const exe = getExecutable();
@@ -179,6 +221,7 @@ function activate(context) {
     terminalCleanup,
     vscode.commands.registerCommand("brickai.openControlPlane", openControlPlane),
     vscode.commands.registerCommand("brickai.openPreview", openPreview),
+    vscode.commands.registerCommand("brickai.openWebviewPreview", openWebviewPreview),
     vscode.commands.registerCommand("brickai.runDoctor", runDoctor)
   );
 }

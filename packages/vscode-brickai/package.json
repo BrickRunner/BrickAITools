@@ -1,9 +1,14 @@
 {
   "name": "vscode-brickai",
   "displayName": "BrickAITools",
-  "description": "Thin VS Code and Cursor companion for BrickAITools — launch the Web UI Control Plane, Studio Live Preview, and Doctor diagnostics.",
-  "version": "4.0.0",
+  "description": "Thin VS Code and Cursor companion for BrickAITools — launch the Web UI Control Plane, Studio Live Preview, embedded Webview, and Doctor diagnostics.",
+  "version": "5.0.0",
   "publisher": "brickai",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#09090b",
+    "theme": "dark"
+  },
   "author": {
     "name": "BrickAITools Contributors"
   },
@@ -35,6 +40,10 @@
       {
         "command": "brickai.openPreview",
         "title": "BrickAITools: Open Studio Live Preview"
+      },
+      {
+        "command": "brickai.openWebviewPreview",
+        "title": "BrickAITools: Open Embedded Studio Webview"
       },
       {
         "command": "brickai.runDoctor",

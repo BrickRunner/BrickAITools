@@ -1,6 +1,8 @@
 # BrickAITools for VS Code & Cursor
 
-Zero-dependency thin extension connecting VS Code and Cursor to the local **BrickAITools** CLI (`brickai ui`, `brickai preview`, `brickai doctor`).
+Zero-dependency thin extension connecting VS Code and Cursor to the local **BrickAITools** CLI (`brickai ui`, `brickai preview`, `brickai doctor`, plus an embedded Studio Webview Preview panel).
+
+![BrickAITools VS Code Extension Preview](media/preview.png)
 
 ## Prerequisites
 
@@ -13,6 +15,7 @@ Zero-dependency thin extension connecting VS Code and Cursor to the local **Bric
 | --- | --- | --- |
 | `BrickAITools: Open Web UI Control Plane` | `brickai.openControlPlane` | Starts `brickai ui` in a dedicated terminal and opens `http://127.0.0.1:8765/` in Simple Browser. |
 | `BrickAITools: Open Studio Live Preview` | `brickai.openPreview` | Prompts for a built studio directory (`dist`, `deck`, or `video`), starts `brickai preview`, and opens `http://127.0.0.1:4173/` in Simple Browser. |
+| `BrickAITools: Open Embedded Studio Webview` | `brickai.openWebviewPreview` | Opens an embedded VS Code Webview panel alongside the editor with a reload bar pointing at `brickai preview`. |
 | `BrickAITools: Run Doctor Diagnostics` | `brickai.runDoctor` | Runs `brickai doctor` in an integrated terminal for the active workspace. |
 
 ## Status Bar

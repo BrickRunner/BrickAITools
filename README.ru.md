@@ -1,14 +1,16 @@
-# BrickAITools v4.0.0
+# BrickAITools v5.0.0
 
 [English](README.md) · [Русский](README.ru.md)
 
-**AI Engineering & Creative Studio OS** — Python CLI (`brickai`) без обязательных сторонних runtime-зависимостей, нативный stdio MCP-сервер (14 инструментов), полиглотная AST-карта символов, эпизодическая память на SQLite FTS5, детерминированный Policy & Sandbox Guard, параллельный оркестратор на `git worktree`, а также три конфиг-управляемые креативные студии (Web/3D, Презентации и Видео) и локальная панель управления Web UI Control Plane.
+**AI Engineering & Creative Studio OS** — Python CLI (`brickai`) без обязательных сторонних runtime-зависимостей, нативный stdio + HTTP/SSE MCP-сервер (14 инструментов), полиглотная AST-карта символов, эпизодическая память на SQLite FTS5, детерминированный Policy & Sandbox Guard, параллельный оркестратор на `git worktree`, 5-ролевой PR-ревьюер (`brickai review`), turnkey-лаунчер (`brickai launch`), а также три конфиг-управляемые креативные студии (Web/3D, Презентации и Видео) и локальная панель управления Web UI Control Plane.
 
 ![Предпросмотр локальной панели управления BrickAITools](docs/assets/control-plane-preview.svg)
 
 ---
 
 ## Установка за 10 секунд
+
+![Демонстрация установки и работы BrickAITools](docs/assets/brickai-demo.gif)
 
 Требуется **Python 3.9+** (нулевые обязательные внешние runtime-зависимости). Node.js >= 18 опционален для `create-brickai`.
 
