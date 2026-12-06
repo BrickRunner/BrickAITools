@@ -112,22 +112,15 @@ Supported `--profile` values for `brickai init` and `npx create-brickai`: `auto`
 
 ## Verified Benchmarks
 
-Measured directly against this repository (`python3 -m pytest -q`, `python3 tests/validate.py --require-schema`, `python3 evaluation/v3_benchmark_suite.py --json`, `python3 scripts/check_release_ready.py`):
+Measured directly against this repository (`python3 -m pytest -q`, `python3 tests/validate.py --require-schema`, `python3 evaluation/llm_comparison_report.py`, `python3 scripts/check_release_ready.py`) — see [LLM Comparative Benchmark Report](docs/v2/reports/LLM_COMPARISON_BENCHMARK.md):
 
-| Check / Benchmark | Baseline | BrickAITools v4.0.0 | Result |
+| Check / Benchmark | Baseline | BrickAITools v5.0.0 | Result |
 | :--- | :---: | :---: | :---: |
-| **Full Test Suite (`pytest`)** | — | `327 passed` (`0` failed, `0` skipped, `23.56s`) | PASS |
+| **Full Test Suite (`pytest`)** | — | `361 passed` (`0` failed, `0` skipped, `25.99s`) | PASS |
 | **Registry & Schema Validator** | — | `102` resources (`0` issue(s)) | PASS |
 | **Release Readiness (`check_release_ready.py`)** | — | `pyproject.toml`, `create-brickai`, `Formula/brickai.rb`, manifests | PASS |
-| **Aggregate Token Reduction (8-Workflow Suite)** | `125,766` tokens | `10,250` tokens | **-91.85%** (`8/8` gates PASS) |
-| — AST Symbol Map (`brickai/core/`) | `100,190` tokens | `7,716` tokens | `-92.30%` |
-| — Scaffolder (`fastapi-service`) | `697` tokens | `44` tokens | `-93.69%` |
-| — Surgical Patch (`SEARCH/REPLACE`) | `1,507` tokens | `50` tokens | `-96.68%` |
-| — Web Studio (`site.manifest.json`) | `10,246` tokens | `662` tokens | `-93.54%` |
-| — Presentation Studio (`deck.manifest.json`) | `5,658` tokens | `547` tokens | `-90.33%` |
-| — Video Studio (`video.manifest.json`) | `6,163` tokens | `747` tokens | `-87.88%` |
-| — Content Ingestion (`ingest`) | `427` tokens | `75` tokens | `-82.44%` |
-| — Compact Host Entry | `878` tokens | `409` tokens | `-53.42%` |
+| **Aggregate Token Reduction (`v3_benchmark_suite`)** | `158,644` tokens | `12,562` tokens | **-92.08%** (`8/8` gates PASS) |
+| **Context Routing (`evaluation/tasks.json`)** | `10,207` tokens | `772.2` mean tokens | **-92.43%** (`9/10` exact, `20/20` routing) |
 
 ---
 
@@ -143,5 +136,8 @@ Measured directly against this repository (`python3 -m pytest -q`, `python3 test
   - [Cline MCP](docs/adapters/cline/README.md) · [Block Goose MCP](docs/adapters/goose/README.md) · [Generic](docs/adapters/generic/README.md)
 - **Packages & Distribution**:
   - [`packages/create-brickai`](packages/create-brickai/README.md) (`npx create-brickai`)
-  - [`Formula/brickai.rb`](Formula/brickai.rb) (Homebrew formula)
+  - [`packages/vscode-brickai`](packages/vscode-brickai/README.md) (VS Code & Cursor Companion + Embedded Webview)
+  - [`Formula/brickai.rb`](Formula/brickai.rb) (`brew tap BrickRunner/homebrew-tap && brew install brickai`)
+  - [`.github/workflows/brickai-review.yml`](.github/workflows/brickai-review.yml) (5-specialist PR Review GitHub Action)
+  - Optional browser & linters (`playwright`, `ruff`, `biome`, `ast-grep`): `brickai setup-tools --apply`
 - **Policies**: [Security Policy](policies/SECURITY_POLICY.md) · [External Content Policy](policies/EXTERNAL_CONTENT_POLICY.md) · [Tool Permission Policy](policies/TOOL_PERMISSION_POLICY.md)

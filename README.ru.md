@@ -112,22 +112,15 @@ brickai doctor --json
 
 ## Подтверждённые бенчмарки
 
-Измерено непосредственно в текущем репозитории (`python3 -m pytest -q`, `python3 tests/validate.py --require-schema`, `python3 evaluation/v3_benchmark_suite.py --json`, `python3 scripts/check_release_ready.py`):
+Измерено непосредственно в текущем репозитории (`python3 -m pytest -q`, `python3 tests/validate.py --require-schema`, `python3 evaluation/llm_comparison_report.py`, `python3 scripts/check_release_ready.py`) — подробности в [Отчёте сравнительного бенчмарка](docs/v2/reports/LLM_COMPARISON_BENCHMARK.md):
 
-| Проверка / Бенчмарк | Базовый уровень | BrickAITools v4.0.0 | Результат |
+| Проверка / Бенчмарк | Базовый уровень | BrickAITools v5.0.0 | Результат |
 | :--- | :---: | :---: | :---: |
-| **Полный набор тестов (`pytest`)** | — | `327 passed` (`0` failed, `0` skipped, `23.56s`) | PASS |
+| **Полный набор тестов (`pytest`)** | — | `361 passed` (`0` failed, `0` skipped, `25.99s`) | PASS |
 | **Валидатор реестра и схем** | — | `102` ресурса (`0 issue(s)`) | PASS |
 | **Проверка релиза (`check_release_ready.py`)** | — | `pyproject.toml`, `create-brickai`, `Formula/brickai.rb`, манифесты | PASS |
-| **Совокупная экономия токенов (8 сценариев)** | `125,766` токенов | `10,250` токенов | **-91.85%** (`8/8` PASS) |
-| — AST-карта символов (`brickai/core/`) | `100,190` токенов | `7,716` токенов | `-92.30%` |
-| — Генератор шаблонов (`fastapi-service`) | `697` токенов | `44` токена | `-93.69%` |
-| — Точечный патчер (`SEARCH/REPLACE`) | `1,507` токенов | `50` токенов | `-96.68%` |
-| — Web Studio (`site.manifest.json`) | `10,246` токенов | `662` токена | `-93.54%` |
-| — Presentation Studio (`deck.manifest.json`) | `5,658` токенов | `547` токенов | `-90.33%` |
-| — Video Studio (`video.manifest.json`) | `6,163` токенов | `747` токенов | `-87.88%` |
-| — Инжест контента (`ingest`) | `427` токенов | `75` токенов | `-82.44%` |
-| — Компактный блок хоста | `878` токенов | `409` токенов | `-53.42%` |
+| **Совокупная экономия токенов (`v3_benchmark_suite`)** | `158,644` токенов | `12,562` токенов | **-92.08%** (`8/8` PASS) |
+| **Маршрутизация контекста (`evaluation/tasks.json`)** | `10,207` токенов | `772.2` в среднем | **-92.43%** (`9/10` exact, `20/20` routing) |
 
 ---
 
@@ -143,5 +136,8 @@ brickai doctor --json
   - [Cline MCP](docs/adapters/cline/README.md) · [Block Goose MCP](docs/adapters/goose/README.md) · [Generic](docs/adapters/generic/README.md)
 - **Пакеты и дистрибуция**:
   - [`packages/create-brickai`](packages/create-brickai/README.md) (`npx create-brickai`)
-  - [`Formula/brickai.rb`](Formula/brickai.rb) (формула Homebrew)
+  - [`packages/vscode-brickai`](packages/vscode-brickai/README.md) (расширение VS Code и Cursor со встроенным Webview)
+  - [`Formula/brickai.rb`](Formula/brickai.rb) (`brew tap BrickRunner/homebrew-tap && brew install brickai`)
+  - [`.github/workflows/brickai-review.yml`](.github/workflows/brickai-review.yml) (GitHub Action для 5-ролевого PR-ревью)
+  - Опциональные бинарники (`playwright`, `ruff`, `biome`, `ast-grep`): `brickai setup-tools --apply`
 - **Политики**: [Политика безопасности](policies/SECURITY_POLICY.md) · [Политика внешнего контента](policies/EXTERNAL_CONTENT_POLICY.md) · [Политика разрешений инструментов](policies/TOOL_PERMISSION_POLICY.md)
