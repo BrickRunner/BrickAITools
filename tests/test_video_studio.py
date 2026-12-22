@@ -394,11 +394,11 @@ def test_cli_and_mcp_video_integration(tmp_path: Path, capsys: pytest.CaptureFix
     assert bad_payload["ok"] is False
     assert bad_payload["defects"]
 
-    # Expose 14 tools including brickai_build_video and brickai_ingest
+    # Expose 20 tools including brickai_build_video, brickai_ingest, and 6 BDI devops tools
     list_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     assert list_resp is not None
-    assert len(list_resp["result"]["tools"]) == 14
-    assert len(TOOLS) == 14
+    assert len(list_resp["result"]["tools"]) == 20
+    assert len(TOOLS) == 20
     assert "brickai_build_video" in {tool["name"] for tool in list_resp["result"]["tools"]}
 
     # Dispatch brickai_build_video via tools/call

@@ -1071,6 +1071,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p_launch.add_argument("--dry-run", action="store_true", help="Plan deliverables without writing files.")
     p_launch.add_argument("--root", type=Path, default=None)
 
+    from brickai.devops.cli_cmd import register_devops_parser
+
+    register_devops_parser(subparsers, json_parent)
+
     return parser
 
 
@@ -1366,6 +1370,13 @@ def main(argv: list[str] | None = None) -> int:
                 )
             _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
             return 0 if res.get("ok", False) else 1
+        if cmd == "devops":
+            from brickai.devops.cli_cmd import run_devops_cli
+
+            workspace = _resolve_workspace(getattr(args, "root", None))
+            payload, text, code = run_devops_cli(args, workspace)
+            _emit(payload, use_json, text, error=(code != 0))
+            return code
     except PolicyViolation as exc:
         payload = {
             "ok": False,

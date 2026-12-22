@@ -1131,6 +1131,12 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any], Path | None], dict[str, Any]
     "brickai_ingest": _tool_ingest,
 }
 
+from brickai.devops.mcp_tools import BDI_MCP_HANDLERS as _BDI_MCP_HANDLERS  # noqa: E402
+from brickai.devops.mcp_tools import BDI_MCP_TOOLS as _BDI_MCP_TOOLS  # noqa: E402
+
+TOOLS.extend(_BDI_MCP_TOOLS)
+_TOOL_HANDLERS.update(_BDI_MCP_HANDLERS)
+
 
 def _jsonrpc_error(req_id: Any, code: int, message: str, data: Any = None) -> dict[str, Any]:
     error: dict[str, Any] = {"code": code, "message": message}

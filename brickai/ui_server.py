@@ -1556,11 +1556,64 @@ class _ControlPlaneHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(encoded)
 
+    def _dispatch_devops(self, method: str, route: str, params: dict[str, list[str]]) -> bool:
+        if not route.startswith("/api/v1/devops/"):
+            return False
+        from brickai.devops.api import handle_devops_request
+        from brickai.devops.service import DevOpsIntelligenceService
+
+        raw_body = b""
+        if method in {"POST", "PUT", "PATCH"}:
+            raw_len = self.headers.get("Content-Length")
+            if raw_len:
+                try:
+                    content_length = int(raw_len)
+                except ValueError:
+                    self._send_json({"error": {"code": "INVALID_CONTENT_LENGTH", "message": "Invalid Content-Length"}}, HTTPStatus.BAD_REQUEST)
+                    return True
+                if content_length > 2 * 1024 * 1024:
+                    self._send_json({"error": {"code": "PAYLOAD_TOO_LARGE", "message": "Payload exceeds 2 MiB limit."}}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+                    return True
+                if content_length > 0:
+                    raw_body = self.rfile.read(content_length)
+
+        svc = DevOpsIntelligenceService(root=self.server.workspace_root)
+        try:
+            headers = {k: v for k, v in self.headers.items()}
+            res = handle_devops_request(
+                svc,
+                method=method,
+                path=route,
+                query=params,
+                raw_body=raw_body,
+                headers=headers,
+            )
+            if res is None:
+                return False
+            status_code, payload = res
+            self._send_json(payload, status_code)
+            return True
+        finally:
+            svc.store.close()
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        parsed = urllib.parse.urlsplit(self.path)
+        params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+        if self._dispatch_devops("DELETE", parsed.path, params):
+            return
+        self._send_json(
+            {"ok": False, "code": "NOT_FOUND", "message": f"Route not found: {parsed.path}"},
+            HTTPStatus.NOT_FOUND,
+        )
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlsplit(self.path)
         route = parsed.path
         params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
         workspace_root = self.server.workspace_root
+
+        if self._dispatch_devops("GET", route, params):
+            return
 
         if route == "/":
             self._send_html(render_control_plane_html(), HTTPStatus.OK)
@@ -1692,7 +1745,11 @@ class _ControlPlaneHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlsplit(self.path)
         route = parsed.path
+        params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
         workspace_root = self.server.workspace_root
+
+        if self._dispatch_devops("POST", route, params):
+            return
 
         if route != "/api/checkpoint":
             self._send_json(

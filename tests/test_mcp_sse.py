@@ -86,8 +86,8 @@ def test_mcp_http_sse_endpoints_and_jsonrpc_lifecycle(tmp_path: Path) -> None:
         assert status == 200
         assert "application/json" in headers.get("content-type", "")
         health = json.loads(raw_body.decode("utf-8"))
-        assert health == {"status": "ok", "transport": "sse", "tools": 14}
-        assert len(TOOLS) == 14
+        assert health == {"status": "ok", "transport": "sse", "tools": 20}
+        assert len(TOOLS) == 20
 
         # 2. GET /sse?once=1 non-blocking handshake check
         once_status, once_headers, once_body = _get_raw("127.0.0.1", port, "/sse?once=1")
@@ -163,7 +163,7 @@ def test_mcp_http_sse_endpoints_and_jsonrpc_lifecycle(tmp_path: Path) -> None:
         assert notif_status == 202
         assert json.loads(notif_body.decode("utf-8")) == {"status": "accepted"}
 
-        # 6. POST /messages tools/list returns 14 tools
+        # 6. POST /messages tools/list returns 20 tools
         list_status, _, list_body = _post_raw(
             "127.0.0.1",
             port,
@@ -172,7 +172,7 @@ def test_mcp_http_sse_endpoints_and_jsonrpc_lifecycle(tmp_path: Path) -> None:
         )
         assert list_status == 200
         list_payload = json.loads(list_body.decode("utf-8"))
-        assert len(list_payload["result"]["tools"]) == 14
+        assert len(list_payload["result"]["tools"]) == 20
 
         # 7. POST /messages tools/call (brickai_detect_stack & brickai_audit_security)
         call_status, _, call_body = _post_raw(
