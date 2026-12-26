@@ -398,7 +398,7 @@ def test_cli_and_mcp_video_integration(tmp_path: Path, capsys: pytest.CaptureFix
     list_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     assert list_resp is not None
     assert len(list_resp["result"]["tools"]) == 27
-    assert len(TOOLS) == 20
+    assert len(TOOLS) == 27
     assert "brickai_build_video" in {tool["name"] for tool in list_resp["result"]["tools"]}
 
     # Dispatch brickai_build_video via tools/call
