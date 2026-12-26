@@ -47,6 +47,30 @@
         "type": "string"
       }
     },
+    "locked_test_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "allowed_write_scope": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "retry_count": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "max_retries": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 2
+    },
     "updated_at": {
       "type": "string",
       "format": "date-time"

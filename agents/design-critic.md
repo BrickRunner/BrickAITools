@@ -12,17 +12,21 @@ Audit the rendered output and source manifests against:
 
 Return findings ordered by severity with exact file/slide/selector evidence and a concrete design fix.
 
-## Anti-AI-Slop Ban List
+## Anti-AI-Slop v2.0 Ban List & 2026 Craft Standards
 
 Ban and fail any UI exhibiting generic AI clichés:
 - Purple/cyan/indigo glowing mesh orbs and arbitrary multi-color gradients
 - Gratuitous `backdrop-filter: blur` glassmorphism on every card
-- Generic `rounded-2xl` / `rounded-3xl` pill-card bloat
-- Icon-in-rounded-square filler and emoji-as-UI-assets
+- Generic `rounded-2xl` / `rounded-3xl` pill-card bloat and cookie-cutter centered pill-badge + 3 identical icon-in-square cards
+- Icon-in-rounded-square filler and decorative emoji-as-UI-assets (`🚀✨🔥💡`)
+- Generic AI copywriting (*Unlock the power*, *Revolutionize*, *Seamless*, *Next-gen*, fake *Sarah J. / Acme Corp* testimonials)
 
-Require instead:
-- Crisp `1px` hairline borders
-- Intentional monochromatic or high-contrast surface hierarchy
-- `tabular-nums` for metrics, counters, tables, and clocks
-- Restrained single-accent discipline (one purposeful accent color over neutral surfaces)
+Require instead (Design Mode v3.1 — Vision Critic threshold `>= 0.85`):
+- **Real Assets First (No Fake 2D Wireframes or Empty Boxes):** Before layout, generate a real studio 3D render / editorial image (via `image-generator` or Blender `.glb`) OR implement real Three.js/WebGL/WebGPU with 3-point studio lighting and `MeshPhysicalMaterial` — never fake 3D with `canvas.getContext('2d')` line placeholders
+- **Real Loaded Webfonts:** Always load real display, body, and mono webfonts (`@font-face` / Google Fonts / Fontshare); never ship unstyled system Helvetica/Courier fallbacks
+- **Mandatory Screenshot-Driven Polish Loop:** Render real desktop (`1440x900`) and mobile (`390x844`) PNGs in headless Chrome, inspect the rendered PNGs visually, list 3–5 art-direction defects, fix them, and re-render before sign-off
+- **Visual Subtraction Pass:** remove 20–30% unnecessary borders, nested boxes, redundant badges, and decorative chrome before sign-off
+- Crisp `1px` hairline borders, intentional monochromatic or high-contrast surface hierarchy, and restrained single-accent discipline
+- `tabular-nums` for metrics, counters, tables, and clocks; `CLS <= 0.05` and zero `console.error`/`pageerror`
+- **Native-First 2026 Motion & 3D:** CSS Scroll-Driven Animations + View Transitions API for baseline motion; WebGPU/TSL or studio-lit R3F (HDRI/Lightformers, Draco `.glb`, `dpr <= 2`, `dispose()`, static fallback) for 3D scenes; **Product-as-Hero** live interactive controls instead of dead mockups
 

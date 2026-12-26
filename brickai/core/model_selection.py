@@ -109,8 +109,16 @@ def _ollama_models():
     return {line.split()[0] for line in result.stdout.splitlines()[1:] if line.split()}
 
 
+def _matches_model_family(item, excluded_family):
+    needle = excluded_family.strip().lower()
+    if not needle:
+        return False
+    haystack = f"{item.get('agent', '')} {item.get('model', '')} {item.get('provider', '')}".lower()
+    return needle in haystack
+
+
 def select_model(task, agent, profiles, *, offline=False, allow_network=False,
-                 files=None, installed_models=None):
+                 files=None, installed_models=None, exclude_family=None):
     """Return a decision, never a command to execute or a paid fallback."""
     if agent not in AGENTS:
         raise ValueError("unsupported agent")
@@ -122,6 +130,9 @@ def select_model(task, agent, profiles, *, offline=False, allow_network=False,
     candidates = []
     for item in profiles:
         if item["agent"] != agent or not item["enabled"]:
+            continue
+        if exclude_family and _matches_model_family(item, exclude_family):
+            rejected.append({"model": item["model"], "reason": "excluded_model_family"})
             continue
         if item["tier"] not in allowed:
             rejected.append({"model": item["model"], "reason": "insufficient_tier"})
@@ -248,4 +259,3 @@ def route_cascading_models(
             else None
         ),
     }
-

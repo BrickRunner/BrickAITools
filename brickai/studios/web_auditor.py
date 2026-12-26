@@ -88,6 +88,24 @@ _TAILWIND_PILL_RADIUS_RE = re.compile(
     r"(?<![a-z0-9-])rounded-(?:2xl|3xl)(?![a-z0-9-])",
     re.IGNORECASE,
 )
+_SLOP_COPY_RE = re.compile(
+    r"\b(?:unlock the power|revolutionize your|seamless experience|elevate your workflow|"
+    r"next-generation ai|cutting-edge solution|supercharge your|john doe|sarah j\.|acme corp)\b",
+    re.IGNORECASE,
+)
+_SLOP_EMOJI_UI_RE = re.compile(r"[🚀✨🔥💡⚡🎯🌟]")
+_HAS_3D_CANVAS_RE = re.compile(r"<canvas\b|\bTHREE\.|@react-three/fiber|WebGPURenderer", re.IGNORECASE)
+_REDUCED_MOTION_RE = re.compile(r"prefers-reduced-motion", re.IGNORECASE)
+_WEBFONT_LOADER_RE = re.compile(
+    r"fonts\.googleapis\.com|api\.fontshare\.com|@font-face|next/font|\.woff2?\b|use\.typekit\.net",
+    re.IGNORECASE,
+)
+_CTX_2D_RE = re.compile(r"getContext\s*\(\s*['\"]2d['\"]\s*\)", re.IGNORECASE)
+_REAL_3D_CTX_RE = re.compile(
+    r"getContext\s*\(\s*['\"](?:webgl|webgl2|webgpu)['\"]\s*\)|\bTHREE\.|@react-three/fiber|WebGPURenderer",
+    re.IGNORECASE,
+)
+_REAL_VISUAL_ASSET_RE = re.compile(r"<img\b[^>]*\bsrc\s*=|<video\b|<model-viewer\b", re.IGNORECASE)
 _BLOCKED_METADATA_HOSTS = frozenset({"metadata", "metadata.google.internal", "169.254.169.254"})
 
 
@@ -477,6 +495,93 @@ def detect_ai_slop(
             }
         )
 
+    copy_hits = list(dict.fromkeys(m.lower() for m in _SLOP_COPY_RE.findall(cleaned_html)))
+    if len(copy_hits) >= 2:
+        defects.append(
+            {
+                "code": "AI_SLOP_COPYWRITING",
+                "severity": severity,
+                "viewport": "all",
+                "message": f"Generic AI marketing copy clichés detected ({', '.join(copy_hits[:4])}).",
+                "remediation": "Replace generic buzzwords and fake testimonials with concrete, product-specific copy.",
+            }
+        )
+
+    emoji_hits = _SLOP_EMOJI_UI_RE.findall(cleaned_html)
+    if len(emoji_hits) >= 4:
+        defects.append(
+            {
+                "code": "AI_SLOP_EMOJI_UI",
+                "severity": severity,
+                "viewport": "all",
+                "message": f"Decorative emoji-as-UI-icon bloat detected ({len(emoji_hits)} occurrences >= 4).",
+                "remediation": "Replace decorative emojis with restrained typographic indices or crisp monochrome SVG icons.",
+            }
+        )
+
+    if _HAS_3D_CANVAS_RE.search(cleaned_html) and not _REDUCED_MOTION_RE.search(combined):
+        defects.append(
+            {
+                "code": "WEBGL_NO_REDUCED_MOTION_FALLBACK",
+                "severity": severity,
+                "viewport": "all",
+                "message": "3D/Canvas scene detected without a 'prefers-reduced-motion' guard or static fallback.",
+                "remediation": "Gate 3D/canvas animation behind prefers-reduced-motion and provide a clean static fallback.",
+            }
+        )
+
+    return defects
+
+
+def audit_design_craft(
+    html_text: str,
+    css_text: str = "",
+    *,
+    strict_design: bool = False,
+) -> list[dict[str, Any]]:
+    """Audit positive design craft: real webfonts, genuine 3D/studio assets (no 2D wireframe fakes)."""
+    cleaned_html, cleaned_css = _strip_comments_for_slop_scan(html_text, css_text)
+    combined = f"{cleaned_html}\n{cleaned_css}"
+    severity = "error" if strict_design else "warning"
+    defects: list[dict[str, Any]] = []
+
+    if not _WEBFONT_LOADER_RE.search(combined):
+        defects.append(
+            {
+                "code": "WEBFONT_MISSING",
+                "severity": severity,
+                "viewport": "all",
+                "message": "No real webfont loader (@font-face / Google Fonts / Fontshare / woff2) detected; browser falls back to generic system fonts.",
+                "remediation": "Load real display, body, and mono webfonts via @font-face, Google Fonts, or Fontshare with tight display tracking.",
+            }
+        )
+
+    has_2d_canvas = bool(_HAS_3D_CANVAS_RE.search(cleaned_html) and _CTX_2D_RE.search(cleaned_html))
+    has_real_3d = bool(_REAL_3D_CTX_RE.search(combined))
+    has_real_media = bool(_REAL_VISUAL_ASSET_RE.search(cleaned_html))
+
+    if has_2d_canvas and not has_real_3d and not has_real_media:
+        defects.append(
+            {
+                "code": "FAKE_3D_2D_CANVAS",
+                "severity": severity,
+                "viewport": "all",
+                "message": "2D Canvas (getContext('2d')) used as a fake 3D placeholder without real WebGL/WebGPU or studio imagery.",
+                "remediation": "Use real Three.js/WebGL/WebGPU with 3-point studio lighting and PBR materials, or a real generated studio 3D render.",
+            }
+        )
+
+    if not has_real_3d and not has_real_media:
+        defects.append(
+            {
+                "code": "MISSING_HERO_VISUAL_CRAFT",
+                "severity": severity,
+                "viewport": "all",
+                "message": "No real visual hero asset (<img>, <video>, or real WebGL/Three.js scene) detected.",
+                "remediation": "Generate or embed a real studio 3D render / editorial image / WebGL scene before layout.",
+            }
+        )
+
     return defects
 
 
@@ -515,11 +620,15 @@ def _audit_local_ai_slop(html_path: Path, *, strict_design: bool) -> list[dict[s
     parser = _AuditHTMLParser()
     parser.feed(raw_html)
     external_css = _collect_local_external_css(html_path, parser.stylesheet_hrefs)
-    return detect_ai_slop(
+    combined_css = "\n".join(external_css)
+    defects = detect_ai_slop(
         raw_html,
-        "\n".join(external_css),
+        combined_css,
         strict_design=strict_design,
     )
+    if strict_design and len(raw_html) > 1500:
+        defects.extend(audit_design_craft(raw_html, combined_css, strict_design=True))
+    return defects
 
 
 def _run_static_audit(
@@ -986,7 +1095,10 @@ def _try_playwright_audit(
     launched = False
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            try:
+                browser = p.chromium.launch(headless=True)
+            except Exception:
+                browser = p.chromium.launch(headless=True, channel="chrome")
             launched = True
             vp_reports: list[dict[str, Any]] = []
             all_defects: list[dict[str, Any]] = []

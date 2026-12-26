@@ -1,8 +1,8 @@
-# BrickAITools v5.0.0
+# BrickAITools v5.2.0
 
 [English](README.md) · [Русский](README.ru.md)
 
-**AI Engineering & Creative Studio OS** — a zero-runtime-dependency Python CLI (`brickai`), native 14-tool stdio + HTTP/SSE MCP Control Plane, polyglot AST symbol mapper & SQLite FTS5 episodic memory, deterministic Policy & Sandbox Guard, parallel `git worktree` workflow runner, 5-role PR reviewer (`brickai review`), turnkey launcher (`brickai launch`), and three config-driven Creative Studios (Web/3D, Presentation Decks, and Video) backed by a local Web UI Control Plane.
+**Staff-Grade AI Engineering & Design Studio OS** — a zero-runtime-dependency Python CLI (`brickai`), native **27-tool** stdio + HTTP/SSE MCP Control Plane, polyglot AST symbol mapper & SQLite FTS5 episodic memory, **Spec-Driven Harness** (`brickai spec`, `Immutability Guard` locked contract tests, `RETRY_BUDGET_EXCEEDED`, `Simplification Pass`), **Cross-Model Adversarial Reviewer** (`brickai review --cross-model --exclude-family`), Git pre-commit guard hooks (`brickai hooks install`), ephemeral Docker/Podman/worktree sandbox (`brickai sandbox`), Staff-Engineer KPI tracker (`brickai kpi`), and **Design Mode v3.2** (10 curated archetypes, A/B Art Direction via `brickai design brief`, Anti-AI-Slop v2.0 + Craft Gates, 2026 WebGPU/TSL/R3F & Native Motion, and live Playwright Chrome visual verification).
 
 ![BrickAITools Local Control Plane Preview](docs/assets/control-plane-preview.svg)
 
@@ -36,10 +36,16 @@ pip install -e ".[dev]"
 
 ```sh
 # Initialize compact host instructions (AGENTS.md, CLAUDE.md, GEMINI.md),
-# auto-detected domain packs, and MCP server wiring (.mcp.json, .gemini/settings.json,
-# .codex/config.toml, opencode.json) with a domain profile
-brickai init --host all --profile auto --dry-run --target .
+# auto-detected domain packs, MCP config, and Git pre-commit guard hooks:
 brickai init --host all --profile auto --apply --target .
+brickai hooks install
+
+# Staff-Grade Spec-Driven & Design Mode v3.2 workflow:
+brickai spec task-01 "Add idempotent checkout" --tier high --lock-test tests/contracts/
+brickai design brief "Nexus" "Crypto perpetuals trading platform" --3d
+brickai review --cross-model gemini --exclude-family claude
+brickai sandbox "pytest -q" --backend auto --read-only
+brickai kpi --commits 50
 
 # Scaffold boilerplate deterministically instead of burning LLM output tokens
 brickai scaffold --list

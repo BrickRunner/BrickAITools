@@ -27,6 +27,47 @@ except ModuleNotFoundError:  # direct `python3 core/health.py`
 ROOT = Path(__file__).resolve().parents[2]
 ALLOWED_HOSTS = {"github.com", "docs.github.com", "www.crossref.org"}
 SETUP_TARGET_TOOLS: tuple[str, ...] = ("ruff", "biome", "ast-grep", "playwright", "ffmpeg")
+INSTRUCTION_FILES: tuple[str, ...] = ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
+DEFAULT_INSTRUCTION_MAX_LINES = 150
+
+
+def check_instruction_budget(
+    root: Path | str = ROOT,
+    *,
+    max_lines: int = DEFAULT_INSTRUCTION_MAX_LINES,
+) -> dict[str, Any]:
+    """Check root AI instruction files against the Rule Graduation line budget."""
+    workspace_root = Path(root).resolve()
+    files: list[dict[str, Any]] = []
+    bloated: list[str] = []
+    for name in INSTRUCTION_FILES:
+        path = workspace_root / name
+        if not path.is_file():
+            continue
+        line_count = len(path.read_text(encoding="utf-8", errors="ignore").splitlines())
+        status = "bloated" if line_count > max_lines else "ok"
+        if status == "bloated":
+            bloated.append(name)
+        files.append(
+            {
+                "file": name,
+                "lines": line_count,
+                "max_lines": max_lines,
+                "status": status,
+            }
+        )
+    return {
+        "ok": len(bloated) == 0,
+        "max_lines": max_lines,
+        "files": files,
+        "bloated_files": bloated,
+        "remediation": (
+            f"Rule Graduation required for {', '.join(bloated)}: compile enforceable rules into linters/tests "
+            f"or move module-specific rules into path-scoped AGENTS.md files (budget <= {max_lines} lines)."
+            if bloated
+            else ""
+        ),
+    }
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -116,6 +157,7 @@ def doctor_report(root=ROOT):
         "python": {"version": platform.python_version(), "executable": sys.executable, "supported": sys.version_info >= (3, 9)},
         "manifests": {"ok": manifests_ok, "resource_count": manifest_count},
         "memory_db": {"path": str(db_path), "status": memory_status},
+        "instruction_budget": check_instruction_budget(root=root),
         "optional_tools": {
             name: {"installed": bool(path), "path": path}
             for name, path in optional_tools.items()

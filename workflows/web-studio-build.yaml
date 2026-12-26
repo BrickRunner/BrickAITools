@@ -8,8 +8,13 @@ stages:
     skill: requirements
     role: architect
     tool: brickai_checkpoint
-  - id: manifest_authoring
+  - id: design_brief
     requires: [spec_gate]
+    skill: interface-design
+    role: design_director
+    tool: brickai_design_brief
+  - id: manifest_authoring
+    requires: [spec_gate, design_brief]
     skill: frontend-motion-3d
     manifest: site.manifest.json
     tool: brickai_scaffold
@@ -17,8 +22,13 @@ stages:
     requires: [manifest_authoring]
     skill: frontend-motion-3d
     tool: brickai_web_build
-  - id: web_verify
+  - id: visual_subtraction
     requires: [web_build]
+    skill: interface-design
+    role: design_critic
+    tool: brickai_patch
+  - id: web_verify
+    requires: [visual_subtraction]
     skill: qa-automation
     tool: brickai_verify_web_ui
     gates: [playwright_static_gate]

@@ -39,6 +39,13 @@ EXPECTED_MCP_TOOLS = {
     "brickai_build_video",
     "brickai_checkpoint",
     "brickai_ingest",
+    "brickai_review_pr",
+    "brickai_run_workflow",
+    "brickai_doctor",
+    "brickai_sandbox_run",
+    "brickai_kpi_report",
+    "brickai_spec_init",
+    "brickai_design_brief",
     "brickai_devops_status",
     "brickai_devops_scan",
     "brickai_devops_maturity",
@@ -175,7 +182,7 @@ def _verify_mcp_roundtrip(server_cfg: dict, project_dir: Path, task_id: str) -> 
     assert "tools" in init_res["capabilities"]
 
     tools = responses[1]["result"]["tools"]
-    assert len(tools) == 20
+    assert len(tools) == 27
     assert {tool["name"] for tool in tools} == EXPECTED_MCP_TOOLS
 
     stack_res, stack_payload = _parse_tool_payload(responses[2])

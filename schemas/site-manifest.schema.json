@@ -42,7 +42,13 @@
         "editorial-swiss",
         "spatial-3d-dark",
         "neo-brutalist-craft",
-        "minimal-luxury"
+        "minimal-luxury",
+        "precision-fintech",
+        "tactile-industrial",
+        "warm-organic-craft",
+        "kinetic-typography",
+        "scroll-cinematic-3d",
+        "interactive-bento-saas"
       ]
     },
     "smooth_scroll": {
@@ -79,6 +85,7 @@
         "motion",
         "framer-motion",
         "css",
+        "css-scroll-driven",
         "none"
       ]
     },

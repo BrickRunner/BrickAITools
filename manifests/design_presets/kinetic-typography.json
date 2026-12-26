@@ -1,0 +1,42 @@
+{
+  "id": "kinetic-typography",
+  "name": "Kinetic Typography",
+  "theme": "dark",
+  "description": "Oversized display typography as primary visual architecture with monochrome contrast, hairline rules, and native scroll-driven kinetic motion.",
+  "tokens": {
+    "--bg": "#0b0b0c",
+    "--surface": "#141416",
+    "--surface-alt": "#1c1c20",
+    "--fg": "#f6f6f4",
+    "--muted": "#92929a",
+    "--accent": "#d9f99d",
+    "--accent-fg": "#0b0b0c",
+    "--border": "#27272c",
+    "--font-display": "\"Syne\", \"Clash Display\", system-ui, sans-serif",
+    "--font-body": "\"Switzer\", \"Satoshi\", system-ui, sans-serif",
+    "--font-mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "2px",
+    "--ease-motion": "cubic-bezier(0.19, 1, 0.22, 1)",
+    "--duration-fast": "160ms",
+    "--duration-base": "420ms",
+    "--duration-slow": "760ms",
+    "--text-display": "clamp(3rem, 8.5vw, 7.5rem)",
+    "--text-h1": "clamp(2.25rem, 5.2vw, 4.75rem)",
+    "--text-h2": "clamp(1.625rem, 3.2vw, 3rem)",
+    "--text-h3": "clamp(1.1875rem, 1.6vw, 1.5rem)",
+    "--text-body": "clamp(1rem, 0.3vw + 0.92rem, 1.125rem)",
+    "--text-sm": "clamp(0.8125rem, 0.18vw + 0.78rem, 0.9rem)"
+  },
+  "motion": {
+    "duration_ms": 420,
+    "stagger_ms": 55,
+    "parallax_px": 40
+  },
+  "scene_3d": {
+    "bg_hex": "#0b0b0c",
+    "accent_hex": "#d9f99d",
+    "wireframe_hex": "#45454d",
+    "ambient_intensity": 0.5,
+    "key_light_intensity": 1.3
+  }
+}

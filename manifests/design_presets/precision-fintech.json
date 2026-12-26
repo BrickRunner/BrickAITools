@@ -1,0 +1,42 @@
+{
+  "id": "precision-fintech",
+  "name": "Precision Fintech",
+  "theme": "dark",
+  "description": "High-density trading, banking, and analytics surfaces with 1px hairline structure, strict tabular-nums, and clinical emerald signal accent.",
+  "tokens": {
+    "--bg": "#090b0f",
+    "--surface": "#10141c",
+    "--surface-alt": "#161c26",
+    "--fg": "#eef2f7",
+    "--muted": "#8a95a8",
+    "--accent": "#10b981",
+    "--accent-fg": "#041a12",
+    "--border": "#1f2735",
+    "--font-display": "\"Plus Jakarta Sans\", \"Satoshi\", system-ui, sans-serif",
+    "--font-body": "\"IBM Plex Sans\", system-ui, -apple-system, sans-serif",
+    "--font-mono": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "6px",
+    "--ease-motion": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    "--duration-fast": "120ms",
+    "--duration-base": "260ms",
+    "--duration-slow": "480ms",
+    "--text-display": "clamp(2.25rem, 4.8vw, 4.5rem)",
+    "--text-h1": "clamp(1.875rem, 3.6vw, 3.25rem)",
+    "--text-h2": "clamp(1.375rem, 2.4vw, 2.125rem)",
+    "--text-h3": "clamp(1.0625rem, 1.3vw, 1.25rem)",
+    "--text-body": "clamp(0.9375rem, 0.25vw + 0.88rem, 1.0625rem)",
+    "--text-sm": "clamp(0.75rem, 0.15vw + 0.72rem, 0.875rem)"
+  },
+  "motion": {
+    "duration_ms": 260,
+    "stagger_ms": 40,
+    "parallax_px": 12
+  },
+  "scene_3d": {
+    "bg_hex": "#090b0f",
+    "accent_hex": "#10b981",
+    "wireframe_hex": "#334155",
+    "ambient_intensity": 0.55,
+    "key_light_intensity": 1.2
+  }
+}

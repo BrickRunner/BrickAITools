@@ -28,6 +28,10 @@ SCHEMA_FIELDS: frozenset[str] = frozenset(
         "status",
         "next_steps",
         "artifacts",
+        "locked_test_paths",
+        "allowed_write_scope",
+        "retry_count",
+        "max_retries",
         "updated_at",
     }
 )
@@ -89,6 +93,13 @@ def _validate_str_list_field(data: Mapping[str, Any], key: str) -> list[str]:
     return [policy_guard.redact_secrets(item) for item in value]
 
 
+def _validate_int_field(data: Mapping[str, Any], key: str, default: int, *, minimum: int) -> int:
+    value = data.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ValueError(f"Checkpoint field {key!r} must be an integer >= {minimum}.")
+    return value
+
+
 def _normalize_checkpoint(task_id: str, data: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(data, Mapping):
         raise ValueError("Checkpoint data must be a mapping.")
@@ -119,6 +130,10 @@ def _normalize_checkpoint(task_id: str, data: Mapping[str, Any]) -> dict[str, An
         "status": status,
         "next_steps": _validate_str_list_field(data, "next_steps"),
         "artifacts": _validate_str_list_field(data, "artifacts"),
+        "locked_test_paths": _validate_str_list_field(data, "locked_test_paths"),
+        "allowed_write_scope": _validate_str_list_field(data, "allowed_write_scope"),
+        "retry_count": _validate_int_field(data, "retry_count", 0, minimum=0),
+        "max_retries": _validate_int_field(data, "max_retries", 2, minimum=1),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
 

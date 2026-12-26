@@ -1058,7 +1058,56 @@ def _build_parser() -> argparse.ArgumentParser:
     p_review.add_argument("--base", default="HEAD~1", help="Base git ref for diff (default: HEAD~1).")
     p_review.add_argument("--head", default="HEAD", help="Head git ref for diff (default: HEAD).")
     p_review.add_argument("--post", action="store_true", help="Post review summary comment to PR via gh CLI.")
+    p_review.add_argument("--cross-model", default=None, choices=("claude", "codex", "gemini", "opencode"), help="Run independent cross-model adversarial review via external CLI.")
+    p_review.add_argument("--reviewer-model", default=None, help="Explicit model ID for cross-model reviewer.")
+    p_review.add_argument("--exclude-family", default=None, help="Reject reviewer matching this model family (e.g. claude, gpt, gemini).")
+    p_review.add_argument("--spec", type=Path, default=None, help="Optional spec.md path to include in cross-model review.")
     p_review.add_argument("--root", type=Path, default=None)
+
+    p_hooks = subparsers.add_parser("hooks", parents=[json_parent], help="Install or run BrickAITools Git pre-commit guard hooks.")
+    hooks_sub = p_hooks.add_subparsers(dest="hooks_cmd", required=True)
+    p_hooks_inst = hooks_sub.add_parser("install", parents=[json_parent], help="Install pre-commit hook into .git/hooks/pre-commit.")
+    p_hooks_inst.add_argument("--force", action="store_true", help="Overwrite existing non-BrickAI pre-commit hook.")
+    p_hooks_inst.add_argument("--root", type=Path, default=None)
+    p_hooks_run = hooks_sub.add_parser("run", parents=[json_parent], help="Run pre-commit Immutability Guard, PR reviewer, and instruction budget checks.")
+    p_hooks_run.add_argument("--strict-budget", action="store_true", help="Fail if root AGENTS.md/CLAUDE.md exceeds 150 lines.")
+    p_hooks_run.add_argument("--root", type=Path, default=None)
+
+    p_sandbox = subparsers.add_parser("sandbox", parents=[json_parent], help="Run a command inside an ephemeral Docker/Podman container or temporary git worktree.")
+    p_sandbox.add_argument("sandbox_command", metavar="command", help="Shell command to run inside the sandbox.")
+    p_sandbox.add_argument("--backend", default="auto", choices=("auto", "docker", "podman", "worktree"))
+    p_sandbox.add_argument("--image", default="python:3.11-slim")
+    p_sandbox.add_argument("--allow-network", action="store_true")
+    p_sandbox.add_argument("--read-only", action="store_true")
+    p_sandbox.add_argument("--timeout", type=int, default=120)
+    p_sandbox.add_argument("--dry-run", action="store_true")
+    p_sandbox.add_argument("--root", type=Path, default=None)
+
+    p_kpi = subparsers.add_parser("kpi", parents=[json_parent], help="Compute Staff-Engineer quality KPIs from Git history and checkpoints.")
+    p_kpi.add_argument("--commits", type=int, default=50, help="Number of recent commits to analyze (default: 50).")
+    p_kpi.add_argument("--root", type=Path, default=None)
+
+    p_spec = subparsers.add_parser("spec", parents=[json_parent], help="Generate Spec-Driven CONTRACT.md, todo.md, interview questions, and Spec-Gate checkpoint.")
+    p_spec.add_argument("task_id", help="Task identifier (^[a-zA-Z0-9_-]+$).")
+    p_spec.add_argument("goal", help="Observable behavior goal.")
+    p_spec.add_argument("--tier", default="standard", choices=("low", "standard", "high"))
+    p_spec.add_argument("--non-goal", action="append", default=[], dest="non_goals")
+    p_spec.add_argument("--reuse", action="append", default=[], dest="reuse_modules")
+    p_spec.add_argument("--lock-test", action="append", default=[], dest="locked_test_paths")
+    p_spec.add_argument("--allow-scope", action="append", default=[], dest="allowed_write_scope")
+    p_spec.add_argument("--spec-approved", action="store_true")
+    p_spec.add_argument("--root", type=Path, default=None)
+
+    p_design = subparsers.add_parser("design", parents=[json_parent], help="Design Mode v3.1 Art Direction and 3D brief generator.")
+    design_sub = p_design.add_subparsers(dest="design_cmd", required=True)
+    p_db = design_sub.add_parser("brief", parents=[json_parent], help="Analyze project and generate DESIGN_BRIEF.md with A/B directions and 2026 3D/motion spec.")
+    p_db.add_argument("project_name", help="Project or brand name.")
+    p_db.add_argument("project_description", help="Domain, product, and goals description.")
+    p_db.add_argument("--audience", default="")
+    p_db.add_argument("--3d", action="store_true", dest="wants_3d")
+    p_db.add_argument("--preset", default=None)
+    p_db.add_argument("--out", default=None)
+    p_db.add_argument("--root", type=Path, default=None)
 
     p_launch = subparsers.add_parser(
         "launch",
@@ -1306,7 +1355,7 @@ def main(argv: list[str] | None = None) -> int:
             _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
             return 0 if res.get("ok", False) else 1
         if cmd == "review":
-            from brickai.core.pr_reviewer import review_pr
+            from brickai.core.pr_reviewer import collect_diff, cross_model_review, review_pr
 
             workspace = _resolve_workspace(args.root)
             res = review_pr(
@@ -1316,7 +1365,86 @@ def main(argv: list[str] | None = None) -> int:
                 post=bool(args.post),
                 root=workspace,
             )
+            if args.cross_model:
+                diff_info = collect_diff(base=args.base, head=args.head, pr_number=args.pr, root=workspace)
+                spec_text = args.spec.read_text(encoding="utf-8", errors="ignore") if args.spec and args.spec.is_file() else ""
+                cm = cross_model_review(
+                    diff_info.get("diff", ""),
+                    reviewer_agent=args.cross_model,
+                    reviewer_model=args.reviewer_model,
+                    exclude_family=args.exclude_family,
+                    spec_text=spec_text,
+                    root=workspace,
+                )
+                res["cross_model_review"] = cm
+                if not cm.get("ok"):
+                    res["ok"] = False
             _emit(res, use_json, res.get("markdown", json.dumps(res, indent=2)), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "hooks":
+            from brickai.core.hooks import install_git_hooks, run_pre_commit_checks
+
+            workspace = _resolve_workspace(args.root)
+            if args.hooks_cmd == "install":
+                res = install_git_hooks(root=workspace, force=bool(args.force))
+            else:
+                res = run_pre_commit_checks(root=workspace, strict_budget=bool(args.strict_budget))
+            _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "sandbox":
+            from brickai.core.sandbox import run_in_sandbox
+
+            workspace = _resolve_workspace(args.root)
+            res = run_in_sandbox(
+                args.sandbox_command,
+                root=workspace,
+                backend=args.backend,
+                image=args.image,
+                allow_network=bool(args.allow_network),
+                read_only_workspace=bool(args.read_only),
+                timeout=args.timeout,
+                dry_run=bool(args.dry_run),
+            )
+            _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "kpi":
+            from brickai.core.kpi import compute_kpi_report
+
+            workspace = _resolve_workspace(args.root)
+            res = compute_kpi_report(root=workspace, commit_limit=args.commits)
+            _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "spec":
+            from brickai.core.spec_builder import init_spec_package
+
+            workspace = _resolve_workspace(args.root)
+            res = init_spec_package(
+                args.task_id,
+                args.goal,
+                tier=args.tier,
+                non_goals=args.non_goals,
+                reuse_modules=args.reuse_modules,
+                locked_test_paths=args.locked_test_paths,
+                allowed_write_scope=args.allowed_write_scope,
+                spec_approved=bool(args.spec_approved),
+                root=workspace,
+            )
+            _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
+            return 0 if res.get("ok", False) else 1
+        if cmd == "design":
+            from brickai.core.design_director import generate_design_brief
+
+            workspace = _resolve_workspace(args.root)
+            res = generate_design_brief(
+                args.project_name,
+                args.project_description,
+                audience=args.audience,
+                wants_3d=bool(args.wants_3d),
+                preferred_preset=args.preset,
+                out_path=args.out,
+                root=workspace,
+            )
+            _emit(res, use_json, json.dumps(res, indent=2), error=not res.get("ok", False))
             return 0 if res.get("ok", False) else 1
         if cmd == "launch":
             from brickai.core.launcher import launch_project

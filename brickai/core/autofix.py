@@ -81,6 +81,21 @@ def _record_tool(tools_used: list[str], name: str) -> None:
         tools_used.append(name)
 
 
+def _strip_noisy_output(raw: str, *, max_lines: int = 25, max_chars: int = 3000) -> str:
+    """Strip noisy build/test logs to preserve agent context (Noise Stripping)."""
+    lines = [line for line in raw.splitlines() if line.strip()]
+    if len(lines) > max_lines:
+        omitted = len(lines) - max_lines
+        head = lines[:10]
+        tail = lines[-(max_lines - 10) :]
+        text = "\n".join([*head, f"... [truncated {omitted} noisy lines] ...", *tail])
+    else:
+        text = "\n".join(lines)
+    if len(text) > max_chars:
+        text = text[: max_chars - 32] + "\n... [output truncated] ..."
+    return text
+
+
 def _collect_subprocess_error(
     proc: subprocess.CompletedProcess[str],
     tool_name: str,
@@ -90,7 +105,8 @@ def _collect_subprocess_error(
     if proc.returncode == 0:
         return
     parts = [part.strip() for part in (proc.stderr, proc.stdout) if part and part.strip()]
-    output = "\n".join(parts) if parts else f"{tool_name} exited with code {proc.returncode}"
+    raw_output = "\n".join(parts) if parts else f"{tool_name} exited with code {proc.returncode}"
+    output = _strip_noisy_output(raw_output)
     remaining_errors.append(
         {
             "file": str(files[0]) if len(files) == 1 else ", ".join(str(f) for f in files),
@@ -98,6 +114,57 @@ def _collect_subprocess_error(
             "message": output,
         }
     )
+
+
+def _has_importlinter_config(work_root: Path) -> bool:
+    if (work_root / ".importlinter").is_file() or (work_root / "setup.cfg").is_file() and "[importlinter]" in (work_root / "setup.cfg").read_text(encoding="utf-8", errors="ignore"):
+        return True
+    pyproject = work_root / "pyproject.toml"
+    if pyproject.is_file():
+        return "[tool.importlinter]" in pyproject.read_text(encoding="utf-8", errors="ignore")
+    return False
+
+
+def _run_architecture_checks(
+    valid_files: list[Path],
+    work_root: Path,
+    remaining_errors: list[dict[str, Any]],
+) -> list[str]:
+    """Run configured executable architecture boundary & duplication tools if installed."""
+    arch_checks_run: list[str] = []
+    py_files = [f for f in valid_files if f.suffix.lower() in PYTHON_EXTS]
+    js_files = [f for f in valid_files if f.suffix.lower() in JS_FAMILY_EXTS]
+
+    if py_files and _has_importlinter_config(work_root):
+        lint_imports_bin = shutil.which("lint-imports")
+        if lint_imports_bin:
+            _record_tool(arch_checks_run, "import-linter")
+            proc = _run_cmd([lint_imports_bin], work_root)
+            _collect_subprocess_error(proc, "import-linter", py_files, remaining_errors)
+
+    if js_files:
+        dep_cfg = next(
+            (
+                p
+                for name in (".dependency-cruiser.cjs", ".dependency-cruiser.js", ".dependency-cruiser.json")
+                if (p := work_root / name).is_file()
+            ),
+            None,
+        )
+        depcruise_bin = shutil.which("depcruise") if dep_cfg else None
+        if dep_cfg and depcruise_bin:
+            _record_tool(arch_checks_run, "dependency-cruiser")
+            proc = _run_cmd([depcruise_bin, "--config", str(dep_cfg), *[str(f) for f in js_files]], work_root)
+            _collect_subprocess_error(proc, "dependency-cruiser", js_files, remaining_errors)
+
+    if valid_files and (work_root / ".jscpd.json").is_file():
+        jscpd_bin = shutil.which("jscpd")
+        if jscpd_bin:
+            _record_tool(arch_checks_run, "jscpd")
+            proc = _run_cmd([jscpd_bin, "--silent", "--exitCode", "1", *[str(f) for f in valid_files]], work_root)
+            _collect_subprocess_error(proc, "jscpd", valid_files, remaining_errors)
+
+    return arch_checks_run
 
 
 def _run_typecheckers(
@@ -260,6 +327,10 @@ def autofix_files(
     if typecheck and valid_files:
         typecheckers_run = _run_typecheckers(valid_files, work_root, remaining_errors)
 
+    arch_checks_run: list[str] = []
+    if valid_files:
+        arch_checks_run = _run_architecture_checks(valid_files, work_root, remaining_errors)
+
     fixed_files: list[str] = []
     for target in valid_files:
         try:
@@ -274,5 +345,6 @@ def autofix_files(
         "fixed_files": fixed_files,
         "tools_used": tools_used,
         "typecheckers_run": typecheckers_run,
+        "architecture_checks_run": arch_checks_run,
         "remaining_errors": remaining_errors,
     }

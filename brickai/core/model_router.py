@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--files", type=int, help="expected number of files touched")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--allow-network", action="store_true", help="permit verified free hosted tiers")
+    parser.add_argument("--exclude-family", help="exclude a model family (e.g. claude, gpt, gemini) for cross-model review")
     parser.add_argument("--run", action="store_true", help="start the agent with the selected model")
     args = parser.parse_args()
     if args.files is not None and args.files < 0:
@@ -25,7 +26,8 @@ def main():
     try:
         profiles = load_profiles(args.profiles)
         choice = select_model(args.task, args.agent, profiles, files=args.files,
-                              offline=args.offline, allow_network=args.allow_network)
+                              offline=args.offline, allow_network=args.allow_network,
+                              exclude_family=args.exclude_family)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     if choice["status"] == "selected":

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import ast
 import difflib
+import fnmatch
 import io
+import json
 import keyword
 import shutil
 import subprocess
@@ -154,6 +156,87 @@ def _run_ast_grep(
             tmp_dir.cleanup()
 
 
+def _path_matches_any(rel_posix: str, patterns: list[str]) -> bool:
+    norm = rel_posix.lstrip("./")
+    for raw in patterns:
+        pat = raw.strip().lstrip("./").rstrip("/")
+        if not pat:
+            continue
+        if norm == pat or norm.startswith(pat + "/") or fnmatch.fnmatch(norm, pat):
+            return True
+    return False
+
+
+def _load_active_checkpoint_guards(
+    workspace_root: Path,
+    task_id: str | None = None,
+) -> tuple[list[str], list[str]]:
+    """Collect locked_test_paths (active tasks) and allowed_write_scope (explicit task_id)."""
+    checkpoints_dir = workspace_root / ".brickai" / "checkpoints"
+    if not checkpoints_dir.is_dir():
+        return [], []
+
+    locked: list[str] = []
+    allowed_scope: list[str] = []
+    paths = (
+        [checkpoints_dir / f"{task_id}.json"]
+        if task_id
+        else sorted(checkpoints_dir.glob("*.json"))
+    )
+    for cp_path in paths:
+        if not cp_path.is_file():
+            continue
+        try:
+            data = json.loads(cp_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        if task_id is None and data.get("status") != "in_progress":
+            continue
+        cp_locked = data.get("locked_test_paths", [])
+        if isinstance(cp_locked, list):
+            locked.extend(p for p in cp_locked if isinstance(p, str))
+        if task_id is not None:
+            cp_scope = data.get("allowed_write_scope", [])
+            if isinstance(cp_scope, list):
+                allowed_scope.extend(p for p in cp_scope if isinstance(p, str))
+    return locked, allowed_scope
+
+
+def _check_checkpoint_guards(
+    target: Path,
+    workspace_root: Path,
+    *,
+    task_id: str | None = None,
+    locked_test_paths: list[str] | None = None,
+) -> dict[str, Any] | None:
+    """Block edits to locked contract tests (Immutability Guard) or out-of-scope files."""
+    try:
+        rel_posix = target.relative_to(workspace_root).as_posix()
+    except ValueError:
+        return None
+
+    cp_locked, allowed_scope = _load_active_checkpoint_guards(workspace_root, task_id=task_id)
+    all_locked = [*(locked_test_paths or []), *cp_locked]
+    if all_locked and _path_matches_any(rel_posix, all_locked):
+        return _error(
+            "LOCKED_TEST_VIOLATION",
+            f"Refusing to modify locked contract test '{rel_posix}'.",
+            locked_file=rel_posix,
+            remediation="Do not modify locked contract tests. Revert test edits or emit a SPEC_DISPUTE.",
+        )
+
+    if task_id is not None and allowed_scope and not _path_matches_any(rel_posix, allowed_scope):
+        return _error(
+            "OUTSIDE_WRITE_SCOPE",
+            f"Target '{rel_posix}' is outside allowed_write_scope for task '{task_id}'.",
+            allowed_write_scope=allowed_scope,
+            remediation="Stay within the step's allowed_write_scope or update the checkpoint plan.",
+        )
+    return None
+
+
 def apply_patch(
     file_path: str | Path,
     edits: list[dict[str, str]] | None = None,
@@ -165,12 +248,23 @@ def apply_patch(
     old_symbol: str | None = None,
     new_symbol: str | None = None,
     root: str | Path | None = None,
+    task_id: str | None = None,
+    locked_test_paths: list[str] | None = None,
 ) -> dict[str, Any]:
     """Apply a surgical edit, full write (<=80 lines), or AST codemod within workspace."""
     try:
         target, workspace_root = resolve_within_root(file_path, root)
     except ValueError as exc:
         return _error("PATH_OUTSIDE_WORKSPACE", str(exc))
+
+    guard_err = _check_checkpoint_guards(
+        target,
+        workspace_root,
+        task_id=task_id,
+        locked_test_paths=locked_test_paths,
+    )
+    if guard_err is not None:
+        return guard_err
 
     original_text = ""
     file_exists = target.is_file()

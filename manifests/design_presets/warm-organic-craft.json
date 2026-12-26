@@ -1,0 +1,42 @@
+{
+  "id": "warm-organic-craft",
+  "name": "Warm Organic Craft",
+  "theme": "light",
+  "description": "Humanist editorial warmth with unbleached paper surfaces, terracotta accent, generous whitespace, and soft spring physics.",
+  "tokens": {
+    "--bg": "#f7f3ec",
+    "--surface": "#fbf8f2",
+    "--surface-alt": "#eee7db",
+    "--fg": "#1f1b16",
+    "--muted": "#665c50",
+    "--accent": "#b84a27",
+    "--accent-fg": "#fdfaf5",
+    "--border": "#ddd3c3",
+    "--font-display": "\"Fraunces\", \"Instrument Serif\", Georgia, serif",
+    "--font-body": "\"Plus Jakarta Sans\", system-ui, -apple-system, sans-serif",
+    "--font-mono": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "10px",
+    "--ease-motion": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "--duration-fast": "220ms",
+    "--duration-base": "520ms",
+    "--duration-slow": "860ms",
+    "--text-display": "clamp(2.5rem, 5.4vw, 5rem)",
+    "--text-h1": "clamp(2rem, 4.1vw, 3.75rem)",
+    "--text-h2": "clamp(1.5rem, 2.8vw, 2.5rem)",
+    "--text-h3": "clamp(1.1875rem, 1.5vw, 1.5rem)",
+    "--text-body": "clamp(1rem, 0.3vw + 0.93rem, 1.125rem)",
+    "--text-sm": "clamp(0.8125rem, 0.2vw + 0.78rem, 0.925rem)"
+  },
+  "motion": {
+    "duration_ms": 520,
+    "stagger_ms": 75,
+    "parallax_px": 24
+  },
+  "scene_3d": {
+    "bg_hex": "#f7f3ec",
+    "accent_hex": "#b84a27",
+    "wireframe_hex": "#9c8f7d",
+    "ambient_intensity": 0.9,
+    "key_light_intensity": 1.25
+  }
+}

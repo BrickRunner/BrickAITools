@@ -24,6 +24,12 @@ ALLOWED_PRESETS: tuple[str, ...] = (
     "spatial-3d-dark",
     "neo-brutalist-craft",
     "minimal-luxury",
+    "precision-fintech",
+    "tactile-industrial",
+    "warm-organic-craft",
+    "kinetic-typography",
+    "scroll-cinematic-3d",
+    "interactive-bento-saas",
 )
 ALLOWED_MOTION_ENGINES: tuple[str, ...] = (
     "gsap",
@@ -31,9 +37,10 @@ ALLOWED_MOTION_ENGINES: tuple[str, ...] = (
     "motion",
     "framer-motion",
     "css",
+    "css-scroll-driven",
     "none",
 )
-ALLOWED_3D_ENGINES: tuple[str, ...] = ("r3f", "three", "webgl", "css", "none")
+ALLOWED_3D_ENGINES: tuple[str, ...] = ("r3f", "three", "webgpu", "tsl", "webgl", "scroll-canvas", "css", "none")
 SECTION_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 REQUIRED_PRESET_TOKENS: tuple[str, ...] = (

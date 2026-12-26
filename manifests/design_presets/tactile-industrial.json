@@ -1,0 +1,42 @@
+{
+  "id": "tactile-industrial",
+  "name": "Tactile Industrial",
+  "theme": "light",
+  "description": "Hardware, robotics, and CAD engineering aesthetic inspired by anodized aluminum, coordinate indices, and signal-orange micro-controls.",
+  "tokens": {
+    "--bg": "#e8e8e4",
+    "--surface": "#f3f3ef",
+    "--surface-alt": "#dcdcd6",
+    "--fg": "#141517",
+    "--muted": "#585b60",
+    "--accent": "#ea4b1f",
+    "--accent-fg": "#ffffff",
+    "--border": "#c4c4bc",
+    "--font-display": "\"Space Grotesk\", \"Neue Haas Grotesk\", system-ui, sans-serif",
+    "--font-body": "\"IBM Plex Sans\", system-ui, -apple-system, sans-serif",
+    "--font-mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "4px",
+    "--ease-motion": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "--duration-fast": "140ms",
+    "--duration-base": "320ms",
+    "--duration-slow": "600ms",
+    "--text-display": "clamp(2.5rem, 5.5vw, 5.25rem)",
+    "--text-h1": "clamp(2rem, 4vw, 3.75rem)",
+    "--text-h2": "clamp(1.5rem, 2.6vw, 2.5rem)",
+    "--text-h3": "clamp(1.125rem, 1.4vw, 1.375rem)",
+    "--text-body": "clamp(0.95rem, 0.25vw + 0.9rem, 1.0625rem)",
+    "--text-sm": "clamp(0.75rem, 0.15vw + 0.72rem, 0.875rem)"
+  },
+  "motion": {
+    "duration_ms": 320,
+    "stagger_ms": 50,
+    "parallax_px": 18
+  },
+  "scene_3d": {
+    "bg_hex": "#e8e8e4",
+    "accent_hex": "#ea4b1f",
+    "wireframe_hex": "#3f4248",
+    "ambient_intensity": 0.85,
+    "key_light_intensity": 1.45
+  }
+}

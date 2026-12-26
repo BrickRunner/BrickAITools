@@ -1,8 +1,8 @@
-# BrickAITools v5.0.0
+# BrickAITools v5.2.0
 
 [English](README.md) · [Русский](README.ru.md)
 
-**AI Engineering & Creative Studio OS** — Python CLI (`brickai`) без обязательных сторонних runtime-зависимостей, нативный stdio + HTTP/SSE MCP-сервер (14 инструментов), полиглотная AST-карта символов, эпизодическая память на SQLite FTS5, детерминированный Policy & Sandbox Guard, параллельный оркестратор на `git worktree`, 5-ролевой PR-ревьюер (`brickai review`), turnkey-лаунчер (`brickai launch`), а также три конфиг-управляемые креативные студии (Web/3D, Презентации и Видео) и локальная панель управления Web UI Control Plane.
+**Staff-Grade AI Engineering & Design Studio OS** — Python CLI (`brickai`) без обязательных сторонних runtime-зависимостей, нативный stdio + HTTP/SSE MCP-сервер (**27 инструментов**), полиглотная AST-карта символов и эпизодическая память на SQLite FTS5, **Staff-Grade Harness** (`brickai spec`, `Immutability Guard` на залоченные контрактные тесты, `RETRY_BUDGET_EXCEEDED`, `Simplification Pass`), **Cross-Model Adversarial Reviewer** (`brickai review --cross-model --exclude-family`), непробиваемые Git pre-commit хуки (`brickai hooks install`), эфемерная песочница Docker/Podman/worktree (`brickai sandbox`), трекер KPI (`brickai kpi`) и **Design Mode v3.2** (10 премиальных архетипов, A/B арт-дирекшен `brickai design brief`, Anti-AI-Slop v2.0 + Craft Gates, 2026 WebGPU/TSL/R3F + Native Motion и живая верификация в Chrome Playwright).
 
 ![Предпросмотр локальной панели управления BrickAITools](docs/assets/control-plane-preview.svg)
 
@@ -35,11 +35,16 @@ pip install -e ".[dev]"
 ## Быстрый старт
 
 ```sh
-# Сгенерировать компактные инструкции для агентов (AGENTS.md, CLAUDE.md, GEMINI.md),
-# автоопределяемые доменные пакеты и MCP-конфиги (.mcp.json, .gemini/settings.json,
-# .codex/config.toml, opencode.json) с выбором профиля
-brickai init --host all --profile auto --dry-run --target .
+# Инициализация компактных инструкций, MCP-конфигов и Git pre-commit гейта:
 brickai init --host all --profile auto --apply --target .
+brickai hooks install
+
+# Полный Staff-Grade и Design Mode v3.2 конвейер:
+brickai spec task-01 "Add idempotent checkout" --tier high --lock-test tests/contracts/
+brickai design brief "Nexus" "Crypto perpetuals trading platform" --3d
+brickai review --cross-model gemini --exclude-family claude
+brickai sandbox "pytest -q" --backend auto --read-only
+brickai kpi --commits 50
 
 # Детерминированная генерация шаблонов вместо траты LLM-токенов на бойлерплейт
 brickai scaffold --list

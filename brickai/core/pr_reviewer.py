@@ -50,6 +50,9 @@ _SQL_CONCAT_RE = re.compile(
     r"""(?i)(["'])(?:\\.|(?!\1)[^\r\n])*\b(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER)\b(?:\\.|(?!\1)[^\r\n])*\1\s*(?:\+|%\s*[(\w\"']|\.format\s*\()"""
 )
 _DOM_XSS_RE = re.compile(r"\.(?:innerHTML|outerHTML)\s*=|\bdangerouslySetInnerHTML\b")
+_DEPENDENCY_MANIFEST_NAMES = frozenset(
+    {"pyproject.toml", "package.json", "requirements.txt", "go.mod", "cargo.toml"}
+)
 
 _PY_DEF_RE = re.compile(r"^(\s*)(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 _JS_DEF_RE = re.compile(
@@ -62,6 +65,12 @@ _PY_IMPORT_RE = re.compile(
 _FUTURE_ANNOT_RE = re.compile(r"^\s*from\s+__future__\s+import\s+annotations\b")
 _TODO_RE = re.compile(r"\b(?:TODO|FIXME)\b")
 _NOT_IMPL_RE = re.compile(r"\bNotImplementedError\b")
+_TEST_SKIP_RE = re.compile(
+    r"(?:pytest\.mark\.(?:skip|skipif|xfail)|@unittest\.skip|\b(?:it|test|describe)\.(?:skip|only)\s*\()"
+)
+_PY_BROAD_EXCEPT_RE = re.compile(r"^\s*except(?:\s+(?:Exception|BaseException)(?:\s+as\s+\w+)?)?\s*:\s*(?:pass\b.*)?$")
+_EMPTY_JS_CATCH_RE = re.compile(r"\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}")
+_PY_BRANCH_RE = re.compile(r"\b(?:if|elif|for|while|except|and|or)\b")
 
 _PY_LOOP_RE = re.compile(r"^(\s*)(?:async\s+)?(?:for|while)\b")
 _JS_LOOP_RE = re.compile(r"\b(?:for|while)\s*\(|\.(?:forEach|map)\s*\(")
@@ -309,6 +318,19 @@ def _check_unsafe_code_on_line(filepath: str, line_no: int, text: str) -> list[d
 def _check_security(file_diffs: list[_FileDiff]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     for fdiff in file_diffs:
+        if not fdiff.is_deleted and Path(fdiff.path).name.lower() in _DEPENDENCY_MANIFEST_NAMES and fdiff.added_lines:
+            first_line = fdiff.added_lines[0][0]
+            findings.append(
+                _make_finding(
+                    "security",
+                    "security.dependency-manifest-modified",
+                    "MEDIUM",
+                    fdiff.path,
+                    first_line,
+                    f"Dependency manifest '{fdiff.path}' modified in diff (Dependency Gate).",
+                    "Confirm explicit Plan Mode approval, verify package authenticity/license, and run osv-scanner/pip-audit/npm audit.",
+                )
+            )
         for line_no, text, _ in fdiff.added_lines:
             findings.extend(_check_secrets_on_line(fdiff.path, line_no, text))
             findings.extend(_check_unsafe_code_on_line(fdiff.path, line_no, text))
@@ -552,6 +574,153 @@ def _check_file_architecture(
         )
 
 
+def _is_test_path(filepath: str) -> bool:
+    norm = Path(filepath).as_posix().lower()
+    name = Path(filepath).name.lower()
+    return (
+        "/tests/" in f"/{norm}"
+        or name.startswith("test_")
+        or "_test." in name
+        or ".test." in name
+        or ".spec." in name
+    )
+
+
+def _check_reward_hacking(fdiff: _FileDiff, findings: list[dict[str, Any]]) -> None:
+    """Detect test skipping and silent exception swallowing introduced in diff."""
+    is_test = _is_test_path(fdiff.path)
+    suffix = Path(fdiff.path).suffix.lower()
+    prev_broad_except: tuple[int, int] | None = None
+
+    for line_no, text, _ in fdiff.added_lines:
+        is_comment = _is_comment_line(text, fdiff.path)
+        stripped = text.strip()
+        if is_test and not is_comment and _TEST_SKIP_RE.search(text):
+            findings.append(
+                _make_finding(
+                    "architecture",
+                    "quality.test-skip-introduced",
+                    "HIGH",
+                    fdiff.path,
+                    line_no,
+                    "Test skip/xfail/only directive introduced in diff (potential reward hacking).",
+                    "Fix the underlying behavior or emit a SPEC_DISPUTE instead of skipping tests.",
+                )
+            )
+        if suffix == ".py" and not is_comment:
+            indent = len(text) - len(text.lstrip(" "))
+            if prev_broad_except is not None:
+                ex_line, ex_indent = prev_broad_except
+                if stripped == "pass" and indent > ex_indent:
+                    findings.append(
+                        _make_finding(
+                            "architecture",
+                            "quality.silent-exception-swallow",
+                            "HIGH",
+                            fdiff.path,
+                            ex_line,
+                            "Broad exception silently swallowed with 'pass'.",
+                            "Handle a specific exception explicitly, log/re-raise, or propagate a typed domain error.",
+                        )
+                    )
+                prev_broad_except = None
+            if _PY_BROAD_EXCEPT_RE.match(text):
+                if stripped.endswith("pass"):
+                    findings.append(
+                        _make_finding(
+                            "architecture",
+                            "quality.silent-exception-swallow",
+                            "HIGH",
+                            fdiff.path,
+                            line_no,
+                            "Broad exception silently swallowed inline with 'pass'.",
+                            "Handle a specific exception explicitly, log/re-raise, or propagate a typed domain error.",
+                        )
+                    )
+                else:
+                    prev_broad_except = (line_no, indent)
+        elif suffix in {".js", ".jsx", ".ts", ".tsx"} and not is_comment and _EMPTY_JS_CATCH_RE.search(text):
+            findings.append(
+                _make_finding(
+                    "architecture",
+                    "quality.silent-exception-swallow",
+                    "HIGH",
+                    fdiff.path,
+                    line_no,
+                    "Empty catch block silently swallows errors.",
+                    "Handle or re-throw the error explicitly instead of ignoring it.",
+                )
+            )
+
+
+def _flush_py_complexity(
+    state: dict[str, Any] | None,
+    filepath: str,
+    findings: list[dict[str, Any]],
+) -> None:
+    if state is None:
+        return
+    if state["complexity"] > 10:
+        findings.append(
+            _make_finding(
+                "architecture",
+                "architecture.high-complexity",
+                "MEDIUM",
+                filepath,
+                state["start_line"],
+                f"Added function '{state['name']}' has high cyclomatic complexity ({state['complexity']} > 10).",
+                "Extract branch logic into small single-purpose helpers with early returns.",
+            )
+        )
+    if state["max_depth"] > 3:
+        findings.append(
+            _make_finding(
+                "architecture",
+                "architecture.deep-nesting",
+                "LOW",
+                filepath,
+                state["start_line"],
+                f"Added function '{state['name']}' exceeds nesting depth 3 (depth {state['max_depth']}).",
+                "Flatten nested blocks using guard clauses and early returns.",
+            )
+        )
+
+
+def _check_py_complexity(fdiff: _FileDiff, findings: list[dict[str, Any]]) -> None:
+    """Check added Python functions for cyclomatic complexity (>10) and deep nesting (>3)."""
+    active: dict[str, Any] | None = None
+    for line_no, text, _ in fdiff.added_lines:
+        stripped = text.strip()
+        if not stripped or _is_comment_line(text, fdiff.path):
+            continue
+        indent = len(text) - len(text.lstrip(" "))
+        py_match = _PY_DEF_RE.match(text)
+        if py_match:
+            if active is not None and indent <= active["indent"]:
+                _flush_py_complexity(active, fdiff.path, findings)
+                active = None
+            if active is None:
+                active = {
+                    "name": py_match.group(2),
+                    "indent": len(py_match.group(1)),
+                    "start_line": line_no,
+                    "complexity": 1,
+                    "max_depth": 0,
+                }
+                continue
+        if active is not None:
+            if indent <= active["indent"]:
+                _flush_py_complexity(active, fdiff.path, findings)
+                active = None
+            else:
+                branches = len(_PY_BRANCH_RE.findall(stripped))
+                active["complexity"] += branches
+                rel_depth = max(0, (indent - active["indent"]) // 4 - 1)
+                if rel_depth > active["max_depth"]:
+                    active["max_depth"] = rel_depth
+    _flush_py_complexity(active, fdiff.path, findings)
+
+
 def _check_architecture(file_diffs: list[_FileDiff]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     py_imports: dict[str, list[tuple[int, str]]] = {}
@@ -561,8 +730,10 @@ def _check_architecture(file_diffs: list[_FileDiff]) -> list[dict[str, Any]]:
         suffix = Path(fdiff.path).suffix.lower()
         if suffix == ".py":
             _check_large_py_functions(fdiff, findings)
+            _check_py_complexity(fdiff, findings)
         elif suffix in {".js", ".jsx", ".ts", ".tsx"}:
             _check_large_js_functions(fdiff, findings)
+        _check_reward_hacking(fdiff, findings)
         _check_file_architecture(fdiff, py_imports, findings)
     _check_circular_imports(py_imports, findings)
     return findings
@@ -1214,6 +1385,151 @@ def review_diff_content(
         "markdown": markdown,
         "changed_files": ordered_paths,
     }
+
+
+_VERDICT_LINE_RE = re.compile(r"(?im)^\s*VERDICT\s*:\s*(APPROVED|REVISE)\b")
+_CROSS_MODEL_AGENTS = frozenset({"claude", "codex", "gemini", "opencode"})
+
+
+def parse_adversarial_verdict(raw_output: str) -> dict[str, Any]:
+    """Parse fail-closed APPROVED/REVISE verdict from cross-model reviewer output."""
+    if not isinstance(raw_output, str) or not raw_output.strip():
+        return {
+            "ok": False,
+            "verdict": "BLOCKED",
+            "fail_closed": True,
+            "reason": "Empty reviewer output (fail-closed).",
+            "blocking_findings": [],
+        }
+
+    # Try JSON payload first (raw or fenced)
+    json_match = re.search(r"\{[\s\S]*\"verdict\"[\s\S]*\}", raw_output)
+    if json_match:
+        try:
+            parsed = json.loads(json_match.group(0))
+            verdict = str(parsed.get("verdict", "")).strip().upper()
+            if verdict in {"APPROVED", "REVISE"}:
+                findings = parsed.get("blocking_findings", [])
+                return {
+                    "ok": verdict == "APPROVED",
+                    "verdict": verdict,
+                    "fail_closed": False,
+                    "blocking_findings": findings if isinstance(findings, list) else [],
+                    "raw_parsed": parsed,
+                }
+        except json.JSONDecodeError:
+            pass
+
+    line_match = _VERDICT_LINE_RE.search(raw_output)
+    if line_match:
+        verdict = line_match.group(1).upper()
+        return {
+            "ok": verdict == "APPROVED",
+            "verdict": verdict,
+            "fail_closed": False,
+            "blocking_findings": [],
+        }
+
+    return {
+        "ok": False,
+        "verdict": "BLOCKED",
+        "fail_closed": True,
+        "reason": "Reviewer output lacked a valid APPROVED/REVISE verdict (fail-closed).",
+        "blocking_findings": [],
+    }
+
+
+def cross_model_review(
+    diff_text: str,
+    *,
+    reviewer_agent: str,
+    reviewer_model: str | None = None,
+    exclude_family: str | None = None,
+    spec_text: str = "",
+    root: Path | str | None = None,
+    timeout: int = 120,
+    runner: Any = None,
+) -> dict[str, Any]:
+    """Run an independent cross-model adversarial review with fail-closed verdict parsing."""
+    agent = reviewer_agent.strip().lower()
+    if agent not in _CROSS_MODEL_AGENTS:
+        return {
+            "ok": False,
+            "verdict": "BLOCKED",
+            "fail_closed": True,
+            "code": "UNSUPPORTED_REVIEWER_AGENT",
+            "reason": f"Unsupported reviewer_agent {reviewer_agent!r}; expected one of {sorted(_CROSS_MODEL_AGENTS)}.",
+        }
+
+    if exclude_family:
+        needle = exclude_family.strip().lower()
+        haystack = f"{agent} {reviewer_model or ''}".lower()
+        if needle and needle in haystack:
+            return {
+                "ok": False,
+                "verdict": "BLOCKED",
+                "fail_closed": True,
+                "code": "SAME_FAMILY_REJECTED",
+                "reason": f"Reviewer '{agent}/{reviewer_model or 'default'}' matches excluded family '{exclude_family}'.",
+            }
+
+    workspace_root = Path(root).resolve() if root is not None else repo_root()
+    reviewer_doc = workspace_root / "agents" / "reviewer.md"
+    protocol = (
+        reviewer_doc.read_text(encoding="utf-8", errors="ignore")
+        if reviewer_doc.is_file()
+        else "Review the diff across contract, security, concurrency, performance, hidden defects, and compatibility. End with VERDICT: APPROVED or VERDICT: REVISE."
+    )
+    bounded_diff = diff_text[:24000]
+    prompt = (
+        f"{protocol}\n\n"
+        f"## Specification\n{spec_text or '(no spec provided)'}\n\n"
+        f"## Unified Diff\n```diff\n{bounded_diff}\n```\n"
+    )
+
+    if agent == "claude":
+        cmd = ["claude", "-p", *(("--model", reviewer_model) if reviewer_model else ()), prompt]
+    elif agent == "codex":
+        cmd = ["codex", "exec", *(("-m", reviewer_model) if reviewer_model else ()), prompt]
+    elif agent == "gemini":
+        cmd = ["gemini", *(("-m", reviewer_model) if reviewer_model else ()), "-p", prompt]
+    else:
+        cmd = ["opencode", "run", *(("-m", reviewer_model) if reviewer_model else ()), prompt]
+
+    exec_fn = runner or subprocess.run
+    try:
+        proc = exec_fn(
+            cmd,
+            cwd=str(workspace_root),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {
+            "ok": False,
+            "verdict": "BLOCKED",
+            "fail_closed": True,
+            "code": "REVIEWER_EXECUTION_FAILED",
+            "reason": f"Cross-model reviewer failed to execute: {exc}",
+        }
+
+    if proc.returncode != 0:
+        err_msg = (proc.stderr or proc.stdout or f"exit code {proc.returncode}").strip()[:500]
+        return {
+            "ok": False,
+            "verdict": "BLOCKED",
+            "fail_closed": True,
+            "code": "REVIEWER_NONZERO_EXIT",
+            "reason": err_msg,
+        }
+
+    verdict_res = parse_adversarial_verdict(proc.stdout or "")
+    verdict_res["reviewer_agent"] = agent
+    verdict_res["reviewer_model"] = reviewer_model
+    verdict_res["exclude_family"] = exclude_family
+    return verdict_res
 
 
 def review_pr(

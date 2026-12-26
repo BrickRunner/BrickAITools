@@ -22,15 +22,22 @@ from typing import Any, BinaryIO, Callable
 from brickai import __version__
 from brickai.core.checkpoint import list_checkpoints, load_checkpoint, save_checkpoint
 from brickai.core.context_ast import build_symbol_map
+from brickai.core.design_director import generate_design_brief
+from brickai.core.health import doctor_report
 from brickai.core.ingest import ingest_source
+from brickai.core.kpi import compute_kpi_report
 from brickai.core.memory import VALID_KINDS, memory_prune, memory_query, memory_record
 from brickai.core.model_selection import AGENTS, load_profiles, route_cascading_models
 from brickai.core.patcher import apply_patch
 from brickai.core.paths import repo_root, resolve_within_root
 from brickai.core.policy_guard import PolicyViolation
+from brickai.core.pr_reviewer import cross_model_review, review_diff_content, review_pr
 from brickai.core.research import evidence, extract, official, search, task_sources
+from brickai.core.sandbox import run_in_sandbox
 from brickai.core.scaffolder import list_scaffolds, run_scaffold
 from brickai.core.security_audit import audit_project
+from brickai.core.spec_builder import init_spec_package
+from brickai.core.workflow_engine import run_workflow
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18")
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
@@ -440,6 +447,8 @@ def _tool_patch(arguments: dict[str, Any], server_root: Path | None) -> dict[str
         old_symbol=arguments.get("old_symbol"),
         new_symbol=arguments.get("new_symbol"),
         root=effective_root,
+        task_id=arguments.get("task_id"),
+        locked_test_paths=arguments.get("locked_test_paths"),
     )
 
 
@@ -791,6 +800,10 @@ def _tool_checkpoint(arguments: dict[str, Any], server_root: Path | None) -> dic
                     "status",
                     "next_steps",
                     "artifacts",
+                    "locked_test_paths",
+                    "allowed_write_scope",
+                    "retry_count",
+                    "max_retries",
                 )
                 if key in arguments
             }
@@ -802,6 +815,114 @@ def _tool_checkpoint(arguments: dict[str, Any], server_root: Path | None) -> dic
         "code": "INVALID_ACTION",
         "message": f"Unsupported checkpoint action {action!r}; expected 'save', 'load', or 'list'.",
     }
+
+
+def _tool_review_pr(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    diff_text = arguments.get("diff_text")
+    changed_files = arguments.get("changed_files")
+    if isinstance(diff_text, str):
+        files = list(changed_files) if isinstance(changed_files, list) else []
+        res = review_diff_content(files, diff_text, root=effective_root)
+    else:
+        res = review_pr(
+            base=str(arguments.get("base", "HEAD~1")),
+            head=str(arguments.get("head", "HEAD")),
+            pr_number=arguments.get("pr_number"),
+            post=bool(arguments.get("post", False)),
+            root=effective_root,
+        )
+    reviewer_agent = arguments.get("cross_model_agent")
+    if isinstance(reviewer_agent, str) and reviewer_agent.strip():
+        raw_diff = diff_text if isinstance(diff_text, str) else str(res.get("diff", ""))
+        cm = cross_model_review(
+            raw_diff,
+            reviewer_agent=reviewer_agent,
+            reviewer_model=arguments.get("reviewer_model"),
+            exclude_family=arguments.get("exclude_family"),
+            spec_text=str(arguments.get("spec_text", "")),
+            root=effective_root,
+        )
+        res["cross_model_review"] = cm
+        if not cm.get("ok"):
+            res["ok"] = False
+    return res
+
+
+def _tool_run_workflow(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    workflow_path = arguments.get("workflow_path")
+    if not isinstance(workflow_path, str) or not workflow_path.strip():
+        return {
+            "ok": False,
+            "code": "MISSING_WORKFLOW_PATH",
+            "message": "workflow_path is required for brickai_run_workflow.",
+        }
+    return run_workflow(
+        workflow_path,
+        task_id=arguments.get("task_id"),
+        dry_run=bool(arguments.get("dry_run", True)),
+        root=effective_root,
+    )
+
+
+def _tool_doctor(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    return doctor_report(root=effective_root)
+
+
+def _tool_sandbox_run(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    return run_in_sandbox(
+        str(arguments.get("command", "")),
+        root=effective_root,
+        backend=str(arguments.get("backend", "auto")),
+        image=str(arguments.get("image", "python:3.11-slim")),
+        allow_network=bool(arguments.get("allow_network", False)),
+        read_only_workspace=bool(arguments.get("read_only_workspace", False)),
+        timeout=int(arguments.get("timeout", 120)),
+        dry_run=bool(arguments.get("dry_run", False)),
+    )
+
+
+def _tool_kpi_report(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    return compute_kpi_report(
+        root=effective_root,
+        commit_limit=int(arguments.get("commit_limit", 50)),
+    )
+
+
+def _tool_spec_init(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    return init_spec_package(
+        str(arguments.get("task_id", "")),
+        str(arguments.get("goal", "")),
+        tier=str(arguments.get("tier", "standard")),
+        non_goals=arguments.get("non_goals"),
+        reuse_modules=arguments.get("reuse_modules"),
+        acceptance_criteria=arguments.get("acceptance_criteria"),
+        adversarial_cases=arguments.get("adversarial_cases"),
+        pbt_invariants=arguments.get("pbt_invariants"),
+        locked_test_paths=arguments.get("locked_test_paths"),
+        allowed_write_scope=arguments.get("allowed_write_scope"),
+        spec_dir=arguments.get("spec_dir"),
+        spec_approved=bool(arguments.get("spec_approved", False)),
+        root=effective_root,
+    )
+
+
+def _tool_design_brief(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
+    effective_root = _resolve_tool_root(arguments, server_root)
+    return generate_design_brief(
+        str(arguments.get("project_name", "")),
+        str(arguments.get("project_description", "")),
+        audience=str(arguments.get("audience", "")),
+        wants_3d=bool(arguments.get("wants_3d", False)),
+        preferred_preset=arguments.get("preferred_preset"),
+        out_path=arguments.get("out_path"),
+        root=effective_root,
+    )
 
 
 def _tool_ingest(arguments: dict[str, Any], server_root: Path | None) -> dict[str, Any]:
@@ -890,6 +1011,8 @@ TOOLS: list[dict[str, Any]] = [
                 "run_autofix": {"type": "boolean", "default": True},
                 "old_symbol": {"type": "string"},
                 "new_symbol": {"type": "string"},
+                "task_id": {"type": "string", "description": "Optional checkpoint task_id for write-scope and locked-test guards."},
+                "locked_test_paths": {"type": "array", "items": {"type": "string"}},
                 "root": {"type": "string"},
             },
             "required": ["file_path"],
@@ -1078,6 +1201,10 @@ TOOLS: list[dict[str, Any]] = [
                 "status": {"type": "string", "enum": ["in_progress", "blocked", "completed"]},
                 "next_steps": {"type": "array", "items": {"type": "string"}},
                 "artifacts": {"type": "array", "items": {"type": "string"}},
+                "locked_test_paths": {"type": "array", "items": {"type": "string"}},
+                "allowed_write_scope": {"type": "array", "items": {"type": "string"}},
+                "retry_count": {"type": "integer", "minimum": 0},
+                "max_retries": {"type": "integer", "minimum": 1},
                 "root": {"type": "string"},
             },
             "additionalProperties": False,
@@ -1111,6 +1238,126 @@ TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "brickai_review_pr",
+        "description": "Run deterministic PR diff review (reward-hacking, complexity, security, performance, dependency gate) and optional fail-closed cross-model adversarial review.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "base": {"type": "string", "default": "HEAD~1"},
+                "head": {"type": "string", "default": "HEAD"},
+                "pr_number": {"type": "integer"},
+                "post": {"type": "boolean", "default": False},
+                "diff_text": {"type": "string"},
+                "changed_files": {"type": "array", "items": {"type": "string"}},
+                "cross_model_agent": {"type": "string", "enum": ["claude", "codex", "gemini", "opencode"]},
+                "reviewer_model": {"type": "string"},
+                "exclude_family": {"type": "string"},
+                "spec_text": {"type": "string"},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_run_workflow",
+        "description": "Validate and execute (or dry-run) a BrickAITools YAML workflow with Spec-Gate and retry-budget enforcement.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workflow_path": {"type": "string"},
+                "task_id": {"type": "string"},
+                "dry_run": {"type": "boolean", "default": True},
+                "root": {"type": "string"},
+            },
+            "required": ["workflow_path"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_doctor",
+        "description": "Run workspace health diagnostics including AGENTS.md/CLAUDE.md 150-line Rule Graduation budget.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_sandbox_run",
+        "description": "Execute a policy-checked command inside an ephemeral Docker/Podman container or temporary git worktree.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "command": {"type": "string"},
+                "backend": {"type": "string", "enum": ["auto", "docker", "podman", "worktree"], "default": "auto"},
+                "image": {"type": "string", "default": "python:3.11-slim"},
+                "allow_network": {"type": "boolean", "default": False},
+                "read_only_workspace": {"type": "boolean", "default": False},
+                "timeout": {"type": "integer", "minimum": 1, "default": 120},
+                "dry_run": {"type": "boolean", "default": False},
+                "root": {"type": "string"},
+            },
+            "required": ["command"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_kpi_report",
+        "description": "Compute Staff-Engineer quality KPIs (revert rate, diff size, deletion ratio, TDD lock rate, instruction budget) from Git and checkpoints.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "commit_limit": {"type": "integer", "minimum": 1, "default": 50},
+                "root": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_spec_init",
+        "description": "Generate Spec-Driven CONTRACT.md, ephemeral todo.md, interview questions, and Spec-Gate checkpoint for a task.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string"},
+                "goal": {"type": "string"},
+                "tier": {"type": "string", "enum": ["low", "standard", "high"], "default": "standard"},
+                "non_goals": {"type": "array", "items": {"type": "string"}},
+                "reuse_modules": {"type": "array", "items": {"type": "string"}},
+                "acceptance_criteria": {"type": "array", "items": {"type": "string"}},
+                "adversarial_cases": {"type": "array", "items": {"type": "string"}},
+                "pbt_invariants": {"type": "array", "items": {"type": "string"}},
+                "locked_test_paths": {"type": "array", "items": {"type": "string"}},
+                "allowed_write_scope": {"type": "array", "items": {"type": "string"}},
+                "spec_dir": {"type": "string"},
+                "spec_approved": {"type": "boolean", "default": False},
+                "root": {"type": "string"},
+            },
+            "required": ["task_id", "goal"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brickai_design_brief",
+        "description": "Design Mode v3.1 Art Direction Engine: analyze project domain, pick from 10 premium archetypes with A/B contrast, define 2026 WebGPU/TSL/R3F 3D & native motion plan, and write DESIGN_BRIEF.md.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_name": {"type": "string"},
+                "project_description": {"type": "string"},
+                "audience": {"type": "string"},
+                "wants_3d": {"type": "boolean", "default": False},
+                "preferred_preset": {"type": "string"},
+                "out_path": {"type": "string"},
+                "root": {"type": "string"},
+            },
+            "required": ["project_name", "project_description"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any], Path | None], dict[str, Any]]] = {
@@ -1129,6 +1376,13 @@ _TOOL_HANDLERS: dict[str, Callable[[dict[str, Any], Path | None], dict[str, Any]
     "brickai_build_video": _tool_build_video,
     "brickai_checkpoint": _tool_checkpoint,
     "brickai_ingest": _tool_ingest,
+    "brickai_review_pr": _tool_review_pr,
+    "brickai_run_workflow": _tool_run_workflow,
+    "brickai_doctor": _tool_doctor,
+    "brickai_sandbox_run": _tool_sandbox_run,
+    "brickai_kpi_report": _tool_kpi_report,
+    "brickai_spec_init": _tool_spec_init,
+    "brickai_design_brief": _tool_design_brief,
 }
 
 from brickai.devops.mcp_tools import BDI_MCP_HANDLERS as _BDI_MCP_HANDLERS  # noqa: E402

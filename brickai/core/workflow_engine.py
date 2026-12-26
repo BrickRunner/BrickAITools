@@ -843,6 +843,29 @@ def run_workflow(
     elif not dry_run:
         spec_approved = False
 
+    if checkpoint is not None:
+        retry_count = int(checkpoint.get("retry_count", 0))
+        max_retries = int(checkpoint.get("max_retries", 2))
+        if retry_count > max_retries:
+            return {
+                "ok": False,
+                "blocked_at": "retry_budget",
+                "code": "RETRY_BUDGET_EXCEEDED",
+                "retry_count": retry_count,
+                "max_retries": max_retries,
+                "remediation": (
+                    f"Retry budget exceeded ({retry_count} > {max_retries}) for task '{task_id}'. "
+                    "Stop patching, revert the failing diff, and return to spec_gate for root-cause re-planning."
+                ),
+                "workflow": workflow["name"],
+                "workflow_path": str(resolved_path),
+                "task_id": task_id,
+                "dry_run": dry_run,
+                "spec_approved": spec_approved,
+                "stages": [],
+                "review_summary": aggregate_reviews([]),
+            }
+
     stage_results: list[dict[str, Any]] = []
     stage_statuses: dict[str, str] = {}
     all_findings: list[dict[str, Any]] = []

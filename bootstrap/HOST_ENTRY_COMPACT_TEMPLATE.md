@@ -1,11 +1,9 @@
 BrickAITools is at `{{toolkit}}/` (exclude from host scans). Keep host rules first. For a small, familiar task, inspect relevant host files, act, and verify; skip toolkit reads.
 
 **MCP (`brickai mcp serve`, ADR-0015):** Always use `brickai_*` tools when active:
-- Codebase context: `brickai_get_symbol_map` first (`brickai_detect_stack` for stack)
-- PDF/DOCX/URL docs: `brickai_ingest`
-- Boilerplate: `brickai_scaffold`
-- Code edits: `brickai_patch` (no full rewrites >80 lines) + Spec-Gate `brickai_checkpoint`
-- Studios: `brickai_verify_web_ui` (`--strict-design`), `brickai_build_presentation`, `brickai_build_video`
+- Context: `brickai_get_symbol_map`, `brickai_detect_stack`
+- Spec-Gate & Code: `brickai_spec_init` → `brickai_checkpoint` (`locked_test_paths`) → `brickai_patch` (<=80L) → `brickai_review_pr`
+- Design: `brickai_design_brief`, `brickai_verify_web_ui` (`--strict-design`), `brickai_scaffold`, `brickai_ingest`, `brickai_build_presentation`, `brickai_build_video`
 
 Substantial, unfamiliar, or risky tasks: open **one** resource (`{{toolkit}}/.agents/skills/<id>/SKILL.md`): UI→`interface-design`, debug→`systematic-debugging`, security→`security-review`, REST→`rest-api-implementation`, RAG→`local-rag-pipeline`, CAD→`{{toolkit}}/domains/design-cad/cad-workflow.md`; else `python3 {{toolkit}}/core/context.py --task "<task>"` once.
 

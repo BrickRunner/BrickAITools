@@ -1,0 +1,42 @@
+{
+  "id": "scroll-cinematic-3d",
+  "name": "Scroll Cinematic 3D",
+  "theme": "dark",
+  "description": "Full-bleed scroll-scrubbed 3D camera flight and studio-lit product storytelling with restrained HUD typography and zero visual clutter.",
+  "tokens": {
+    "--bg": "#06070a",
+    "--surface": "#0e1117",
+    "--surface-alt": "#151a24",
+    "--fg": "#f4f6fa",
+    "--muted": "#9aa4b6",
+    "--accent": "#e5a93c",
+    "--accent-fg": "#120d02",
+    "--border": "#222938",
+    "--font-display": "\"Cabinet Grotesk\", \"Space Grotesk\", system-ui, sans-serif",
+    "--font-body": "\"General Sans\", system-ui, -apple-system, sans-serif",
+    "--font-mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, monospace",
+    "--radius": "8px",
+    "--ease-motion": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "--duration-fast": "200ms",
+    "--duration-base": "560ms",
+    "--duration-slow": "960ms",
+    "--text-display": "clamp(2.75rem, 6.2vw, 5.75rem)",
+    "--text-h1": "clamp(2.125rem, 4.5vw, 4.25rem)",
+    "--text-h2": "clamp(1.625rem, 3vw, 2.75rem)",
+    "--text-h3": "clamp(1.1875rem, 1.5vw, 1.5rem)",
+    "--text-body": "clamp(1rem, 0.35vw + 0.92rem, 1.125rem)",
+    "--text-sm": "clamp(0.8125rem, 0.2vw + 0.78rem, 0.925rem)"
+  },
+  "motion": {
+    "duration_ms": 560,
+    "stagger_ms": 90,
+    "parallax_px": 48
+  },
+  "scene_3d": {
+    "bg_hex": "#06070a",
+    "accent_hex": "#e5a93c",
+    "wireframe_hex": "#475569",
+    "ambient_intensity": 0.45,
+    "key_light_intensity": 1.6
+  }
+}

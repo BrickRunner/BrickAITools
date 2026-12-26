@@ -8,12 +8,17 @@ stages:
     skill: requirements
     role: architect
     tool: brickai_checkpoint
+  - id: test_author
+    requires: [spec_gate]
+    skill: verification
+    role: test_author
+    tool: brickai_checkpoint
   - id: scaffold
     requires: [spec_gate]
     skill: architecture-design
     tool: brickai_scaffold
   - id: implement
-    requires: [spec_gate]
+    requires: [spec_gate, test_author]
     skill: controlled-implementation
     role: editor
     tool: brickai_patch
@@ -25,10 +30,20 @@ stages:
     requires: [autofix]
     skill: verification
     gates: [pytest]
-  - id: parallel_review
+  - id: simplify
     requires: [verify]
+    skill: ub-mode
+    role: simplifier
+    tool: brickai_patch
+  - id: parallel_review
+    requires: [simplify]
     mode: parallel
     reviewers:
       - agents/reviewer.md
       - agents/architecture-reviewer.md
+      - agents/simplifier.md
     aggregation: dedupe_severity_desc
+  - id: spec_sync
+    requires: [parallel_review]
+    skill: documentation-sync
+    role: auditor
